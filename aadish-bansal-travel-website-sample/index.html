@@ -628,6 +628,21 @@
         padding: 7px 14px; min-height: 38px; border-radius: 999px;
       }
       .dash-act-mail:hover { background: var(--chip); }
+      /* One-time email activation help — shown on a confirmed card while
+         FormSubmit is not activated yet. The activation link lives inside
+         the FormSubmit email in the owner's Gmail, never on this page, so
+         this block says exactly where that email is (sender + subject),
+         warns it may sit outside the main Inbox, and carries a real
+         tappable button that opens Gmail already searched for it. */
+      .activation-help {
+        flex-basis: 100%; display: grid; gap: 8px;
+        background: var(--surface); border: 1px dashed var(--line); border-radius: 10px;
+        padding: 12px 14px; font-size: 0.88rem; font-weight: 600; color: var(--ink);
+      }
+      .activation-help[hidden] { display: none; }
+      .activation-help p { font-weight: 800; }
+      .activation-help ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+      .activation-help .ah-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
       /* The automatic-email option at the top of the dashboard */
       .dash-auto {
         display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -1368,7 +1383,7 @@
           <div class="dash-head">
             <h2 id="dashTitle">Today at a glance</h2>
           </div>
-          <p class="dash-sub">Your today's confirmations — today's booking requests at a glance.<br />Tap Confirm or Decline on each; confirming sends the email to the customer automatically.</p>
+          <p class="dash-sub">Today's booking requests at a glance.<br />Tap Confirm or Decline on each — confirming emails the customer automatically.</p>
           <div class="dash-gate" id="dashGate">
             <label for="dashCode">Owner code</label>
             <div class="gate-row">
@@ -1966,6 +1981,74 @@
         }
         if (tail) el.appendChild(document.createTextNode(tail));
       }
+      // ---------- One-time FormSubmit activation ----------
+      // The activation link is NOT on this page and never was: FormSubmit
+      // emails it to the owner inbox (faisallatif2990@gmail.com) from
+      // submissions@formsubmit.co, subject "Action Required: Activate
+      // FormSubmit…", with a button inside called ACTIVATE FORM. Checked
+      // in that Gmail on 2026-12-04: the emails DID arrive (12:14 and
+      // 12:16 PKT) but outside the main Inbox view — findable in All Mail,
+      // not among the Primary unread — which is why they looked missing.
+      // So the card now opens Gmail already searched for the sender, and
+      // can trigger a fresh activation email on demand.
+      var GMAIL_FORMSUBMIT_URL = 'https://mail.google.com/mail/u/0/#search/from%3Aformsubmit.co';
+      function triggerActivation(statusEl) {
+        if (statusEl) setMailText(statusEl, 'Asking FormSubmit for a fresh activation email to ', OWNER_EMAIL, '\u2026');
+        function done(ok) {
+          if (!statusEl) return;
+          if (ok) setMailText(statusEl, 'A fresh activation email is on its way to ', OWNER_EMAIL, ' \u2014 tap \u201cOpen Gmail\u201d below, open the newest FormSubmit email and tap ACTIVATE FORM inside it, then tap Resend here.');
+          else setMailText(statusEl, 'Could not reach the email service just now \u2014 check your connection, then tap \u201cSend activation email again\u201d.', null, '');
+        }
+        try {
+          fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ _subject: 'Activate email service \u2014 Travelling with Aadi', name: 'Travelling with Aadi', message: 'Activation request sent from the owner dashboard.' })
+          }).then(function () { done(true); }, function () { done(false); });
+        } catch (err) { done(false); }
+      }
+      function activationHelp(b, statusEl) {
+        var box = document.createElement('div');
+        box.className = 'activation-help';
+        var head = document.createElement('p');
+        head.textContent = 'The activation link is inside an email \u2014 it is not on this page. Do this once:';
+        box.appendChild(head);
+        var ol = document.createElement('ol');
+        [
+          'Tap \u201cOpen Gmail\u201d below \u2014 Gmail opens already searched for FormSubmit.',
+          'Open the newest email from FormSubmit (submissions@formsubmit.co), subject \u201cAction Required: Activate FormSubmit\u2026\u201d. If it is not in your Inbox, look in Promotions, All Mail and Spam \u2014 it can land there.',
+          'Inside that email, tap the ACTIVATE FORM button.',
+          'Come back here and tap Resend on this booking.'
+        ].forEach(function (s) {
+          var li = document.createElement('li');
+          li.textContent = s;
+          ol.appendChild(li);
+        });
+        box.appendChild(ol);
+        var btns = document.createElement('div');
+        btns.className = 'ah-btns';
+        var openGmail = document.createElement('a');
+        openGmail.className = 'dash-act-mail';
+        openGmail.href = GMAIL_FORMSUBMIT_URL;
+        openGmail.target = '_blank';
+        openGmail.rel = 'noopener';
+        openGmail.textContent = 'Open Gmail \u2192';
+        btns.appendChild(openGmail);
+        var again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'dash-act-mail';
+        again.textContent = 'Send activation email again';
+        again.addEventListener('click', function () { triggerActivation(statusEl); });
+        btns.appendChild(again);
+        box.appendChild(btns);
+        return box;
+      }
+      function showActivationHelp(statusEl, b) {
+        if (!statusEl) return;
+        var row = statusEl.parentElement;
+        if (!row || row.querySelector('.activation-help')) return;
+        row.appendChild(activationHelp(b, statusEl));
+      }
       function sendConfirmationEmail(b, statusEl) {
         if (!b.email) return;
         var id = bookingId(b);
@@ -1976,7 +2059,7 @@
           markConfirmEmail(id, state);
           if (statusEl) {
             if (state === 'sent') setMailText(statusEl, 'Confirmation email sent automatically to ', b.email, ' \u2014 nothing more to do.');
-            else if (state === 'inactive') setMailText(statusEl, 'Email service is not switched on yet \u2014 open ', OWNER_EMAIL, ' and click the activation link in the email from FormSubmit once, then tap Resend.');
+            else if (state === 'inactive') { setMailText(statusEl, 'One-time setup needed \u2014 the email service is not switched on yet. Follow the steps below once, then tap Resend.', null, ''); showActivationHelp(statusEl, b); }
             else setMailText(statusEl, 'Confirmation email could not be sent just now \u2014 tap Resend to try again.', null, '');
           }
           if (typeof renderMy === 'function') renderMy();
@@ -2029,13 +2112,14 @@
         } else if (state === 'failed') {
           setMailText(text, 'Confirmation email could not be sent just now \u2014 tap Resend to try again.', null, '');
         } else if (state === 'inactive') {
-          setMailText(text, 'Email service is not switched on yet \u2014 open ', OWNER_EMAIL, ' and click the activation link in the email from FormSubmit once, then tap Resend.');
+          setMailText(text, 'One-time setup needed \u2014 the email service is not switched on yet. Follow the steps below once, then tap Resend.', null, '');
         } else if (state === 'sent') {
           setMailText(text, 'Confirmation email sent automatically to ', b.email, ' \u2014 nothing more to do.');
         } else {
           setMailText(text, 'Confirmation email for ', b.email, ' goes automatically on Confirm \u2014 tap Resend to send it again.');
         }
         row.appendChild(text);
+        if (state === 'inactive') row.appendChild(activationHelp(b, text));
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'dash-act-mail';
