@@ -178,7 +178,13 @@
   .card-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
   .btn-confirm{background:var(--green);color:#fff}
   .btn-decline{background:transparent;border-color:var(--red);color:var(--red)}
-  .email-note{margin-top:10px;font-size:.9rem;color:var(--red)}
+  .email-status{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.93rem;font-weight:500;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .email-status:empty{display:none}
+  .email-status.ok{background:var(--green-bg);color:var(--green)}
+  .email-status.fail{background:var(--red-bg);color:var(--red)}
+  .email-status.sending{background:var(--surface2);color:var(--ink-soft)}
+  .email-status.off{background:var(--amber-bg);color:var(--amber-ink)}
+  .email-status .btn{margin-left:auto;flex:none}
   .empty-box{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--ink-soft)}
 
   /* Dashboard */
@@ -618,11 +624,17 @@
   }
 
   function sendFormSubmit(payload){
-    return fetch(ENDPOINT, {
+    var timeout = new Promise(function(resolve, reject){
+      setTimeout(function(){ reject(new Error("send timed out")); }, 15000);
+    });
+    var request = fetch(ENDPOINT, {
       method:"POST",
       headers:{ "Content-Type":"application/json", "Accept":"application/json" },
       body: JSON.stringify(payload)
     }).then(function(r){ if(!r.ok) throw new Error("send failed"); return r; });
+    /* Whichever finishes first wins, so a slow or stuck send always
+       settles into a real status instead of hanging on "Sending…" */
+    return Promise.race([request, timeout]);
   }
 
   function bookingRequestPayload(b){
@@ -687,8 +699,8 @@
     showView("view-sent");
     setSentState("sending", b);
     sendFormSubmit(bookingRequestPayload(b))
-      .then(function(){ setSentState("ok", b); })
-      .catch(function(){ setSentState("fail", b); });
+      .then(function(){ b.requestSent = "sent"; saveBookings(); setSentState("ok", b); })
+      .catch(function(){ b.requestSent = "failed"; saveBookings(); setSentState("fail", b); });
   });
   function kv(k,v){ return '<div class="kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'; }
 
@@ -696,8 +708,8 @@
     if(!sendingBooking) return;
     setSentState("sending", sendingBooking);
     sendFormSubmit(bookingRequestPayload(sendingBooking))
-      .then(function(){ setSentState("ok", sendingBooking); })
-      .catch(function(){ setSentState("fail", sendingBooking); });
+      .then(function(){ sendingBooking.requestSent = "sent"; saveBookings(); setSentState("ok", sendingBooking); })
+      .catch(function(){ sendingBooking.requestSent = "failed"; saveBookings(); setSentState("fail", sendingBooking); });
   });
   document.getElementById("sentViewBookings").addEventListener("click", function(){ sessionNav = true; renderMyBookings(); showView("view-mybookings"); });
   document.getElementById("sentHome").addEventListener("click", goHome);
@@ -887,7 +899,7 @@
         + '<p><b>Gmail:</b> '+esc(b.email)+'</p>'
         + (b.question ? '<p><b>Question / topic:</b> '+esc(b.question)+'</p>' : '')
         + actions
-        + '<div class="email-note hidden" data-email-note="'+b.id+'">Confirmation email could not be sent. <button class="btn btn-ghost btn-small" type="button" data-resend-confirm="'+b.id+'" style="margin-left:6px">Resend</button></div>'
+        + '<div data-email-status="'+b.id+'">' + emailStatusHTML(b) + '</div>'
         + '</div>';
     }).join("");
     box.querySelectorAll("[data-confirm]").forEach(function(btn){
@@ -902,18 +914,38 @@
   }
   function findBooking(id){ for(var i=0;i<bookings.length;i++){ if(bookings[i].id===id) return bookings[i]; } return null; }
 
+  /* Confirmation-email status line shown on a confirmed booking's card.
+     The state is stored on the booking itself, so it survives re-renders. */
+  function emailStatusHTML(b){
+    if(b.status !== "confirmed") return "";
+    var st = b.confirmEmail;
+    if(st === "sent")
+      return '<div class="email-status ok">Confirmation email sent automatically to ' + esc(b.email) + '.</div>';
+    if(st === "sending")
+      return '<div class="email-status sending">Sending confirmation email to ' + esc(b.email) + '…</div>';
+    if(st === "off")
+      return '<div class="email-status off"><span>Auto email is off — the confirmation email was not sent to ' + esc(b.email) + '.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+    if(st === "failed")
+      return '<div class="email-status fail"><span>Confirmation email could not be sent to ' + esc(b.email) + '.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+    return '<div class="email-status off"><span>No confirmation email has been sent for this booking yet.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+  }
+  function refreshEmailStatus(b){
+    var slot = document.querySelector('[data-email-status="' + b.id + '"]');
+    if(!slot) return;
+    slot.innerHTML = emailStatusHTML(b);
+    var btn = slot.querySelector("[data-resend-confirm]");
+    if(btn) btn.addEventListener("click", function(){ sendConfirmation(b, true); });
+  }
   function sendConfirmation(b, isResend){
     if(!b) return;
-    if(!autoEmailOn() && !isResend) return;
+    if(!autoEmailOn() && !isResend){
+      b.confirmEmail = "off"; saveBookings(); refreshEmailStatus(b);
+      return;
+    }
+    b.confirmEmail = "sending"; saveBookings(); refreshEmailStatus(b);
     sendFormSubmit(confirmationPayload(b))
-      .then(function(){
-        var note = document.querySelector('[data-email-note="'+b.id+'"]');
-        if(note) note.classList.add("hidden");
-      })
-      .catch(function(){
-        var note = document.querySelector('[data-email-note="'+b.id+'"]');
-        if(note) note.classList.remove("hidden");
-      });
+      .then(function(){ b.confirmEmail = "sent"; saveBookings(); refreshEmailStatus(b); })
+      .catch(function(){ b.confirmEmail = "failed"; saveBookings(); refreshEmailStatus(b); });
   }
   function confirmBooking(id){
     var b = findBooking(id); if(!b) return;
