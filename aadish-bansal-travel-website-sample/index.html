@@ -476,6 +476,7 @@
       .dash-band h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; }
       .dash-band .dash-sub { color: var(--ink-soft); font-weight: 500; margin: 8px 0 20px; max-width: 560px; }
       .dash-gate { display: grid; gap: 10px; max-width: 440px; }
+      .dash-gate label { font-weight: 700; font-size: 0.9rem; }
       .dash-gate .gate-row { display: flex; gap: 10px; flex-wrap: wrap; }
       .dash-gate input {
         font: inherit; padding: 12px 14px; min-height: 48px; border-radius: 12px; flex: 1 1 170px;
@@ -576,6 +577,14 @@
       .dash-act-confirm:hover { filter: brightness(1.15); }
       .dash-act-decline { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
       .dash-act-decline:hover { background: var(--chip); }
+      /* "Send confirmation email" — a real mailto link on every confirmed
+         booking, so the confirmation to the customer's Gmail stays visible
+         and can be re-sent with one tap */
+      .dash-act-mail {
+        display: inline-flex; align-items: center; text-decoration: none;
+        background: var(--surface); color: var(--deep); border: 1.5px solid var(--deep);
+      }
+      .dash-act-mail:hover { background: var(--chip); }
       .contact-done[hidden] { display: none; }
 
       footer { border-top: 1px solid var(--line); padding: 26px 0 34px; }
@@ -1244,7 +1253,7 @@
           <div class="book-done" id="bookDone" hidden>
             <div class="tick" aria-hidden="true">✓</div>
             <h2>Booking request sent</h2>
-            <p id="bookDoneText">Thank you — your request has been received and is saved under Your Booking as "Request received". It is not confirmed yet: Aadish reviews every request himself and confirms it from his dashboard, and your status here will update when he does. On the live site a copy is also emailed to Aadish automatically; this sample uses a placeholder email address, so here the request is saved on this page only.</p>
+            <p id="bookDoneText">Thank you — your request has been received and is saved under Your Booking as "Request received". It is not confirmed yet: Aadish reviews every request himself, and the moment he confirms it from his dashboard, a "Booking confirmed" email opens ready to send to the Gmail you gave above — and your status here updates too. On the live site a copy of your request is also emailed to Aadish automatically.</p>
             <dl>
               <div><dt>Trip</dt><dd id="doneDest">—</dd></div>
               <div><dt>Name</dt><dd id="doneName">—</dd></div>
@@ -1298,12 +1307,16 @@
       <div class="wrap">
         <button type="button" class="back-btn" id="dashBack">← Back to site</button>
         <div class="dash-band">
+          <span class="label">Owner dashboard</span>
+          <h2>Today at a glance</h2>
+          <p class="dash-sub">For Aadish — enter the owner code to see today's booking requests: who booked, which trip, and when it came in. Every new request arrives as Pending — nothing is confirmed automatically. Tap Confirm or Decline on each request whenever you're ready; until you confirm, the customer only sees "Request received".</p>
           <div class="dash-gate" id="dashGate">
+            <label for="dashCode">Owner code</label>
             <div class="gate-row">
-              <input type="password" id="dashCode" autocomplete="off" placeholder="Password" aria-label="Dashboard password" />
-              <button type="button" class="btn btn-dark" id="dashUnlock">Open</button>
+              <input type="password" id="dashCode" autocomplete="off" placeholder="Enter code" aria-label="Owner code" />
+              <button type="button" class="btn btn-dark" id="dashUnlock">Open dashboard</button>
             </div>
-            <p class="dash-error" id="dashError" hidden>Wrong password.</p>
+            <p class="dash-error" id="dashError" hidden>That code is not right — try again.</p>
           </div>
           <div id="dashBody" hidden>
             <div class="dash-cal">
@@ -1316,11 +1329,13 @@
               <div class="cal-grid" id="calGrid"></div>
             </div>
             <div class="dash-stats">
-              <div><strong id="dashTodayCount">0</strong><span>Today</span></div>
+              <div><strong id="dashTodayCount">0</strong><span>Requests today</span></div>
               <div><strong id="dashPendingCount">0</strong><span>Pending</span></div>
-              <div><strong id="dashTotalCount">0</strong><span>Total</span></div>
+              <div><strong id="dashTotalCount">0</strong><span>All requests</span></div>
             </div>
             <ul class="dash-list" id="dashList"></ul>
+            <p class="dash-empty" id="dashEmpty">No booking requests yet today — new requests from the booking form will appear here.</p>
+            <p class="form-note" style="margin-top:14px;">On the live site, every request is also emailed automatically to Aadish at travellingwithaadi@gmail.com. In this sample, requests are saved in this dashboard only.</p>
             <div class="dash-pass">
               <h3>Change password</h3>
               <div class="dash-pass-grid">
@@ -1822,20 +1837,37 @@
       function bookingStatus(b) {
         return b.status || 'pending';
       }
-      // Confirming a booking opens a ready-to-send confirmation email in
-      // Aadish's own mail/Gmail app, addressed to the customer's Gmail with
-      // the subject and message already filled in — he just taps Send.
-      // (A static page cannot send email itself.) The status is saved
-      // first, so the confirmation stands even if he closes the email.
-      function openConfirmEmail(b) {
+      // The confirmation email to the customer: addressed to the Gmail
+      // captured on the booking form, subject and message already written —
+      // it states the booking is confirmed, with the trip, date and
+      // travellers. Confirming a booking opens it ready-to-send in
+      // Aadish's own mail/Gmail app (he just taps Send), and every
+      // confirmed booking keeps a visible "Send confirmation email" link
+      // with this same address, so he can re-send it any time.
+      // (A static page cannot send email by itself.)
+      function confirmMailHref(b) {
         var subject = 'Booking confirmed — ' + b.dest;
         var body = 'Hi ' + b.name + ',\n\nGood news — your booking is confirmed!\n\nTrip: ' + b.dest + '\nDate: ' + b.date + '\nTravellers: ' + b.trav + '\n\nSee you soon,\nAadish Bansal\nTravelling with Aadi';
+        return 'mailto:' + b.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      }
+      function openConfirmEmail(b) {
         var a = document.createElement('a');
-        a.href = 'mailto:' + encodeURIComponent(b.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        a.href = confirmMailHref(b);
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         a.remove();
+      }
+      // The visible re-send row placed on a confirmed booking's card.
+      function mailRow(b) {
+        var row = document.createElement('div');
+        row.className = 'dash-actions dash-mail-row';
+        var link = document.createElement('a');
+        link.className = 'dash-act dash-act-mail';
+        link.href = confirmMailHref(b);
+        link.textContent = 'Send confirmation email';
+        row.appendChild(link);
+        return row;
       }
       function setBookingStatus(id, status, li) {
         var all = loadBookings();
@@ -1853,6 +1885,9 @@
           }
           var acts = li.querySelector('.dash-actions');
           if (acts) acts.remove();
+          // A freshly confirmed booking gains its "Send confirmation
+          // email" link right away (the email itself has just opened too).
+          if (status === 'confirmed' && target && target.email) li.appendChild(mailRow(target));
           var nowD = new Date();
           var pend = loadBookings().filter(function (b) {
             var d = new Date(b.at);
@@ -1884,6 +1919,8 @@
         var ordered = todays.slice().sort(function (a, b) {
           return (bookingStatus(a) === 'pending' ? 0 : 1) - (bookingStatus(b) === 'pending' ? 0 : 1);
         });
+        var emptyEl = document.getElementById('dashEmpty');
+        if (emptyEl) emptyEl.hidden = ordered.length > 0;
         ordered.forEach(function (b) {
           var li = document.createElement('li');
           li.className = 'dash-card';
@@ -1929,6 +1966,11 @@
             actions.appendChild(confirmBtn);
             actions.appendChild(declineBtn);
             li.appendChild(actions);
+          }
+          // Confirmed bookings keep the confirmation-email link on the
+          // card, addressed to the Gmail from the booking form.
+          if (st === 'confirmed' && b.email) {
+            li.appendChild(mailRow(b));
           }
           list.appendChild(li);
         });
