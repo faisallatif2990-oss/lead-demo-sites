@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Evgeniy Kolomyec — Psychologist | Sample Website</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAF8F3; --bg2:#F1EDE3; --surface:#FFFFFF; --surface2:#EFF3EF;
+  --ink:#1E2E2B; --muted:#5E6E68; --line:#DDD6C7;
+  --sage:#7FA08E; --sage-light:#DCE8DF; --teal:#24514E; --teal-dark:#173936; --teal-mid:#2F6B66;
+  --warm:#C9A86A; --warm-light:#F3EAD3;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 30px rgba(30,46,43,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121918; --bg2:#182120; --surface:#1C2624; --surface2:#22302D; --ink:#EDF2EF; --muted:#A9B8B2; --line:#2E3D39; --sage-light:#24352F; --warm-light:#2E2A1F; --shadow:0 10px 30px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:84px}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
+body{margin:0;font-family:"Public Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:"Lora",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+a{color:var(--teal-mid)}
+img,svg{display:block}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+.demo-bar{background:var(--teal-dark);color:#EAF2EE;text-align:center;font-size:.82rem;letter-spacing:.02em;padding:8px 16px}
+.demo-bar strong{color:#fff}
+/* Header */
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 92%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);min-width:0}
+.monogram{width:44px;height:44px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-family:"Lora",serif;font-weight:600;font-size:.95rem;line-height:1;letter-spacing:.02em;flex:0 0 auto;text-align:center;overflow:hidden}
+.brand-text{display:block;min-width:0}
+.brand-text b{display:block;font-size:.98rem;line-height:1.15;text-transform:none;letter-spacing:0;color:var(--ink)}
+.brand-text span{display:block;font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+@media(max-width:480px){ .brand-text b{font-size:.88rem} .header-book{white-space:nowrap;padding:10px 14px!important;font-size:.88rem} }
+nav.desktop{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 20px;border-radius:999px;border:1px solid transparent;font-weight:600;font-size:.95rem;text-decoration:none;cursor:pointer;transition:.2s}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-dark)}
+.btn-secondary{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn-secondary:hover{border-color:var(--sage)}
+.btn-warm{background:var(--warm);color:#1E2E2B}
+.menu-btn{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.mobile-nav{display:none;border-top:1px solid var(--line);padding:10px 20px 18px;background:var(--bg)}
+.mobile-nav.open{display:block}
+.mobile-nav a{display:flex;align-items:center;min-height:48px;padding:10px 6px;color:var(--ink);text-decoration:none;font-weight:500;border-bottom:1px solid var(--line)}
+.mobile-nav a:last-of-type{border-bottom:none}
+@media(min-width:860px){
+  nav.desktop{display:flex;gap:6px;align-items:center}
+  nav.desktop a{padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:500;font-size:.94rem;border-radius:999px}
+  nav.desktop a:hover{background:var(--surface2)}
+  .menu-btn{display:none}
+  .mobile-nav{display:none!important}
+}
+/* Hero */
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--bg) 0%, var(--bg2) 100%);padding:44px 0 52px}
+.hero::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle, var(--sage-light) 0%, transparent 68%);right:-180px;top:-120px;pointer-events:none}
+.hero::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle, var(--warm-light) 0%, transparent 70%);left:-120px;bottom:-100px;pointer-events:none}
+.hero-grid{position:relative;z-index:1;display:grid;gap:36px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:600;color:var(--teal);width:fit-content}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--sage);display:block}
+.hero h1{font-size:2.45rem;letter-spacing:-.02em;margin:18px 0 16px;max-width:16ch}
+.hero h1 em{font-style:italic;color:var(--teal-mid)}
+.lead{font-size:1.08rem;color:var(--muted);max-width:54ch;margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.trust{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.trust-item{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.trust-item svg{flex:0 0 auto;color:var(--teal-mid);margin-top:2px}
+.trust-item b{font-size:.9rem;display:block;line-height:1.3}
+.trust-item span{font-size:.84rem;color:var(--muted);line-height:1.4;display:block}
+.hero-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)}
+.portrait{height:260px;border-radius:18px;background:linear-gradient(145deg,var(--teal) 0%,var(--teal-mid) 45%,var(--sage) 100%);position:relative;overflow:hidden;display:grid;place-items:center;color:#fff}
+.portrait::before{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.25);border-radius:50%;right:-60px;top:-60px}
+.portrait::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.10);left:-40px;bottom:-50px}
+.initials{font-family:"Lora",serif;font-size:4.2rem;font-weight:600;letter-spacing:.02em;position:relative;z-index:1}
+.portrait small{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;opacity:.9;z-index:1}
+.hero-card h3{font-size:1.15rem;margin:18px 0 6px}
+.hero-card p{margin:0;color:var(--muted);font-size:.95rem}
+.mini-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px}
+.mini-stats div{background:var(--surface2);border-radius:12px;padding:12px 10px;text-align:center}
+.mini-stats b{display:block;font-family:"Lora",serif;font-size:1.05rem}
+.mini-stats span{font-size:.76rem;color:var(--muted);line-height:1.3;display:block}
+@media(min-width:860px){
+  .hero{padding:64px 0 72px}
+  .hero-grid{grid-template-columns:1.08fr .92fr;align-items:center;gap:48px}
+  .hero h1{font-size:3.6rem}
+  .trust{grid-template-columns:1fr 1fr}
+}
+/* Sections */
+section{padding:56px 0}
+.section-head{max-width:680px;margin-bottom:28px}
+.section-head .kicker{font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-mid);margin-bottom:10px}
+.section-head h2{font-size:2rem;letter-spacing:-.02em}
+.section-head p{color:var(--muted);margin:12px 0 0}
+.alt{background:var(--bg2)}
+/* About */
+.about-grid{display:grid;gap:28px}
+.about-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px}
+.avatar-row{display:flex;gap:16px;align-items:center}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--sage-light);border:2px solid var(--sage);display:grid;place-items:center;font-family:"Lora",serif;font-size:1.4rem;font-weight:600;color:var(--teal);flex:0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font-size:.82rem;font-weight:600;background:var(--surface2);border:1px solid var(--line);padding:7px 11px;border-radius:999px}
+.values{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px}
+.values li{display:flex;gap:12px;align-items:flex-start}
+.values li::before{content:"";width:22px;height:22px;flex:0 0 auto;border-radius:50%;background:var(--sage-light);background-image:radial-gradient(circle at center, var(--teal-mid) 0 3px, transparent 4px);margin-top:2px}
+.values b{display:block}
+.values span{color:var(--muted);font-size:.94rem}
+@media(min-width:860px){ .about-grid{grid-template-columns:1fr 1fr} .section-head h2{font-size:2.35rem} }
+/* Services */
+.grid{display:grid;gap:16px}
+@media(min-width:640px){ .grid.cols3{grid-template-columns:1fr 1fr} }
+@media(min-width:960px){ .grid.cols3{grid-template-columns:1fr 1fr 1fr} .grid.cols2{grid-template-columns:1fr 1fr} .grid.cols4{grid-template-columns:1fr 1fr 1fr 1fr} }
+@media(min-width:640px){ .grid.cols2,.grid.cols4{grid-template-columns:1fr 1fr} }
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card:hover{border-color:var(--sage)}
+.icon-box{width:48px;height:48px;border-radius:14px;background:var(--sage-light);color:var(--teal);display:grid;place-items:center;margin-bottom:14px}
+.card h3{font-size:1.12rem;margin-bottom:8px}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.card ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}
+/* Approach */
+.steps{display:grid;gap:14px;counter-reset:step}
+@media(min-width:860px){ .steps{grid-template-columns:1fr 1fr 1fr 1fr} }
+.step{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative}
+.step-num{width:36px;height:36px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-bottom:12px}
+.step h3{font-size:1.05rem;margin-bottom:6px}
+.step p{margin:0;color:var(--muted);font-size:.93rem}
+.methods{display:grid;gap:16px;margin-top:16px}
+@media(min-width:860px){ .methods{grid-template-columns:1fr 1fr 1fr} }
+.method{border-left:3px solid var(--sage);padding:4px 0 4px 16px}
+.method b{font-family:"Lora",serif;font-size:1.05rem}
+.method p{margin:6px 0 0;color:var(--muted);font-size:.94rem}
+/* Pricing */
+.price-card{display:flex;flex-direction:column}
+.badge{align-self:flex-start;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--warm-light);color:#7A5E1F;border:1px solid #E6D5A8;padding:5px 8px;border-radius:999px;margin-bottom:12px}
+@media (prefers-color-scheme: dark){ .badge{color:#E8D9A8;border-color:#5A4E2A} }
+.price{font-family:"Lora",serif;font-size:1.9rem;line-height:1;margin:10px 0 4px}
+.price small{font-size:.9rem;font-family:"Public Sans",sans-serif;color:var(--muted)}
+.duration{color:var(--muted);font-size:.9rem}
+.price-card .btn{margin-top:auto}
+.note{font-size:.88rem;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin-top:16px}
+/* Testimonials */
+.quote{font-family:"Lora",serif;font-size:1.05rem;line-height:1.55;font-style:italic}
+.stars{color:var(--warm);letter-spacing:2px;font-size:.95rem;margin-bottom:10px}
+.person{margin-top:16px;display:flex;gap:12px;align-items:center}
+.person .avatar{width:44px;height:44px;font-size:.95rem}
+.person b{display:block;font-size:.92rem}
+.person span{font-size:.84rem;color:var(--muted)}
+/* FAQ */
+.faq-list{display:grid;gap:10px;max-width:820px}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.faq-q{width:100%;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;background:none;border:none;padding:16px 18px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.faq-q span:last-child{font-size:1.3rem;line-height:1;color:var(--teal-mid);flex:0 0 auto}
+.faq-a{display:none;padding:0 18px 18px;color:var(--muted)}
+.faq-item.open .faq-a{display:block}
+/* Form + contact */
+.book-grid{display:grid;gap:20px}
+@media(min-width:960px){ .book-grid{grid-template-columns:1.15fr .85fr} }
+form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px}
+label{font-weight:600;font-size:.92rem;display:block;margin-bottom:6px}
+.field{margin-bottom:16px}
+input,select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--sage);outline-offset:1px;border-color:var(--sage)}
+.error{color:#B42318;font-size:.86rem;margin-top:6px;display:none}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:#B42318}
+.field.invalid .error{display:block}
+.summary{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:16px;margin:18px 0}
+.summary h3{font-size:1rem;margin-bottom:8px}
+.summary dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.93rem}
+.summary dt{color:var(--muted)} .summary dd{margin:0;font-weight:600}
+.success{display:none;background:#EAF4EC;border:1px solid #A9C9B0;border-radius:14px;padding:18px;margin-top:16px}
+@media (prefers-color-scheme: dark){ .success{background:#1E3325;border-color:#2F5A3A} }
+.success.show{display:block}
+.side-card{background:var(--teal);color:#EAF2EE;border-radius:20px;padding:24px}
+.side-card h3{color:#fff;font-size:1.3rem;margin-bottom:10px}
+.side-card p{color:#C9DAD4}
+.contact-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px}
+.contact-list li{display:flex;gap:12px;align-items:flex-start}
+.contact-list b{color:#fff;display:block;font-size:.92rem}
+.contact-list span{font-size:.94rem;color:#D6E4DE}
+.hours{margin-top:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px}
+.hours table{width:100%;border-collapse:collapse;font-size:.93rem}
+.hours td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.10)}
+.hours tr:last-child td{border-bottom:none}
+.hours td:last-child{text-align:right;font-weight:600;color:#fff}
+footer{background:var(--teal-dark);color:#C9DAD4;padding:36px 0 28px;margin-top:0}
+footer a{color:#fff}
+.footer-grid{display:grid;gap:24px}
+@media(min-width:860px){ .footer-grid{grid-template-columns:1.2fr .8fr .8fr} }
+footer h3{color:#fff;font-size:1rem;font-family:"Public Sans",sans-serif;margin-bottom:10px}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+.copyright{border-top:1px solid rgba(255,255,255,.14);margin-top:24px;padding-top:18px;font-size:.86rem;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="demo-bar">✦ <strong>Sample website</strong> — preview for Evgeniy Kolomyec. All prices, testimonials &amp; contact details are placeholders.</div>
+
+<header>
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Evgeniy Kolomyec home">
+      <span class="monogram">EK</span>
+      <span class="brand-text"><b>Evgeniy Kolomyec</b><span>Psychologist</span></span>
+    </a>
+    <nav class="desktop" aria-label="Main navigation">
+      <a href="#about">About</a><a href="#services">Services</a><a href="#approach">Approach</a><a href="#formats">Sessions &amp; fees</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+    </nav>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="btn btn-primary header-book" href="#book" style="min-height:44px;padding:10px 18px">Book a session</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+    <a href="#about">About</a><a href="#services">Services</a><a href="#approach">Approach</a><a href="#formats">Sessions &amp; fees</a><a href="#stories">Client stories</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="#book">Book a session →</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><i></i> Psychologist · In person &amp; online</span>
+        <h1>A calmer mind starts with <em>one honest conversation</em></h1>
+        <p class="lead">If anxiety, low mood, stress or a difficult relationship is taking up too much of your headspace, you don’t have to work it out alone. Together we’ll make sense of what’s happening — and build practical steps that actually fit your life.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#book">Book a first consultation</a>
+          <a class="btn btn-secondary" href="#services">Explore how I can help ↓</a>
+        </div>
+        <div class="trust" aria-label="Trust points">
+          <div class="trust-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><div><b>Confidential &amp; private</b><span>What you share stays in the room.</span></div></div>
+          <div class="trust-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><div><b>No long wait to start</b><span>First consultation offered promptly.</span></div></div>
+          <div class="trust-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><div><b>In person or online</b><span>Choose the format that feels easiest.</span></div></div>
+          <div class="trust-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><div><b>No pressure, ever</b><span>The first chat is just a conversation.</span></div></div>
+        </div>
+      </div>
+      <div class="hero-card" aria-label="Introduction card">
+        <div class="portrait"><span class="initials">EK</span><small>Evgeniy Kolomyec</small></div>
+        <h3>Hello, I’m Evgeniy.</h3>
+        <p>I help adults untangle anxiety, low mood, burnout and relationship difficulties — with warmth, honesty, and tools you can use between sessions, not just insight in the room.</p>
+        <div class="mini-stats">
+          <div><b>1-to-1</b><span>Individual &amp; couples work</span></div>
+          <div><b>CBT · ACT</b><span>Evidence-based methods</span></div>
+          <div><b>Online</b><span>Sessions wherever you are</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">About</div><h2>A steady, human approach to therapy</h2><p>This is placeholder copy for the sample — Evgeniy’s real biography, training history and photo will replace this text and the initials portrait on the live site.</p></div>
+      <div class="about-grid">
+        <article class="about-card">
+          <div class="avatar-row"><div class="avatar" aria-hidden="true">EK</div><div><h3 style="font-size:1.2rem">Evgeniy Kolomyec</h3><p style="margin:2px 0 0;color:var(--muted);font-size:.92rem">Psychologist — placeholder credentials</p></div></div>
+          <p style="color:var(--muted)">People usually come to me when they feel stuck in the same loop — worrying at night, snapping at the people they love, or running on empty at work. My job is not to judge or to give quick advice. It’s to help you understand the pattern, soften what’s harsh inside, and practise a different way, one small step at a time.</p>
+          <p style="color:var(--muted)">Sessions are collaborative. You bring your experience; I bring structure, questions and evidence-based tools. We check in regularly on whether therapy is helping, and we change course if it isn’t.</p>
+          <div class="chips"><span class="chip">Placeholder: MSc Psychology</span><span class="chip">Placeholder: CBT training</span><span class="chip">Placeholder: ACT training</span><span class="chip">Placeholder: Professional membership</span></div>
+        </article>
+        <article class="about-card">
+          <h3 style="font-size:1.2rem">How I work — my values</h3>
+          <ul class="values">
+            <li><div><b>Honesty without harshness</b><span>We name what’s really going on, kindly and clearly.</span></div></li>
+            <li><div><b>Practical, not just insightful</b><span>You leave with something to try, not only something to think about.</span></div></li>
+            <li><div><b>Your pace, your goals</b><span>No fixed programme forced on you. We agree the direction together.</span></div></li>
+            <li><div><b>Confidentiality first</b><span>A safe, private space — in person and online.</span></div></li>
+          </ul>
+          <div class="note" style="margin-top:18px">Sample note: qualifications, memberships and years of experience shown here are placeholders to be confirmed before launch.</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="services" class="alt">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Services</div><h2>What we can work on together</h2><p>You don’t need a perfect label for what you’re feeling to ask for help. If any of these sound familiar, we can start there.</p></div>
+      <div class="grid cols3">
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12c2.5 0 2.5-6 5-6s2.5 12 5 12 2.5-6 5-6h3"/></svg></div><h3>Anxiety &amp; stress</h3><p>Constant worry, racing thoughts, tension and trouble switching off — even when nothing is “wrong”.</p><ul><li>Panic &amp; overthinking</li><li>Work stress &amp; pressure</li><li>Calming tools that work day to day</li></ul></article>
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.5 19a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 1.5A4 4 0 0 0 7 19h10.5z"/></svg></div><h3>Depression &amp; low mood</h3><p>Feeling flat, numb or exhausted, losing interest in things you used to enjoy, and finding everyday tasks heavy.</p><ul><li>Low motivation &amp; energy</li><li>Loss of interest or pleasure</li><li>Rebuilding routine &amp; momentum</li></ul></article>
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="10" r="2.8"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 15.6c2.3.2 4 1.7 4.5 4.4"/></svg></div><h3>Relationships &amp; couples</h3><p>The same arguments on repeat, distance growing between you, or difficulty trusting and communicating.</p><ul><li>Couples sessions</li><li>Communication &amp; conflict</li><li>Break-ups &amp; trust issues</li></ul></article>
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><h3>Self-esteem</h3><p>A harsh inner critic, people-pleasing, fear of judgement, or never quite feeling “good enough”.</p><ul><li>Confidence &amp; self-worth</li><li>Boundaries &amp; saying no</li><li>Perfectionism</li></ul></article>
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></div><h3>Burnout</h3><p>Running on empty for too long — cynicism, exhaustion and dread at the thought of another week like the last.</p><ul><li>Work exhaustion &amp; recovery</li><li>Sleep &amp; energy</li><li>Rebalancing work and life</li></ul></article>
+        <article class="card"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V7a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/><path d="M9 9h6"/></svg></div><h3>Life transitions &amp; grief</h3><p>Loss, separation, moving, a new job or a new chapter — change can unsettle even when it was chosen.</p><ul><li>Bereavement &amp; loss</li><li>Separation &amp; major change</li><li>Finding your footing again</li></ul></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPROACH -->
+  <section id="approach">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Approach</div><h2>What working together looks like</h2><p>No mystery and no jargon. Here is the simple shape of therapy, from the first conversation to reviewing your progress.</p></div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><h3>First consultation</h3><p>A relaxed 30-minute conversation. You share what’s been going on, ask anything, and we see whether we’re a good fit — no obligation to continue.</p></div>
+        <div class="step"><div class="step-num">2</div><h3>A plan we agree together</h3><p>We set clear, realistic goals and decide how often to meet. You’ll always know what we’re working on and why.</p></div>
+        <div class="step"><div class="step-num">3</div><h3>Regular sessions</h3><p>Weekly or fortnightly sessions, in person or online. Each one builds on the last, with small practical steps to try in between.</p></div>
+        <div class="step"><div class="step-num">4</div><h3>Review &amp; next steps</h3><p>We regularly check what’s changing. When you’re ready, we space sessions out and plan how you’ll keep the progress going.</p></div>
+      </div>
+      <div class="methods">
+        <div class="method"><b>CBT — in plain language</b><p>Cognitive Behavioural Therapy helps you spot the thought patterns that fuel anxiety or low mood, test them fairly, and replace them with more balanced ones — alongside small behaviour changes that lift mood and confidence.</p></div>
+        <div class="method"><b>ACT — in plain language</b><p>Acceptance &amp; Commitment Therapy is about making room for difficult thoughts instead of fighting them all day, then putting your energy into what matters to you — your values, people and goals.</p></div>
+        <div class="method"><b>Mindfulness — in plain language</b><p>Simple attention practices that help you step out of autopilot and rumination. Short, practical exercises — no special equipment, no hour-long meditations required.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMATS & FEES -->
+  <section id="formats" class="alt">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Sessions &amp; fees</div><h2>Choose the format that suits you</h2><p>All prices below are <strong>sample placeholder prices</strong> for this preview only — final fees will be confirmed on the live website.</p></div>
+      <div class="grid cols4">
+        <article class="card price-card"><span class="badge">Sample price</span><h3>Individual session</h3><p>One-to-one therapy in person, focused entirely on you and your goals.</p><div class="price">$85 <small>/ session</small></div><div class="duration">50 minutes · In person or hybrid</div><a class="btn btn-secondary" href="#book" data-format-link="Individual session — 50 min" style="margin-top:16px">Choose individual</a></article>
+        <article class="card price-card"><span class="badge">Sample price</span><h3>Couples session</h3><p>For partners who want to communicate better, repair trust or break a painful pattern.</p><div class="price">$120 <small>/ session</small></div><div class="duration">60 minutes · Both partners attend</div><a class="btn btn-secondary" href="#book" data-format-link="Couples session — 60 min" style="margin-top:16px">Choose couples</a></article>
+        <article class="card price-card"><span class="badge">Sample price</span><h3>Online session</h3><p>The same therapy by secure video call, from home or wherever you feel comfortable.</p><div class="price">$80 <small>/ session</small></div><div class="duration">50 minutes · Video call</div><a class="btn btn-secondary" href="#book" data-format-link="Online session — 50 min" style="margin-top:16px">Choose online</a></article>
+        <article class="card price-card" style="border-color:var(--sage);background:var(--surface2)"><span class="badge">Sample price · Start here</span><h3>First consultation</h3><p>A short introductory meeting to talk through what you need and whether therapy can help.</p><div class="price">$40 <small>/ session</small></div><div class="duration">30 minutes · No obligation</div><a class="btn btn-primary" href="#book" data-format-link="First consultation — 30 min" style="margin-top:16px">Start here</a></article>
+      </div>
+      <p class="note"><strong>Please note:</strong> Fees, cancellation policy and payment details on this page are placeholders for the sample. Evgeniy will confirm the real fees and terms before the site goes live.</p>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="stories">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Client stories</div><h2>What clients say — sample testimonials</h2><p>The three quotes below are <strong>placeholder samples</strong> showing how testimonials will look. They are not real client quotes and will be replaced with genuine, consented feedback on the live site.</p></div>
+      <div class="grid cols3">
+        <article class="card"><span class="badge">Sample testimonial</span><div class="stars" aria-label="5 stars">★★★★★</div><p class="quote">“I came in exhausted and anxious about everything. Within a few sessions I had tools I actually used — and I finally started sleeping properly again.”</p><div class="person"><div class="avatar">A.</div><div><b>Sample client A</b><span>Individual therapy · Placeholder</span></div></div></article>
+        <article class="card"><span class="badge">Sample testimonial</span><div class="stars" aria-label="5 stars">★★★★★</div><p class="quote">“We were having the same argument for two years. Couples sessions gave us a way to actually hear each other. It wasn’t easy, but it changed things.”</p><div class="person"><div class="avatar">M.</div><div><b>Sample clients M. &amp; J.</b><span>Couples therapy · Placeholder</span></div></div></article>
+        <article class="card"><span class="badge">Sample testimonial</span><div class="stars" aria-label="5 stars">★★★★★</div><p class="quote">“Online sessions fitted around work, and I never felt rushed or judged. I understand my burnout now — and I know how to stop it creeping back.”</p><div class="person"><div class="avatar">S.</div><div><b>Sample client S</b><span>Online therapy · Placeholder</span></div></div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">FAQ</div><h2>Questions people often ask</h2></div>
+      <div class="faq-list" id="faqList">
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>I’ve never had therapy before. What happens in the first session?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">The first consultation is a gentle conversation, not an interrogation. We talk about what’s been difficult, what you’d like to change, and any questions you have. You only share what you’re comfortable sharing, and there’s no obligation to book further sessions.</p></div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>How many sessions will I need?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">It varies. Some people feel a real shift in 6–8 sessions; deeper or longer-standing difficulties can take longer. We agree goals together and review progress regularly, so you’re never locked into an open-ended commitment.</p></div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>Is everything I say confidential?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">Yes — what you share in sessions stays confidential, with the standard professional exceptions around serious risk of harm, which Evgeniy will explain clearly in your first meeting before you share anything personal.</p></div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>Do online sessions work as well as in-person ones?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">For most concerns, research and experience show online therapy can be just as effective. Many clients prefer it for convenience and comfort. You’ll need a private space and a stable connection — that’s all.</p></div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>What if I need to cancel or reschedule?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">Life happens. The live site will state the exact cancellation window and any fees — on this sample, that policy is a placeholder. As a general guide, please give as much notice as you can so the time can be offered to someone else.</p></div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false"><span>What if I’m in crisis right now?</span><span aria-hidden="true">+</span></button><div class="faq-a"><p style="margin:0">Therapy by appointment isn’t an emergency service. If you feel you may act on thoughts of harming yourself, please contact your local emergency number or a crisis helpline in your country straight away, or go to your nearest emergency department. You deserve immediate support.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKING + CONTACT -->
+  <section id="book">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Book &amp; contact</div><h2>Request a session</h2><p>This form is a <strong>demo only — it sends nowhere</strong>. On the live site it will deliver requests directly to Evgeniy. Try it to see how booking will feel.</p></div>
+      <div class="book-grid">
+        <form id="bookingForm" novalidate>
+          <div class="field" id="f-name"><label for="name">Your full name *</label><input id="name" name="name" type="text" autocomplete="name" placeholder="e.g. Anna Smith"><div class="error">Please enter your name.</div></div>
+          <div style="display:grid;gap:0">
+            <div class="field" id="f-email"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com"><div class="error">Please enter a valid email address.</div></div>
+            <div class="field" id="f-phone"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+00 000 000 0000"><div class="error">That phone number looks too short — please check it or leave it blank.</div></div>
+          </div>
+          <div class="field" id="f-format"><label for="format">Session format *</label>
+            <select id="format" name="format">
+              <option value="First consultation — 30 min" data-price="$40 sample price" data-detail="30 minutes · Introductory meeting">First consultation — 30 min</option>
+              <option value="Individual session — 50 min" data-price="$85 sample price" data-detail="50 minutes · In person">Individual session — 50 min</option>
+              <option value="Couples session — 60 min" data-price="$120 sample price" data-detail="60 minutes · Both partners">Couples session — 60 min</option>
+              <option value="Online session — 50 min" data-price="$80 sample price" data-detail="50 minutes · Video call">Online session — 50 min</option>
+            </select><div class="error">Please choose a session format.</div>
+          </div>
+          <div class="field" id="f-date"><label for="date">Preferred date *</label><input id="date" name="date" type="date"><div class="error">Please choose a date in the future.</div></div>
+          <div class="field"><label for="message">Anything you’d like Evgeniy to know? (optional)</label><textarea id="message" name="message" placeholder="A sentence or two is plenty — you can share more in the session itself."></textarea></div>
+
+          <div class="summary" aria-live="polite">
+            <h3>Your request summary</h3>
+            <dl>
+              <dt>Format</dt><dd id="sumFormat">First consultation — 30 min</dd>
+              <dt>Details</dt><dd id="sumDetail">30 minutes · Introductory meeting</dd>
+              <dt>Fee</dt><dd id="sumPrice">$40 sample price (placeholder)</dd>
+              <dt>Date</dt><dd id="sumDate">Not chosen yet</dd>
+            </dl>
+          </div>
+
+          <button class="btn btn-primary" type="submit" style="width:100%">Send booking request (demo)</button>
+          <p style="font-size:.85rem;color:var(--muted);margin:12px 0 0;text-align:center">Demo form — nothing is sent or stored. No real booking is made.</p>
+          <div class="success" id="successBox" role="status">
+            <strong style="font-family:'Lora',serif;font-size:1.05rem">Thank you — this is how confirmation will look.</strong>
+            <p id="successText" style="margin:8px 0 0"></p>
+            <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">On the live website, Evgeniy would reply to confirm your time or suggest an alternative. In this sample, nothing was sent.</p>
+          </div>
+        </form>
+
+        <aside class="side-card" id="contact">
+          <h3>Prefer to just get in touch?</h3>
+          <p>All contact details here are placeholders for the sample — they will be replaced with Evgeniy’s real details on the live site.</p>
+          <ul class="contact-list">
+            <li><span aria-hidden="true">✉️</span><div><b>Email (placeholder)</b><span>hello@example.com</span></div></li>
+            <li><span aria-hidden="true">📞</span><div><b>Phone (placeholder)</b><span>+00 000 000 0000</span></div></li>
+            <li><span aria-hidden="true">📍</span><div><b>Practice address (placeholder)</b><span>Street address to be confirmed<br>Your city, Country</span></div></li>
+            <li><span aria-hidden="true">💬</span><div><b>Threads (placeholder link)</b><span>@evgeniy_kolomyec</span></div></li>
+          </ul>
+          <div class="hours">
+            <b style="color:#fff">Opening hours — placeholder</b>
+            <table>
+              <tr><td>Monday – Friday</td><td>9:00 – 19:00</td></tr>
+              <tr><td>Saturday</td><td>By appointment</td></tr>
+              <tr><td>Sunday</td><td>Closed</td></tr>
+            </table>
+            <p style="font-size:.85rem;margin:10px 0 0;color:#C9DAD4">Online sessions may be available outside these hours — to be confirmed.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="monogram" style="background:#fff;color:var(--teal-dark)">EK</span><div><b style="color:#fff;display:block">Evgeniy Kolomyec</b><span style="font-size:.82rem;letter-spacing:.06em;text-transform:uppercase">Psychologist</span></div></div>
+        <p style="margin:0;max-width:38ch">Calm, practical therapy for anxiety, low mood, relationships, burnout and life’s difficult turns — in person and online.</p>
+      </div>
+      <div><h3>Explore</h3><ul><li><a href="#about">About</a></li><li><a href="#services">Services</a></li><li><a href="#approach">Approach</a></li><li><a href="#formats">Sessions &amp; fees</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h3>Book</h3><ul><li><a href="#book">Request a session</a></li><li><a href="#contact">Contact &amp; hours</a></li><li><a href="#top">Back to top ↑</a></li></ul></div>
+    </div>
+    <div class="copyright">
+      <span>© Sample website for Evgeniy Kolomyec. For preview purposes only.</span>
+      <span>Demo / sample — placeholder bio, prices, testimonials, contact details &amp; hours. Not a live practice website.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Mobile menu
+  var btn=document.getElementById('menuBtn'), nav=document.getElementById('mobileNav');
+  btn.addEventListener('click',function(){
+    var open=nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open?'true':'false');
+    btn.setAttribute('aria-label', open?'Close menu':'Open menu');
+  });
+  nav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(){ nav.classList.remove('open'); btn.setAttribute('aria-expanded','false'); }); });
+
+  // FAQ accordion — one open at a time
+  document.querySelectorAll('.faq-item').forEach(function(item){
+    var q=item.querySelector('.faq-q'), icon=q.querySelector('span:last-child');
+    q.addEventListener('click',function(){
+      var wasOpen=item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(function(o){ o.classList.remove('open'); o.querySelector('.faq-q').setAttribute('aria-expanded','false'); o.querySelector('.faq-q span:last-child').textContent='+'; });
+      if(!wasOpen){ item.classList.add('open'); q.setAttribute('aria-expanded','true'); icon.textContent='−'; }
+    });
+  });
+
+  // Booking form: live summary
+  var form=document.getElementById('bookingForm');
+  var formatSel=document.getElementById('format'), dateInput=document.getElementById('date');
+  var sumFormat=document.getElementById('sumFormat'), sumDetail=document.getElementById('sumDetail'), sumPrice=document.getElementById('sumPrice'), sumDate=document.getElementById('sumDate');
+  function updateSummary(){
+    var opt=formatSel.options[formatSel.selectedIndex];
+    sumFormat.textContent=opt.value;
+    sumDetail.textContent=opt.getAttribute('data-detail')||'';
+    sumPrice.textContent=(opt.getAttribute('data-price')||'')+' (placeholder)';
+    if(dateInput.value){
+      try{ sumDate.textContent=new Date(dateInput.value+'T12:00:00').toLocaleDateString(undefined,{weekday:'long', day:'numeric', month:'long', year:'numeric'}); }catch(e){ sumDate.textContent=dateInput.value; }
+    } else { sumDate.textContent='Not chosen yet'; }
+  }
+  formatSel.addEventListener('change',updateSummary);
+  dateInput.addEventListener('change',updateSummary);
+  // Min date = today
+  var today=new Date(); var iso=today.toISOString().split('T')[0]; dateInput.min=iso;
+  updateSummary();
+
+  // Pricing cards pre-select format
+  document.querySelectorAll('[data-format-link]').forEach(function(link){
+    link.addEventListener('click',function(){
+      var v=link.getAttribute('data-format-link');
+      for(var i=0;i<formatSel.options.length;i++){ if(formatSel.options[i].value===v){ formatSel.selectedIndex=i; break; } }
+      updateSummary();
+    });
+  });
+
+  // Validation + demo confirmation (sends nowhere)
+  function setInvalid(id, bad){ document.getElementById(id).classList.toggle('invalid', bad); return !bad; }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=document.getElementById('name'), email=document.getElementById('email'), phone=document.getElementById('phone');
+    var ok=true;
+    ok=setInvalid('f-name', !name.value.trim()) && ok;
+    ok=setInvalid('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) && ok;
+    ok=setInvalid('f-phone', !!(phone.value.trim() && phone.value.replace(/\D/g,'').length<7)) && ok;
+    var dateBad=!dateInput.value || dateInput.value < iso;
+    ok=setInvalid('f-date', dateBad) && ok;
+    ok=setInvalid('f-format', !formatSel.value) && ok;
+    if(!ok){
+      var firstBad=form.querySelector('.field.invalid input, .field.invalid select');
+      if(firstBad) firstBad.focus();
+      document.getElementById('successBox').classList.remove('show');
+      return;
+    }
+    var box=document.getElementById('successBox');
+    document.getElementById('successText').textContent='Thanks, '+name.value.trim().split(' ')[0]+' — your request for a '+formatSel.value.toLowerCase()+' on '+sumDate.textContent+' has been noted in this demo.';
+    box.classList.add('show');
+    box.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+  ['name','email','phone','date'].forEach(function(id){
+    document.getElementById(id).addEventListener('input',function(){ this.closest('.field').classList.remove('invalid'); });
+  });
+})();
+</script>
+</body>
+</html>
