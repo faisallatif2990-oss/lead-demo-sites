@@ -22,9 +22,12 @@
   :root{ --bg:#121918; --bg2:#182120; --surface:#1C2624; --surface2:#22302D; --ink:#EDF2EF; --muted:#A9B8B2; --line:#2E3D39; --sage-light:#24352F; --warm-light:#2E2A1F; --shadow:0 10px 30px rgba(0,0,0,.35); }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth; scroll-padding-top:84px}
+html{scroll-behavior:smooth; scroll-padding-top:84px;overflow-x:hidden;overflow-x:clip}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
-body{margin:0;font-family:"Public Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;font-family:"Public Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip;max-width:100%}
+img,svg,video{max-width:100%}
+.grid>*,.steps>*,.book-grid>*,.about-grid>*,.methods>*,.trust>*,.footer-grid>*{min-width:0}
+p,h1,h2,h3,li,dd,dt{overflow-wrap:break-word}
 h1,h2,h3{font-family:"Lora",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
 a{color:var(--teal-mid)}
 img,svg{display:block}
@@ -64,6 +67,9 @@ nav.desktop{display:none}
 .hero::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle, var(--sage-light) 0%, transparent 68%);right:-180px;top:-120px;pointer-events:none}
 .hero::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle, var(--warm-light) 0%, transparent 70%);left:-120px;bottom:-100px;pointer-events:none}
 .hero-grid{position:relative;z-index:1;display:grid;gap:36px}
+.hero-grid>*{min-width:0}
+.hero-card{min-width:0;max-width:100%}
+.portrait{max-width:100%}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:600;color:var(--teal);width:fit-content}
 .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--sage);display:block}
 .hero h1{font-size:2.45rem;letter-spacing:-.02em;margin:18px 0 16px;max-width:16ch}
@@ -185,6 +191,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--sage);outline-of
 .contact-list li{display:flex;gap:12px;align-items:flex-start}
 .contact-list b{color:#fff;display:block;font-size:.92rem}
 .contact-list span{font-size:.94rem;color:#D6E4DE}
+.contact-list a.contact-link{color:#fff;font-size:.94rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.55);display:inline-flex;align-items:center;min-height:32px;padding:2px 0;overflow-wrap:anywhere}
+.contact-list a.contact-link:hover,.contact-list a.contact-link:focus-visible{text-decoration-color:#fff}
+@media(max-width:380px){ .trust{grid-template-columns:1fr} .mini-stats{grid-template-columns:1fr 1fr 1fr;gap:6px} .mini-stats div{padding:10px 6px} .summary dl{grid-template-columns:1fr;gap:2px} .summary dd{margin-bottom:6px} }
 .hours{margin-top:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px}
 .hours table{width:100%;border-collapse:collapse;font-size:.93rem}
 .hours td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.10)}
@@ -400,8 +409,8 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
           <h3>Prefer to just get in touch?</h3>
           <p>All contact details here are placeholders for the sample — they will be replaced with Evgeniy’s real details on the live site.</p>
           <ul class="contact-list">
-            <li><span aria-hidden="true">✉️</span><div><b>Email (placeholder)</b><span>hello@example.com</span></div></li>
-            <li><span aria-hidden="true">📞</span><div><b>Phone (placeholder)</b><span>+00 000 000 0000</span></div></li>
+            <li><span aria-hidden="true">✉️</span><div><b>Email (placeholder)</b><a class="contact-link" href="mailto:hello@example.com">hello@example.com</a></div></li>
+            <li><span aria-hidden="true">📞</span><div><b>Phone (placeholder)</b><a class="contact-link" href="tel:+000000000000">+00 000 000 0000</a></div></li>
             <li><span aria-hidden="true">📍</span><div><b>Practice address (placeholder)</b><span>Street address to be confirmed<br>Your city, Country</span></div></li>
             <li><span aria-hidden="true">💬</span><div><b>Threads (placeholder link)</b><span>@evgeniy_kolomyec</span></div></li>
           </ul>
