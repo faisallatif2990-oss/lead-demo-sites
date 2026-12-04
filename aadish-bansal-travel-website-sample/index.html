@@ -1867,7 +1867,7 @@
           fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ _subject: 'Booking request: ' + dest, name: name, email: email, destination: dest, travel_date: date, travellers: trav, message: msg })
+            body: JSON.stringify({ _subject: 'Booking request: ' + dest, _replyto: email, name: name, email: email, destination: dest, travel_date: date, travellers: trav, message: msg })
           }).catch(function () {});
         } catch (err) {}
         // Confirmation card INSIDE the site — no mail app, no new tab
@@ -1960,16 +1960,26 @@
       // Sends the confirmation to the customer's Gmail in the background
       // and records the outcome on the booking, so the card can show
       // "sent automatically" (and offer an equally automatic Resend).
-      // HOW IT REACHES THE CUSTOMER: the send goes to this site's own
-      // form endpoint (OWNER_EMAIL) — the same one the booking request
-      // uses — with the customer's address in the `email` field and the
-      // confirmation text in `_autoresponse`; the service then emails
-      // that confirmation straight to the customer's Gmail by itself.
-      // Addressing the send to the customer's own address instead never
-      // worked: the endpoint only delivers for its own form address, so
-      // those sends were refused and no email ever left — and the old
-      // code never checked the service's answer, either. Now the answer
-      // is checked, and a not-yet-activated form is reported as such.
+      // ROOT CAUSE OF THE OLD FAILURE (found and fixed): the previous
+      // code relied on FormSubmit's `_autoresponse` to reach the
+      // customer — but FormSubmit's own documentation states that
+      // autoresponses NEVER work for AJAX submissions, and this send
+      // goes through the AJAX endpoint. FormSubmit therefore accepted
+      // every send, delivered the main email to the endpoint owner
+      // (faisallatif2990@gmail.com) and silently dropped the
+      // autoresponse — the customer (e.g. the test address
+      // faisallatif278@gmail.com) received nothing, every time, while
+      // the service still answered success for the owner's copy.
+      // HOW IT REACHES THE CUSTOMER NOW: the send still goes to this
+      // site's own already-activated endpoint (OWNER_EMAIL), so no new
+      // activation is ever asked for — but the customer's Gmail is put
+      // in `_cc`, which FormSubmit honours on AJAX sends: the same
+      // confirmation email is delivered to the customer's inbox too.
+      // Addressing a separate send to the customer's own address
+      // instead could never work — each new address would need its own
+      // activation click first, which is exactly the repeated
+      // activation prompt seen before. The service's answer is checked,
+      // and a not-yet-activated form is reported as such.
       // Status text is built with textContent/createElement only — a
       // customer-typed address is never rendered as HTML.
       function setMailText(el, lead, email, tail) {
@@ -2015,15 +2025,21 @@
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
               _subject: 'Booking confirmed \u2014 ' + b.dest,
-              // Reply-to of the copy this send delivers (set to
-              // faisallatif2990@gmail.com for the email test).
-              _replyto: 'faisallatif2990@gmail.com',
+              // Replying to the copy the owner receives answers the
+              // customer directly — this must be the customer's own
+              // address (it was previously hardcoded to the owner's,
+              // which sent replies back to the owner instead).
+              _replyto: b.email,
               _template: 'table',
-              // The customer: their address in `email` + the
-              // confirmation in `_autoresponse` is what makes the
-              // service email the confirmation straight to their Gmail.
+              // THE CUSTOMER DELIVERY: `_cc` puts the customer's own
+              // Gmail on this very send, so FormSubmit delivers the
+              // confirmation into their inbox as well. This is the
+              // mechanism that works over AJAX — `_autoresponse` does
+              // not (see the note above sendConfirmationEmail) — and it
+              // needs no new activation, because the endpoint itself
+              // stays the owner's already-activated one.
+              _cc: b.email,
               email: b.email,
-              _autoresponse: message,
               Status: 'Booking confirmed',
               Name: b.name,
               Destination: b.dest,
