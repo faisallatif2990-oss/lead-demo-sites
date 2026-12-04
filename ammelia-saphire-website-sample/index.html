@@ -52,7 +52,7 @@
       }
 
       * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
+      html { scroll-behavior: smooth; overflow-x: hidden; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         * { transition: none !important; }
@@ -138,6 +138,8 @@
       /* ---------- hero ---------- */
       .hero { padding: 2.6rem 0 3.2rem; background: var(--bg); }
       .hero-grid { display: grid; gap: 2rem; align-items: center; }
+      .hero-grid > * { min-width: 0; }
+      .about-grid > *, .contact-grid > *, .cards > *, .gallery > *, .quotes > * { min-width: 0; }
       @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 3rem; } }
       .hero h1 { font-size: clamp(2rem, 6vw, 2.9rem); font-weight: 700; }
       .hero h1 em { font-style: italic; color: var(--gold); }
@@ -162,7 +164,8 @@
         border-radius: 180px 180px var(--radius) var(--radius);
         overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line);
       }
-      .hero-img img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 4 / 4.4; }
+      .hero-img { width: 100%; min-width: 0; }
+      .hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center center; aspect-ratio: 4 / 4.4; }
       @media (max-width: 899px) { .hero-img img { aspect-ratio: 4 / 3; } .hero-img { border-radius: 120px 120px var(--radius) var(--radius); } }
 
       /* ---------- sections ---------- */
@@ -206,8 +209,9 @@
       @media (min-width: 640px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
       figure.g-item { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
       .g-item img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-      .g-item figcaption { padding: 0.85rem 1.1rem; font-weight: 600; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+      .g-item figcaption { padding: 0.85rem 1.1rem; font-weight: 600; display: flex; justify-content: space-between; gap: 0.4rem 1rem; align-items: baseline; flex-wrap: wrap; }
       .g-item figcaption span { font-weight: 400; color: var(--ink-soft); font-size: 0.92rem; text-align: right; }
+      @media (max-width: 480px) { .g-item figcaption { flex-direction: column; align-items: flex-start; } .g-item figcaption span { text-align: left; } }
 
       /* testimonials */
       .quotes { display: grid; gap: 1.1rem; }
@@ -233,6 +237,12 @@
       }
       .info-row h3 { font-size: 1.05rem; font-family: "Source Sans 3", sans-serif; font-weight: 700; }
       .info-row p { color: var(--ink-soft); }
+      .info-row p a {
+        color: var(--navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+        display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 0.15rem; margin: -0.3rem -0.15rem;
+        word-break: break-word; position: relative; z-index: 1;
+      }
+      .info-row p a:hover { color: var(--navy-deep); }
       form.contact {
         background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
         padding: 1.6rem 1.4rem; box-shadow: var(--shadow);
@@ -502,7 +512,7 @@
                 </div>
                 <div>
                   <h3>Phone</h3>
-                  <p>Your phone number goes here<br />Call or message, whichever you prefer</p>
+                  <p><a href="tel:+15551234567">+1 (555) 123-4567</a><br />Call or message, whichever you prefer</p>
                 </div>
               </div>
               <div class="info-row">
@@ -511,7 +521,7 @@
                 </div>
                 <div>
                   <h3>Email</h3>
-                  <p>your-email@example.com<br />We usually reply the same day</p>
+                  <p><a href="mailto:your-email@example.com">your-email@example.com</a><br />We usually reply the same day</p>
                 </div>
               </div>
               <div class="info-row">

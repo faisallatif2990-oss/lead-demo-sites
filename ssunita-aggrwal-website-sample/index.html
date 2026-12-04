@@ -51,6 +51,7 @@
       }
 
       * { box-sizing: border-box; }
+      html, body { overflow-x: clip; }
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
@@ -99,6 +100,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+        flex-wrap: wrap;
         padding-top: 12px;
         padding-bottom: 12px;
       }
@@ -239,8 +241,10 @@
       .about-card li svg { flex: 0 0 auto; margin-top: 3px; color: var(--teal); }
 
       /* ---------- Gallery ---------- */
-      .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
       .tile {
+        min-width: 0;
+        overflow-wrap: break-word;
         border: 2px dashed var(--line);
         border-radius: var(--radius);
         background: var(--surface);
@@ -278,6 +282,16 @@
       }
       .info-row h3 { margin: 0 0 2px; font-size: 0.95rem; }
       .info-row p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; word-break: break-word; }
+      .info-row a.contact-link {
+        color: var(--teal);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        display: inline-block;
+        padding: 4px 0;
+        min-height: 2rem;
+      }
+      .info-row a.contact-link:hover, .info-row a.contact-link:focus-visible { color: var(--teal-deep); }
       .placeholder-tag {
         display: inline-block;
         font-size: 0.68rem;
@@ -353,17 +367,19 @@
       footer.site p { margin: 0; }
 
       /* ---------- Wider screens ---------- */
+      .hero-grid > *, .points-grid > *, .services-grid > *,
+      .about-grid > *, .gallery-grid > *, .contact-grid > * { min-width: 0; }
       @media (min-width: 720px) {
         .hero { padding: 56px 0 64px; }
-        .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 44px; }
-        .points-grid { grid-template-columns: repeat(3, 1fr); }
-        .services-grid { grid-template-columns: repeat(2, 1fr); }
-        .about-grid { grid-template-columns: 1.25fr 1fr; gap: 40px; }
-        .gallery-grid { grid-template-columns: repeat(3, 1fr); }
-        .contact-grid { grid-template-columns: 1fr 1.15fr; gap: 40px; }
+        .hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 44px; }
+        .points-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .about-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; }
+        .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .contact-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; }
       }
       @media (min-width: 1020px) {
-        .services-grid { grid-template-columns: repeat(4, 1fr); }
+        .services-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
     </style>
   </head>
@@ -572,7 +588,7 @@
                 </div>
                 <div>
                   <h3>Phone / WhatsApp <span class="placeholder-tag">Sample</span></h3>
-                  <p>+91 00000 00000</p>
+                  <p><a class="contact-link" href="tel:+910000000000">+91 00000 00000</a></p>
                 </div>
               </div>
               <div class="info-row">
@@ -581,7 +597,7 @@
                 </div>
                 <div>
                   <h3>Email <span class="placeholder-tag">Sample</span></h3>
-                  <p>yourshop@example.com</p>
+                  <p><a class="contact-link" href="mailto:yourshop@example.com">yourshop@example.com</a></p>
                 </div>
               </div>
               <div class="info-row">
