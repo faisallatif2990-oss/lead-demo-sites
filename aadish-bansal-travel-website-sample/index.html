@@ -213,14 +213,25 @@
       .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.5); }
       .btn-ghost:hover { background: rgba(255,255,255,0.24); }
       .hero-stats { display: flex; flex-wrap: wrap; gap: 10px 34px; margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.3); }
-      /* Wide screens: the three stats spread across the whole row — the
-         first at the start, the second exactly in the middle, the third at
-         the very end. Below this width (phones and small tablets) the row
-         keeps its original clustered look, exactly as it was. */
+      /* Wide screens: the three stats spread across the FULL width of the
+         page row — not just the 760px text column. The hero text above
+         stays in its narrower column, but the stats row breaks out to
+         the whole wrap width: first item hard at the start, second
+         exactly in the middle, third ("Real routes") hard at the very
+         far end, with wide empty gaps between all three. Below this
+         width (phones and small tablets) the row keeps its original
+         clustered look, exactly as it was — mobile is untouched. */
       @media (min-width: 821px) {
-        .hero-stats { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 34px; }
+        .hero-inner { max-width: none; }
+        .hero-inner h1, .hero-inner .lede, .hero-inner .hero-actions, .hero-inner .tag { max-width: 760px; }
+        .hero-inner .lede { max-width: 560px; }
+        .hero-stats { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 96px; width: 100%; }
+        .hero-stats div:nth-child(1) { justify-self: start; text-align: left; }
         .hero-stats div:nth-child(2) { justify-self: center; text-align: center; }
         .hero-stats div:nth-child(3) { justify-self: end; text-align: right; }
+      }
+      @media (min-width: 1100px) {
+        .hero-stats { column-gap: 140px; }
       }
       .hero-stats div strong { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 1.35rem; }
       .hero-stats div span { font-size: 0.85rem; color: rgba(255,255,255,0.82); font-weight: 600; }
@@ -1317,12 +1328,13 @@
           <div class="book-done" id="bookDone" hidden>
             <div class="tick" aria-hidden="true">✓</div>
             <h2>Booking request sent</h2>
-            <p id="bookDoneText">Thank you — your request has been received and is saved under Your Booking as "Request received". It is not confirmed yet: Aadish reviews every request himself, and the moment he confirms it from his dashboard, a "Booking confirmed" email is sent automatically to the Gmail you gave above — it goes by itself, nobody has to send it by hand — and your status here updates too. On the live site a copy of your request is also emailed to Aadish automatically.</p>
+            <p id="bookDoneText">Thank you — your request has been received and is saved under Your Booking as "Request received". It is not confirmed yet: Aadish reviews every request himself, and the moment he confirms it from his dashboard, a "Booking confirmed" email is sent automatically to the Gmail you gave above — it goes by itself, nobody has to send it by hand — and your status here updates too. On the live site a copy of your request is also emailed to Aadish automatically. Once a confirmed trip is over and you are back on the return date below, the booking finishes by itself: it disappears from Your Booking, the "Your Booking" button at the top goes away, and it is shown nowhere on the site.</p>
             <dl>
               <div><dt>Trip</dt><dd id="doneDest">—</dd></div>
               <div><dt>Name</dt><dd id="doneName">—</dd></div>
               <div><dt>Gmail</dt><dd id="doneEmail">—</dd></div>
               <div><dt>Travel date</dt><dd id="doneDate">—</dd></div>
+              <div><dt>Return date</dt><dd id="doneReturn">—</dd></div>
               <div><dt>Travellers</dt><dd id="doneTrav">—</dd></div>
             </dl>
             <button type="button" class="btn btn-accent" id="bookDoneClose" style="justify-content:center; width:100%;">Done</button>
@@ -1374,7 +1386,7 @@
           <div class="dash-head">
             <h2 id="dashTitle">Today at a glance</h2>
           </div>
-          <p class="dash-sub">Today's booking requests at a glance.<br />Tap Confirm or Decline on each — confirming emails the customer automatically.</p>
+          <p class="dash-sub">Today's booking requests at a glance.<br />Tap Confirm or Decline on each — confirming emails the customer automatically. A confirmed booking ends by itself after the trip: if a trip runs 7th → 14th, the traveller returns on the 14th and the booking removes itself from here the next day — you don't delete it.</p>
           <div class="dash-gate" id="dashGate">
             <label for="dashCode">Owner code</label>
             <div class="gate-row">
@@ -1416,7 +1428,7 @@
             </div>
             <ul class="dash-list" id="dashList"></ul>
             <p class="dash-empty" id="dashEmpty">No booking requests yet today — new requests from the booking form will appear here.</p>
-            <p class="form-note" style="margin-top:14px;">On the live site, every request is also emailed automatically to faisallatif2990@gmail.com, and every confirmation is emailed automatically to the customer's Gmail the moment it is confirmed here. In this sample, requests are saved in this dashboard only.</p>
+            <p class="form-note" style="margin-top:14px;">On the live site, every request is also emailed automatically to faisallatif2990@gmail.com, and every confirmation is emailed automatically to the customer's Gmail the moment it is confirmed here. In this sample, requests are saved in this dashboard only. Confirmed bookings are kept only until the trip ends — after the return date they are removed automatically from this list and from the customer's Your Booking list.</p>
             <div class="dash-pass">
               <h3>Change password</h3>
               <div class="dash-pass-grid">
@@ -1442,7 +1454,7 @@
         <button type="button" class="back-btn" id="myBack">← Back to site</button>
         <span class="label">Your booking</span>
         <h2 style="font-size:clamp(1.9rem, 4.5vw, 2.6rem); font-weight:800;">Your booking requests</h2>
-        <p class="detail-desc" style="margin-bottom:20px;">Every trip you have requested on this device, with its status. Aadish confirms each trip personally after your request comes in — your status updates here as soon as he confirms or declines from his dashboard.</p>
+        <p class="detail-desc" style="margin-bottom:20px;">Every trip you have requested on this device, with its status. Aadish confirms each trip personally after your request comes in — your status updates here as soon as he confirms or declines from his dashboard. Once a confirmed trip is over and you are back on its return date, the booking finishes and disappears from here automatically — and if it was your only booking, the "Your Booking" button at the top of the page disappears too.</p>
         <ul class="dash-list" id="myList"></ul>
         <p class="dash-empty" id="myEmpty">You have not requested a trip yet. Browse the destinations, open any trip page and tap Book — your booking will appear here.</p>
       </div>
@@ -1850,10 +1862,110 @@
       // Bookings are kept in this browser so the owner dashboard below can show
       // today's requests (demo pattern, same as the other sample sites).
       var BOOK_KEY = 'twaBookings';
+      // How long each trip lasts, in days — used to work out the return
+      // (end) date from the travel (start) date the customer picks.
+      // Example: a trip starting on the 7th that lasts 8 days runs
+      // 7th → 14th, and the traveller is back on the 14th.
+      var TRIP_DAYS = {
+        'The Spiti Circuit': 9,
+        'Bali, Slowly': 14,
+        'Old Japan: Kyoto & Beyond': 10,
+        'Into the Northeast': 7,
+        'Spiti Valley': 9,
+        'Ladakh': 8,
+        'Everest Region': 14,
+        'Paro, Bhutan': 5,
+        'Swiss Alps': 7,
+        'Machu Picchu': 6,
+        'Banff': 6,
+        'Bali': 10,
+        'Phi Phi Islands': 4,
+        'Ha Long Bay': 3,
+        'Maldives': 5,
+        'Santorini': 4,
+        'Kyoto, Japan': 7,
+        'Varanasi': 3,
+        'Sigiriya': 3,
+        'Angkor Wat': 3,
+        'Paris': 5,
+        'Istanbul': 5,
+        'Meghalaya': 7,
+        'Iceland': 8,
+        'Milford Sound': 3,
+        'Serengeti': 6
+      };
+      function tripDaysFor(dest) {
+        return TRIP_DAYS[dest] || 7;
+      }
+      function parseISODate(s) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+        if (!m) return null;
+        return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      }
+      function toISODate(d) {
+        var mm = String(d.getMonth() + 1); if (mm.length < 2) mm = '0' + mm;
+        var dd = String(d.getDate()); if (dd.length < 2) dd = '0' + dd;
+        return d.getFullYear() + '-' + mm + '-' + dd;
+      }
+      function tripEndDate(b) {
+        // Stored end date wins; otherwise work it out from start + duration.
+        if (b.endDate) {
+          var stored = parseISODate(b.endDate);
+          if (stored) return stored;
+        }
+        var start = parseISODate(b.date);
+        if (!start) return null;
+        var end = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        end.setDate(end.getDate() + tripDaysFor(b.dest) - 1);
+        return end;
+      }
+      function tripEndISO(b) {
+        var e = tripEndDate(b);
+        return e ? toISODate(e) : (b.date || '');
+      }
+      function niceTripDate(iso) {
+        var d = parseISODate(iso);
+        if (!d) return String(iso || '');
+        return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+      // A CONFIRMED booking ends by itself once the trip is over: the
+      // traveller is back on the return date, so from the next morning
+      // the booking is finished and leaves the dashboard and the
+      // customer's list on its own — nobody deletes it by hand.
+      // Example given by the owner: booking 7th → 14th; on the 14th
+      // the traveller returns, and after that day the booking is gone.
+      function isFinishedConfirmed(b) {
+        if ((b.status || 'pending') !== 'confirmed') return false;
+        var end = tripEndDate(b);
+        if (!end) return false;
+        var today = new Date();
+        var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        return todayStart > end;
+      }
+      function pruneFinishedBookings() {
+        var raw = [];
+        try { raw = JSON.parse(localStorage.getItem(BOOK_KEY)) || []; } catch (e) { raw = []; }
+        var kept = raw.filter(function (b) { return !isFinishedConfirmed(b); });
+        if (kept.length !== raw.length) {
+          try { localStorage.setItem(BOOK_KEY, JSON.stringify(kept)); } catch (e) {}
+        }
+        return kept;
+      }
       function loadBookings() {
-        try { return JSON.parse(localStorage.getItem(BOOK_KEY)) || []; } catch (e) { return []; }
+        // Every read cleans out finished confirmed trips first, so an
+        // ended booking never reappears in the dashboard or My Bookings.
+        return pruneFinishedBookings();
       }
       function saveBooking(b) {
+        // Stamp the return date on the booking at creation time.
+        if (!b.endDate && b.date) {
+          var s = parseISODate(b.date);
+          if (s) {
+            var e = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+            e.setDate(e.getDate() + tripDaysFor(b.dest) - 1);
+            b.endDate = toISODate(e);
+          }
+        }
         var all = loadBookings();
         all.unshift(b);
         try { localStorage.setItem(BOOK_KEY, JSON.stringify(all)); } catch (e) {}
@@ -1876,11 +1988,16 @@
             body: JSON.stringify({ _subject: 'Booking request: ' + dest, _replyto: email, name: name, email: email, destination: dest, travel_date: date, travellers: trav, message: msg })
           }).catch(function () {});
         } catch (err) {}
-        // Confirmation card INSIDE the site — no mail app, no new tab
+        // Confirmation card INSIDE the site — no mail app, no new tab.
+        // Show the return date too: start + trip length - 1 (e.g. a trip
+        // starting on the 7th that runs to the 14th shows Return: 14th).
+        var retISO = tripEndISO({ dest: dest, date: date });
         document.getElementById('doneDest').textContent = dest;
         document.getElementById('doneName').textContent = name;
         document.getElementById('doneEmail').textContent = email;
-        document.getElementById('doneDate').textContent = date;
+        document.getElementById('doneDate').textContent = niceTripDate(date);
+        var doneRet = document.getElementById('doneReturn');
+        if (doneRet) doneRet.textContent = niceTripDate(retISO);
         document.getElementById('doneTrav').textContent = trav;
         bookForm.hidden = true;
         bookTitle.textContent = 'Booking request sent';
@@ -2158,7 +2275,11 @@
       function renderDash() {
         var list = document.getElementById('dashList');
         if (!list) return;
+        // loadBookings() prunes finished confirmed trips first — a
+        // booking whose return date has passed is already gone here,
+        // and syncing keeps the top "Your Booking" pill in step too.
         var all = loadBookings();
+        if (typeof syncYourBookingBtn === 'function') syncYourBookingBtn();
         var view = getViewDate();
         function isOnViewDate(iso) {
           var d = new Date(iso);
@@ -2208,9 +2329,18 @@
           strong.textContent = b.name + ' — ' + b.dest;
           var meta = document.createElement('div');
           meta.className = 'dash-meta';
-          meta.textContent = b.date + ' · ' + b.trav + ' traveller' + (String(b.trav) === '1' ? '' : 's') + (b.email ? ' · ' + b.email : '') + (b.msg ? ' · “' + b.msg + '”' : '');
+          var endISO = tripEndISO(b);
+          var rangeText = niceTripDate(b.date) + ' → ' + niceTripDate(endISO) + ' (returns ' + niceTripDate(endISO) + ')';
+          meta.textContent = rangeText + ' · ' + b.trav + ' traveller' + (String(b.trav) === '1' ? '' : 's') + (b.email ? ' · ' + b.email : '') + (b.msg ? ' · “' + b.msg + '”' : '');
           fields.appendChild(strong);
           fields.appendChild(meta);
+          if (st === 'confirmed') {
+            var autoEnd = document.createElement('div');
+            autoEnd.className = 'dash-meta';
+            autoEnd.style.fontWeight = '700';
+            autoEnd.textContent = 'Auto-ends after return: this booking removes itself from here the day after ' + niceTripDate(endISO) + ', when the traveller is back.';
+            fields.appendChild(autoEnd);
+          }
           li.appendChild(fields);
           // Bottom row: Confirm / Decline, underneath the fields (pending only)
           if (st === 'pending') {
@@ -2468,15 +2598,30 @@
         openMy();
       });
       window.addEventListener('hashchange', function () { sessionNav = true; routeFromHash(); });
-      // The "Your Booking" button at the top of the page appears as soon as
-      // this customer has a booking, and stays visible from then on.
+      // The "Your Booking" pill at the top appears as soon as this
+      // customer has a live booking — and disappears completely once
+      // there is no live booking left. In particular, when a confirmed
+      // trip ends (the traveller is back after the return date) the
+      // booking is pruned by loadBookings(), the count drops to zero,
+      // and EVERY "Your Booking" entry point goes with it: the top
+      // pill, the nav-menu link and the footer button. The finished
+      // booking is then shown nowhere on the site at all. If the
+      // customer still has another live booking, the pill stays.
       function syncYourBookingBtn() {
+        var hasLive = loadBookings().length > 0;
         var btn = document.getElementById('yourBookingBtn');
-        if (btn) btn.hidden = loadBookings().length === 0;
-        // "Your Booking" must never appear twice: while the top pill is
-        // visible, the duplicate link inside the nav menu stays hidden.
-        var navMy = document.querySelector('.nav-links .js-my');
-        if (navMy && btn) navMy.style.display = btn.hidden ? '' : 'none';
+        if (btn) btn.hidden = !hasLive;
+        document.querySelectorAll('.js-my').forEach(function (el) {
+          if (el === btn) return;
+          // No live booking: hide every other entry point too, so the
+          // finished booking leaves no trace anywhere. With a live
+          // booking: the footer button shows; the nav-menu link stays
+          // hidden while the top pill is visible (never show it twice).
+          if (!hasLive) el.style.display = 'none';
+          else if (el.closest && el.closest('.nav-links')) el.style.display = 'none';
+          else el.style.display = '';
+        });
+        return hasLive;
       }
       function renderMy() {
         var list = document.getElementById('myList');
@@ -2493,10 +2638,17 @@
           var meta = document.createElement('div');
           meta.className = 'dash-meta';
           var when = new Date(b.at);
-          meta.textContent = b.name + ' · Travel date: ' + b.date + ' · ' + b.trav + ' traveller' + (String(b.trav) === '1' ? '' : 's') + ' · Requested ' + when.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          var endISO2 = tripEndISO(b);
+          meta.textContent = b.name + ' · ' + niceTripDate(b.date) + ' → ' + niceTripDate(endISO2) + ' · ' + b.trav + ' traveller' + (String(b.trav) === '1' ? '' : 's') + ' · Requested ' + when.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
           left.appendChild(strong);
           left.appendChild(meta);
           var mst = bookingStatus(b);
+          if (mst === 'confirmed') {
+            var endNote = document.createElement('div');
+            endNote.className = 'dash-meta';
+            endNote.textContent = 'Trip ends ' + niceTripDate(endISO2) + ' — this booking will finish and disappear from here automatically after you return.';
+            left.appendChild(endNote);
+          }
           // Once confirmed, the customer is told right here that the
           // confirmation email went to their Gmail automatically.
           if (mst === 'confirmed' && b.email && b.confirmEmail === 'sent') {
@@ -2529,6 +2681,24 @@
         if (e.key === 'Enter') { e.preventDefault(); tryChangePass(); }
       });
       renderDash();
+      // Automatic finish, live on an open page: re-check every minute
+      // (and whenever the page comes back into view) so a confirmed
+      // booking whose return date has just passed removes itself —
+      // from the dashboard, from Your Booking, and the top "Your
+      // Booking" pill — without anyone reloading or deleting it.
+      // renderMy()/renderDash() both go through loadBookings(), which
+      // does the pruning; syncYourBookingBtn() then hides the pill
+      // and every other booking entry point if none are left.
+      function refreshFinishedBookings() {
+        var before = 0;
+        try { before = (JSON.parse(localStorage.getItem(BOOK_KEY)) || []).length; } catch (e) {}
+        var after = loadBookings().length;
+        syncYourBookingBtn();
+        if (after !== before) { renderMy(); renderDash(); }
+      }
+      setInterval(refreshFinishedBookings, 60000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshFinishedBookings(); });
+      window.addEventListener('focus', refreshFinishedBookings);
 
     </script>
   </body>
