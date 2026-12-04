@@ -170,8 +170,13 @@
       }
       /* Scroll parallax wrapper (transform set by script; stays put without JS) */
       .hero-parallax { position: absolute; inset: 0 0 -3px 0; will-change: transform; }
-      /* Original colour grade, unchanged */
-      .hero-shade { position: absolute; inset: 0 0 -3px 0; z-index: 1; background: linear-gradient(180deg, rgba(10, 18, 14, 0.28) 0%, rgba(10, 18, 14, 0.12) 40%, rgba(10, 18, 14, 0.78) 100%); }
+      /* Colour grade — and the bottom edge MELTS into the page background:
+         over its last 36px the shade fades to solid var(--bg), the exact
+         colour of the section below. The hero's final rows ARE the page
+         colour, so no hard edge exists that a fractional pixel, an animated
+         layer or dark-mode contrast could turn into a visible line — on
+         any screen, scrolled or not. */
+      .hero-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10, 18, 14, 0.28) 0%, rgba(10, 18, 14, 0.12) 40%, rgba(10, 18, 14, 0.78) calc(100% - 36px), var(--bg) 100%); }
       .hero-inner { position: relative; z-index: 2; padding: 96px 0 56px; max-width: 760px; }
       .hero .tag {
         display: inline-flex; align-items: center; gap: 8px;
@@ -479,6 +484,13 @@
         display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 18px;
       }
       .dash-list strong { font-size: 1rem; display: block; }
+      /* Owner request cards: the status chip sits on its own row at the very
+         top of the card, the booking fields come under it, and Confirm /
+         Decline get their own row underneath the fields — the status and
+         the buttons never share a spot */
+      .dash-list li.dash-card { grid-template-columns: 1fr; align-items: stretch; gap: 10px; }
+      .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .dash-card .dash-actions { justify-content: flex-start; margin-top: 2px; }
       .dash-list .dash-meta { color: var(--ink-soft); font-weight: 600; font-size: 0.88rem; margin-top: 2px; }
       .dash-list .dash-when { font-weight: 800; font-size: 0.88rem; white-space: nowrap; text-align: right; }
       @media (max-width: 520px) {
@@ -1712,11 +1724,29 @@
       function bookingStatus(b) {
         return b.status || 'pending';
       }
-      function setBookingStatus(id, status) {
+      function setBookingStatus(id, status, li) {
         var all = loadBookings();
         all.forEach(function (b) { if (bookingId(b) === id) b.status = status; });
         saveAllBookings(all);
-        renderDash();
+        if (li) {
+          // The chip changes right where it sits, at the top of its card —
+          // no re-render, so the card never jumps while Aadish is deciding.
+          var chip = li.querySelector('.status-chip');
+          if (chip) {
+            chip.className = 'status-chip' + (status === 'declined' ? ' chip-declined' : '');
+            chip.textContent = status === 'confirmed' ? 'Confirmed' : 'Declined';
+          }
+          var acts = li.querySelector('.dash-actions');
+          if (acts) acts.remove();
+          var nowD = new Date();
+          var pend = loadBookings().filter(function (b) {
+            var d = new Date(b.at);
+            return d.getFullYear() === nowD.getFullYear() && d.getMonth() === nowD.getMonth() && d.getDate() === nowD.getDate() && bookingStatus(b) === 'pending';
+          }).length;
+          document.getElementById('dashPendingCount').textContent = pend;
+        } else {
+          renderDash();
+        }
         renderMy();
       }
       function renderDash() {
@@ -1734,28 +1764,39 @@
         document.getElementById('dashTotalCount').textContent = all.length;
         document.getElementById('dashEmpty').hidden = todays.length > 0;
         list.innerHTML = '';
-        todays.forEach(function (b) {
+        // Pending requests always sit at the top of the dashboard;
+        // confirmed / declined ones settle underneath (order kept stable).
+        var ordered = todays.slice().sort(function (a, b) {
+          return (bookingStatus(a) === 'pending' ? 0 : 1) - (bookingStatus(b) === 'pending' ? 0 : 1);
+        });
+        ordered.forEach(function (b) {
           var li = document.createElement('li');
-          var left = document.createElement('div');
+          li.className = 'dash-card';
+          var st = bookingStatus(b);
+          // Top row of the card: the status chip, with the time beside it
+          var top = document.createElement('div');
+          top.className = 'dash-top';
+          var chip = document.createElement('span');
+          chip.className = 'status-chip' + (st === 'pending' ? ' chip-pending' : st === 'declined' ? ' chip-declined' : '');
+          chip.textContent = st === 'pending' ? 'Pending' : st === 'confirmed' ? 'Confirmed' : 'Declined';
+          var when = document.createElement('span');
+          when.className = 'dash-when';
+          var t = new Date(b.at);
+          when.textContent = 'Today, ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          top.appendChild(chip);
+          top.appendChild(when);
+          li.appendChild(top);
+          // Middle: who booked, and the trip details
+          var fields = document.createElement('div');
           var strong = document.createElement('strong');
           strong.textContent = b.name + ' — ' + b.dest;
           var meta = document.createElement('div');
           meta.className = 'dash-meta';
           meta.textContent = 'Travel date: ' + b.date + ' · ' + b.trav + ' traveller' + (String(b.trav) === '1' ? '' : 's') + (b.msg ? ' · “' + b.msg + '”' : '');
-          left.appendChild(strong);
-          left.appendChild(meta);
-          var side = document.createElement('div');
-          side.className = 'dash-side';
-          var when = document.createElement('span');
-          when.className = 'dash-when';
-          var t = new Date(b.at);
-          when.textContent = 'Today, ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          side.appendChild(when);
-          var st = bookingStatus(b);
-          var chip = document.createElement('span');
-          chip.className = 'status-chip' + (st === 'pending' ? ' chip-pending' : st === 'declined' ? ' chip-declined' : '');
-          chip.textContent = st === 'pending' ? 'Pending' : st === 'confirmed' ? 'Confirmed' : 'Declined';
-          side.appendChild(chip);
+          fields.appendChild(strong);
+          fields.appendChild(meta);
+          li.appendChild(fields);
+          // Bottom row: Confirm / Decline, underneath the fields (pending only)
           if (st === 'pending') {
             var bid = bookingId(b);
             var actions = document.createElement('div');
@@ -1764,18 +1805,16 @@
             confirmBtn.type = 'button';
             confirmBtn.className = 'dash-act dash-act-confirm';
             confirmBtn.textContent = 'Confirm';
-            confirmBtn.addEventListener('click', function () { setBookingStatus(bid, 'confirmed'); });
+            confirmBtn.addEventListener('click', function () { setBookingStatus(bid, 'confirmed', li); });
             var declineBtn = document.createElement('button');
             declineBtn.type = 'button';
             declineBtn.className = 'dash-act dash-act-decline';
             declineBtn.textContent = 'Decline';
-            declineBtn.addEventListener('click', function () { setBookingStatus(bid, 'declined'); });
+            declineBtn.addEventListener('click', function () { setBookingStatus(bid, 'declined', li); });
             actions.appendChild(confirmBtn);
             actions.appendChild(declineBtn);
-            side.appendChild(actions);
+            li.appendChild(actions);
           }
-          li.appendChild(left);
-          li.appendChild(side);
           list.appendChild(li);
         });
       }
