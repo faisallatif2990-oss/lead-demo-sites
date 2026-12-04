@@ -1817,11 +1817,27 @@
           if (btn) openBook(btn.getAttribute('data-dest'), btn);
         });
       });
+      // The dashboard and the bookings view open ONLY from a tap made in
+      // this visit — never by themselves. routeFromHash runs on page load
+      // too, and a leftover #dashboard / #my-bookings hash in the address
+      // (from an earlier visit, a refresh or a reopened tab) used to land
+      // straight in those views with no tap at all. sessionNav turns true
+      // only when the visitor actually taps a Dashboard / Your Booking
+      // control, or navigates with Back / Forward during this visit.
+      var sessionNav = false;
       function routeFromHash() {
         var h = window.location.hash;
         var m = h.match(/^#trip\/(.+)$/);
         var dp = document.getElementById('dashPage');
         var mp = document.getElementById('myPage');
+        if (!sessionNav && (h === '#dashboard' || h === '#my-bookings')) {
+          if (dp) dp.hidden = true;
+          if (mp) mp.hidden = true;
+          destPage.hidden = true;
+          mainEl.hidden = false;
+          footerEl.hidden = false;
+          return;
+        }
         if (m && DEST[m[1]]) { showDetail(m[1]); }
         else if (h === '#dashboard' && dp) { showDash(); }
         else if (h === '#my-bookings' && mp) { showMy(); }
@@ -1833,7 +1849,7 @@
           footerEl.hidden = false;
         }
       }
-      window.addEventListener('popstate', routeFromHash);
+      window.addEventListener('popstate', function () { sessionNav = true; routeFromHash(); });
       routeFromHash();
       document.getElementById('bookClose').addEventListener('click', closeBook);
       bookOverlay.addEventListener('click', function (e) { if (e.target === bookOverlay) closeBook(); });
@@ -2438,6 +2454,21 @@
       }
       // ---------- Separate views: owner dashboard & My Bookings ----------
       function showDash() {
+        // Every opening of the dashboard starts LOCKED at the owner-code
+        // gate. The requests inside must never appear by themselves just
+        // because the dashboard was unlocked earlier in this visit (the
+        // reported bug: book a trip, tap Dashboard, and the unlocked
+        // dashboard opened straight in). The code has to be entered again
+        // each time; only "Open dashboard" with the right code reveals
+        // the requests.
+        var gateEl = document.getElementById('dashGate');
+        var bodyEl = document.getElementById('dashBody');
+        if (bodyEl) bodyEl.hidden = true;
+        if (gateEl) gateEl.hidden = false;
+        var codeEl = document.getElementById('dashCode');
+        if (codeEl) codeEl.value = '';
+        var errEl = document.getElementById('dashError');
+        if (errEl) errEl.hidden = true;
         mainEl.hidden = true;
         footerEl.hidden = true;
         destPage.hidden = true;
@@ -2456,10 +2487,12 @@
         renderMy();
       }
       function openDash() {
+        sessionNav = true;
         showDash();
         if (window.location.hash !== '#dashboard') { try { history.pushState(null, '', '#dashboard'); } catch (e) {} }
       }
       function openMy() {
+        sessionNav = true;
         showMy();
         if (window.location.hash !== '#my-bookings') { try { history.pushState(null, '', '#my-bookings'); } catch (e) {} }
       }
@@ -2484,7 +2517,7 @@
         closeBook();
         openMy();
       });
-      window.addEventListener('hashchange', routeFromHash);
+      window.addEventListener('hashchange', function () { sessionNav = true; routeFromHash(); });
       // The "Your Booking" button at the top of the page appears as soon as
       // this customer has a booking, and stays visible from then on.
       function syncYourBookingBtn() {
