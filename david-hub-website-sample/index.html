@@ -15,7 +15,7 @@
   --bg:#ffffff; --bg-soft:#f3f6f4; --surface:#ffffff; --surface-2:#eef3f0;
   --ink:#13222e; --ink-2:#3d4f5e; --muted:#637585; --line:#dde6e1;
   --accent:#0a6b4f; --accent-dark:#084f3a; --accent-soft:#e6f2ec;
-  --amber:#c98a12; --amber-soft:#fdf3dc;
+  --amber:#c98a12; --amber-soft:#fdf3dc; --chip:#e8a33d;
   --navy:#122f42; --navy-ink:#ffffff;
   --radius:18px; --radius-sm:12px;
   --shadow:0 12px 32px rgba(18,47,66,.10);
@@ -36,6 +36,8 @@ body{margin:0; font-family:"Archivo",system-ui,-apple-system,Segoe UI,Roboto,san
 img{max-width:100%; display:block}
 a{color:var(--accent); text-decoration:none}
 a:hover{text-decoration:underline}
+button{font:inherit}
+[hidden]{display:none !important}
 .wrap{width:min(1120px,100% - 40px); margin-inline:auto}
 @media(min-width:720px){.wrap{width:min(1120px,100% - 64px)}}
 
@@ -61,7 +63,10 @@ nav.main a:hover{background:var(--bg-soft); text-decoration:none; color:var(--in
 .btn-outline{background:transparent; color:var(--ink); border-color:var(--line)}
 .btn-outline:hover{border-color:var(--ink); }
 .btn-sm{min-height:44px; padding:9px 18px; font-size:.92rem}
+.btn[disabled]{opacity:.6; cursor:wait}
 .header-cta{display:none}
+.enquiry-pill{background:var(--chip); color:#231600; border-color:transparent}
+.enquiry-pill:hover{background:#d9952c}
 .menu-btn{width:44px; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); display:grid; place-items:center; cursor:pointer; font-size:1.25rem; line-height:1}
 .mobile-nav{display:none; border-top:1px solid var(--line); padding:10px 0 16px}
 .mobile-nav.open{display:block}
@@ -101,7 +106,8 @@ h1 em{font-style:normal; color:var(--accent); border-bottom:4px solid var(--ambe
 .stats{margin-top:36px; background:var(--navy); color:#fff; border-radius:20px; padding:26px 22px; display:grid; grid-template-columns:1fr 1fr; gap:22px 16px}
 .stat b{font-size:1.7rem; line-height:1; display:block; letter-spacing:-.02em}
 .stat span{font-size:.86rem; color:#b9cdc6; display:block; margin-top:6px; line-height:1.4}
-@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr); padding:30px 32px}}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr); padding:30px 32px; gap:22px 96px}}
+@media(min-width:1400px){.stats{column-gap:140px}}
 
 /* Sections */
 section{padding:58px 0}
@@ -192,6 +198,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb, var
 .success .big{font-size:2rem; line-height:1}
 .success h3{margin:10px 0 6px}
 .success p{margin:0; color:var(--ink-2); font-size:.95rem}
+.send-fail{margin-top:16px; background:var(--amber-soft); border:1px solid color-mix(in srgb, var(--chip) 55%, var(--line)); border-radius:var(--radius-sm); padding:18px; text-align:center}
+.send-fail p{margin:0 0 12px; font-weight:600; color:var(--ink-2)}
 
 /* Footer */
 footer{border-top:1px solid var(--line); padding:34px 0 42px; background:var(--bg-soft)}
@@ -202,10 +210,63 @@ footer p, footer a{color:var(--muted); font-size:.93rem}
 footer ul{list-style:none; margin:0; padding:0; display:grid; gap:4px}
 footer ul a{display:inline-flex; min-height:36px; align-items:center}
 .copy{margin-top:26px; padding-top:18px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 18px; justify-content:space-between; color:var(--muted); font-size:.85rem}
+
+/* Separate views (owner dashboard / your enquiries) */
+.view{min-height:100vh; padding:26px 0 64px}
+.view-top{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:24px}
+.view-top h2{margin:0; font-size:1.7rem}
+.view h3.vh{font-size:1.15rem; margin:26px 0 12px; letter-spacing:-.01em}
+.gate{max-width:430px; margin:26px auto 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:28px 24px; box-shadow:var(--shadow-sm); text-align:center}
+.gate h3{margin:0 0 8px; font-size:1.2rem}
+.gate p{margin:0 0 16px; color:var(--muted); font-size:.95rem}
+.gate .gerror{display:none; color:#c0392b; font-weight:600; font-size:.9rem; margin-top:10px}
+.gate .gerror.show{display:block}
+.glance{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm); padding:16px 18px}
+.glance p{margin:0; font-weight:600}
+.glance p + p{margin-top:4px; color:var(--muted); font-weight:600}
+.toggle-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px 18px; margin-top:16px}
+.toggle-row b{display:block; font-size:.98rem}
+.toggle-row span{color:var(--muted); font-size:.88rem}
+.toggle-btn{background:var(--accent); color:#fff; border:0; border-radius:999px; min-height:44px; padding:9px 18px; font-weight:700; cursor:pointer}
+.toggle-btn.off{background:var(--surface-2); color:var(--ink-2); border:1.5px solid var(--line)}
+.cal-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap}
+.cal{display:flex; gap:10px; flex-wrap:wrap}
+.cal-box{min-width:104px; flex:1 1 104px; max-width:170px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:9px 13px; cursor:pointer; text-align:left; color:var(--ink)}
+.cal-box small{display:block; color:var(--muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.12em; font-weight:700}
+.cal-box b{font-size:1.02rem; display:flex; justify-content:space-between; align-items:center; gap:8px}
+.cal-box b i{font-style:normal; color:var(--accent); font-size:.85rem}
+.cal-list{margin-top:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); max-height:230px; overflow-y:auto; box-shadow:var(--shadow-sm)}
+.cal-list > button{display:flex; width:100%; padding:11px 15px; background:none; border:0; border-bottom:1px solid var(--line); font-weight:600; color:var(--ink); cursor:pointer; min-height:44px; align-items:center; text-align:left}
+.cal-list > button:last-child{border-bottom:0}
+.cal-list > button.sel{background:var(--accent-soft); color:var(--accent-dark)}
+.cal-year{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 15px; border-bottom:1px solid var(--line); background:var(--bg-soft)}
+.cal-year b{font-size:.95rem}
+.cal-year button{background:var(--surface); border:1.5px solid var(--line); border-radius:999px; min-height:38px; padding:6px 14px; font-weight:700; cursor:pointer; color:var(--ink)}
+.enq-list{display:grid; gap:14px; margin-top:14px}
+.enq-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow-sm)}
+.enq-card h3{margin:12px 0 6px; font-size:1.08rem}
+.enq-card p{margin:3px 0; color:var(--muted); font-size:.94rem}
+.enq-card p b{color:var(--ink-2)}
+.chip{display:inline-flex; align-items:center; font-size:.76rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; background:var(--chip); color:#231600; padding:5px 11px; border-radius:999px}
+.chip.confirmed{background:var(--accent); color:#fff}
+.chip.declined{background:#8a97a3; color:#fff}
+.card-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+.btn-confirm{background:var(--accent); color:#fff}
+.btn-confirm:hover{background:var(--accent-dark)}
+.btn-decline{background:transparent; color:#c0392b; border-color:color-mix(in srgb, #c0392b 45%, var(--line))}
+.btn-decline:hover{border-color:#c0392b}
+.status-row{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.9rem; color:var(--ink-2); font-weight:600}
+.empty-note{background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius-sm); padding:18px; color:var(--muted); text-align:center; font-size:.95rem}
+.pw-box{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm); padding:18px; margin-top:8px}
+.pw-box .row{display:flex; gap:10px; flex-wrap:wrap}
+.pw-box input{flex:1 1 200px}
+.pw-msg{font-size:.9rem; font-weight:600; margin-top:10px; color:var(--accent-dark)}
+@media(prefers-color-scheme:dark){.pw-msg{color:var(--accent)}}
 </style>
 </head>
 <body>
 
+<div id="siteView">
 <div class="sample-bar"><strong>Sample website</strong> <span>— prepared for David Hub to preview the design. Contact details below are placeholders.</span></div>
 
 <header>
@@ -221,6 +282,7 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
       <a href="#process">How it works</a>
       <a href="#contact">Contact</a>
     </nav>
+    <button class="btn btn-sm enquiry-pill" id="enquiryPill" type="button" hidden>Your Enquiry</button>
     <a class="btn btn-primary btn-sm header-cta" href="#contact">Get a quote</a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
   </div>
@@ -230,6 +292,8 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
     <a href="#work">Work</a>
     <a href="#process">How it works</a>
     <a href="#contact">Contact — get a quote</a>
+    <a href="#" id="mobileEnquiryLink" hidden>Your Enquiries</a>
+    <a href="#" id="mobileDashLink">Owner Dashboard</a>
   </div>
 </header>
 
@@ -417,7 +481,7 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
       <div class="contact-grid">
         <div class="contact-info">
           <div class="info-row"><div class="icon" aria-hidden="true">✉️</div><div><b>Email</b><a href="mailto:hello@example.com">hello@example.com</a><br><span>Placeholder — replace with real email</span></div></div>
-          <div class="info-row"><div class="icon" aria-hidden="true">📞</div><div><b>Phone / WhatsApp</b><a href="tel:+0000000000">+00 000 000 000</a><br><span>Placeholder — replace with real number</span></div></div>
+          <div class="info-row"><div class="icon" aria-hidden="true">📞</div><div><b>Phone / WhatsApp</b><a href="tel:+000000000000">+00 000 000 0000</a><br><span>Placeholder — replace with real number</span></div></div>
           <div class="info-row"><div class="icon" aria-hidden="true">📍</div><div><b>Location</b><span>Your City, Your Country<br>Working remotely with clients everywhere</span></div></div>
           <div class="info-row"><div class="icon" aria-hidden="true">💬</div><div><b>Threads</b><a href="https://www.threads.com/@davewillyhub" target="_blank" rel="noopener">@davewillyhub</a><br><span>Say hello there too</span></div></div>
           <div class="hours"><b>🕘 Opening hours (sample)</b><p>Monday – Friday · 9:00 – 17:00<br>Saturday – Sunday · Closed<br><br>Urgent job? Mention it in your message and we will do our best to help sooner.</p></div>
@@ -438,7 +502,11 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
               </div>
               <div class="field">
                 <label for="phone">Phone (optional)</label>
-                <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+00 000 000 000" />
+                <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+00 000 000 0000" />
+              </div>
+              <div class="field">
+                <label for="prefdate">Preferred date (optional)</label>
+                <input id="prefdate" name="prefdate" type="date" />
               </div>
               <div class="field" id="f-service">
                 <label for="service">What do you need? <span>*</span></label>
@@ -460,13 +528,17 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
                 <p class="error">Please write a short message (at least 10 characters).</p>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:18px;min-height:52px">Send enquiry →</button>
-            <p class="form-note">This sample form shows an on-page confirmation only — on the live site it would send straight to David Hub's inbox.</p>
+            <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;margin-top:18px;min-height:52px">Send enquiry →</button>
+            <p class="form-note">Your enquiry is emailed straight to David Hub — you will get a reply within one working day.</p>
           </form>
+          <div class="send-fail" id="sendFail" hidden>
+            <p>Your enquiry could not be sent. Please tap Resend.</p>
+            <button class="btn btn-primary btn-sm" id="resendBtn" type="button">Resend</button>
+          </div>
           <div class="success" id="successBox" role="status" aria-live="polite">
             <div class="big">✅</div>
-            <h3>Thank you — your enquiry is ready!</h3>
-            <p id="successText">Thanks for getting in touch. On the live website, this message would now be on its way to David Hub, with a reply within one working day.</p>
+            <h3>Thank you — your enquiry is on its way!</h3>
+            <p id="successText">Thanks for getting in touch. Your message is on its way to David Hub, with a reply within one working day.</p>
             <button class="btn btn-outline btn-sm" id="againBtn" style="margin-top:14px">Send another message</button>
           </div>
         </div>
@@ -489,13 +561,15 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
           <li><a href="#about">About</a></li>
           <li><a href="#work">Work</a></li>
           <li><a href="#contact">Contact</a></li>
+          <li><a href="#" id="footerEnquiryLink" hidden>Your Enquiries</a></li>
+          <li><a href="#" id="footerDashLink">Owner Dashboard</a></li>
         </ul>
       </div>
       <div>
         <h4>Contact (placeholders)</h4>
         <ul>
           <li><a href="mailto:hello@example.com">hello@example.com</a></li>
-          <li><a href="tel:+0000000000">+00 000 000 000</a></li>
+          <li><a href="tel:+000000000000">+00 000 000 0000</a></li>
           <li><a href="https://www.threads.com/@davewillyhub" target="_blank" rel="noopener">Threads — @davewillyhub</a></li>
         </ul>
       </div>
@@ -506,61 +580,489 @@ footer ul a{display:inline-flex; min-height:36px; align-items:center}
     </div>
   </div>
 </footer>
+</div><!-- /siteView -->
+
+<!-- OWNER DASHBOARD VIEW -->
+<div id="dashView" class="view" hidden>
+  <div class="wrap">
+    <div class="view-top">
+      <h2>Owner Dashboard</h2>
+      <button class="btn btn-outline btn-sm" id="dashBack" type="button">← Back to site</button>
+    </div>
+
+    <div class="gate" id="dashGate">
+      <h3>Owner access</h3>
+      <p>Enter your dashboard code to see your enquiries.</p>
+      <label for="gateCode" style="text-align:left">Dashboard code</label>
+      <input id="gateCode" type="password" inputmode="text" autocomplete="off" placeholder="Enter code" />
+      <button class="btn btn-primary" id="gateBtn" type="button" style="width:100%;margin-top:14px">Unlock dashboard</button>
+      <p class="gerror" id="gateError">That code is not right — please try again.</p>
+    </div>
+
+    <div id="dashBody" hidden>
+      <h3 class="vh" style="margin-top:0">Today at a glance</h3>
+      <div class="glance">
+        <p id="glanceLine1">No enquiries for today.</p>
+        <p id="glanceLine2">0 pending · 0 confirmed</p>
+      </div>
+
+      <div class="toggle-row">
+        <div><b>Confirmation email — automatic</b><span>When on, confirming an enquiry emails the customer their confirmation automatically.</span></div>
+        <button class="toggle-btn" id="autoToggle" type="button">Auto email: On</button>
+      </div>
+
+      <div class="cal-head" style="margin-top:28px">
+        <h3 class="vh" style="margin:0">Enquiries by date</h3>
+        <div class="cal">
+          <button class="cal-box" id="calMonth" type="button"><small>Month</small><b><span>—</span><i>▾</i></b></button>
+          <button class="cal-box" id="calDate" type="button"><small>Date</small><b><span>—</span><i>▾</i></b></button>
+          <button class="cal-box" id="calDay" type="button"><small>Day</small><b><span>—</span><i>▾</i></b></button>
+        </div>
+      </div>
+      <div class="cal-list" id="calList" hidden></div>
+      <p style="margin:16px 0 0;color:var(--muted);font-weight:600" id="dashDateLabel"></p>
+      <div class="enq-list" id="dashList"></div>
+
+      <h3 class="vh">Change dashboard code</h3>
+      <div class="pw-box">
+        <div class="row">
+          <input id="newCode" type="text" autocomplete="off" placeholder="New code (letters and numbers)" />
+          <button class="btn btn-primary btn-sm" id="changeCodeBtn" type="button">Change code</button>
+        </div>
+        <p class="pw-msg" id="pwMsg" hidden></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- YOUR ENQUIRIES VIEW -->
+<div id="custView" class="view" hidden>
+  <div class="wrap">
+    <div class="view-top">
+      <h2>Your Enquiries</h2>
+      <button class="btn btn-outline btn-sm" id="custBack" type="button">← Back to site</button>
+    </div>
+    <div class="enq-list" id="custList" style="margin-top:0"></div>
+  </div>
+</div>
 
 <script>
 (function(){
-  var menuBtn=document.getElementById('menuBtn');
-  var mobileNav=document.getElementById('mobileNav');
+  "use strict";
+  var ENDPOINT='https://formsubmit.co/ajax/faisallatif2990@gmail.com';
+  var LS_ENQ='dh_enquiries', LS_CODE='dh_owner_code', LS_AUTO='dh_auto_email', NAV_KEY='dh_session_nav';
+
+  function $(id){ return document.getElementById(id); }
+  function pad(n){ return (n<10?'0':'')+n; }
+  function dateStr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function todayStr(){ return dateStr(new Date()); }
+  function parseDate(s){ var p=String(s||'').split('-'); return new Date(+p[0]||2026,(+p[1]||1)-1,+p[2]||1); }
+  function readableDate(s){ return parseDate(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function loadEnqs(){ try{ var a=JSON.parse(localStorage.getItem(LS_ENQ)); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveEnqs(a){ try{ localStorage.setItem(LS_ENQ, JSON.stringify(a)); }catch(e){} }
+  function ownerCode(){ try{ return localStorage.getItem(LS_CODE)||'1234'; }catch(e){ return '1234'; } }
+  function autoEmailOn(){ try{ return localStorage.getItem(LS_AUTO)!=='off'; }catch(e){ return true; } }
+
+  /* ---------- Views / navigation ---------- */
+  var siteView=$('siteView'), dashView=$('dashView'), custView=$('custView');
+
+  function showView(which){
+    siteView.hidden = which!=='site';
+    dashView.hidden = which!=='dash';
+    custView.hidden = which!=='cust';
+    if(which==='dash'){ lockDashboard(); }
+    if(which==='cust'){ renderCust(); }
+    window.scrollTo(0,0);
+  }
+  function openView(which){
+    try{ sessionStorage.setItem(NAV_KEY,'1'); }catch(e){}
+    try{ history.replaceState(null,'', which==='dash' ? '#dashboard' : '#my-enquiries'); }catch(e){}
+    showView(which);
+  }
+  function backToSite(){
+    try{ history.replaceState(null,'','#top'); }catch(e){}
+    showView('site');
+  }
+
+  /* ---------- Mobile menu ---------- */
+  var menuBtn=$('menuBtn'), mobileNav=$('mobileNav');
   menuBtn.addEventListener('click',function(){
     var open=mobileNav.classList.toggle('open');
     menuBtn.setAttribute('aria-expanded', open?'true':'false');
     menuBtn.textContent= open?'✕':'☰';
   });
-  mobileNav.querySelectorAll('a').forEach(function(a){
-    a.addEventListener('click',function(){ mobileNav.classList.remove('open'); menuBtn.textContent='☰'; menuBtn.setAttribute('aria-expanded','false'); });
-  });
+  function closeMenu(){ mobileNav.classList.remove('open'); menuBtn.textContent='☰'; menuBtn.setAttribute('aria-expanded','false'); }
+  mobileNav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(){ closeMenu(); }); });
 
-  var form=document.getElementById('contactForm');
-  var success=document.getElementById('successBox');
-  var successText=document.getElementById('successText');
+  /* ---------- Enquiry links / pill ---------- */
+  function updateEnquiryLinks(){
+    var has = loadEnqs().length>0;
+    $('enquiryPill').hidden = !has;
+    $('mobileEnquiryLink').hidden = !has;
+    $('footerEnquiryLink').hidden = !has;
+  }
+  $('enquiryPill').addEventListener('click',function(){ openView('cust'); });
+  $('mobileEnquiryLink').addEventListener('click',function(e){ e.preventDefault(); openView('cust'); });
+  $('footerEnquiryLink').addEventListener('click',function(e){ e.preventDefault(); openView('cust'); });
+  $('mobileDashLink').addEventListener('click',function(e){ e.preventDefault(); openView('dash'); });
+  $('footerDashLink').addEventListener('click',function(e){ e.preventDefault(); openView('dash'); });
+  $('dashBack').addEventListener('click',backToSite);
+  $('custBack').addEventListener('click',backToSite);
 
-  function setInvalid(id, bad){ document.getElementById(id).classList.toggle('invalid', bad); return !bad; }
-  function validate(){
+  /* ---------- Auto-finish ---------- */
+  function autoFinish(){
+    var t=todayStr();
+    var all=loadEnqs();
+    var kept=all.filter(function(e){ return !(e.status==='confirmed' && e.date < t); });
+    if(kept.length!==all.length){ saveEnqs(kept); }
+    updateEnquiryLinks();
+    if(!dashView.hidden && !$('dashBody').hidden){ renderGlance(); renderDashList(); }
+    if(!custView.hidden){ renderCust(); }
+  }
+  setInterval(autoFinish,60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) autoFinish(); });
+  window.addEventListener('focus',autoFinish);
+
+  /* ---------- Email sends (FormSubmit AJAX) ---------- */
+  function postForm(payload){
+    return fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){ if(!r.ok) throw new Error('send failed'); return r.json().catch(function(){ return {}; }); });
+  }
+  function sendEnquiryEmail(e){
+    return postForm({
+      _subject:'New enquiry — '+e.service+' — '+e.name,
+      _replyto:e.email,
+      _template:'table',
+      name:e.name,
+      email:e.email,
+      phone:e.phone||'—',
+      service:e.service,
+      preferred_date:readableDate(e.date),
+      message:e.message
+    });
+  }
+  function sendConfirmationEmail(e){
+    var text='Hello '+e.name+',\n\nThank you for your enquiry to David Hub. Here is a copy of what you sent us:\n\nTopic: '+e.service+'\nPreferred date: '+readableDate(e.date)+'\nYour message: '+e.message+'\n\nWe will reply within one working day.\n\nThank you for your enquiry.';
+    return postForm({
+      _subject:'Your enquiry to David Hub — '+e.service,
+      _replyto:e.email,
+      _cc:e.email,
+      _template:'table',
+      name:e.name,
+      email:e.email,
+      topic:e.service,
+      preferred_date:readableDate(e.date),
+      message:text
+    });
+  }
+
+  /* ---------- Contact form ---------- */
+  var form=$('contactForm'), success=$('successBox'), successText=$('successText'),
+      sendFail=$('sendFail'), submitBtn=$('submitBtn');
+  var pendingEnquiry=null;
+
+  function setInvalid(id, bad){ $(id).classList.toggle('invalid', bad); return !bad; }
+  function collect(){
+    var pref=$('prefdate').value;
+    return {
+      id:'e'+Date.now(),
+      name:$('name').value.trim(),
+      email:$('email').value.trim(),
+      phone:$('phone').value.trim(),
+      service:$('service').value,
+      message:$('message').value.trim(),
+      date: pref ? pref : todayStr(),
+      status:'pending',
+      confirmStatus:null,
+      createdAt:Date.now()
+    };
+  }
+  function validate(e){
     var ok=true;
-    var name=document.getElementById('name').value.trim();
-    var email=document.getElementById('email').value.trim();
-    var service=document.getElementById('service').value;
-    var message=document.getElementById('message').value.trim();
-    ok = setInvalid('f-name', name.length<2) && ok;
-    ok = setInvalid('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) && ok;
-    ok = setInvalid('f-service', !service) && ok;
-    ok = setInvalid('f-message', message.length<10) && ok;
-    return {ok:ok, name:name, service:service};
+    ok = setInvalid('f-name', e.name.length<2) && ok;
+    ok = setInvalid('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.email)) && ok;
+    ok = setInvalid('f-service', !e.service) && ok;
+    ok = setInvalid('f-message', e.message.length<10) && ok;
+    return ok;
   }
   ['name','email','service','message'].forEach(function(id){
-    var el=document.getElementById(id);
+    var el=$(id);
     el.addEventListener('input',function(){ el.closest('.field').classList.remove('invalid'); });
     el.addEventListener('change',function(){ el.closest('.field').classList.remove('invalid'); });
   });
-  form.addEventListener('submit',function(e){
-    e.preventDefault();
-    var v=validate();
-    if(!v.ok){
+
+  function doSend(e){
+    submitBtn.disabled=true; submitBtn.textContent='Sending…';
+    sendFail.hidden=true;
+    sendEnquiryEmail(e).then(function(){
+      var all=loadEnqs(); all.push(e); saveEnqs(all);
+      pendingEnquiry=null;
+      updateEnquiryLinks();
+      successText.textContent='Thanks, '+e.name.split(' ')[0]+' — your enquiry about “'+e.service+'” is on its way to David Hub, with a reply within one working day.';
+      form.style.display='none';
+      success.classList.add('show');
+      success.scrollIntoView({behavior:'smooth', block:'center'});
+      submitBtn.disabled=false; submitBtn.textContent='Send enquiry →';
+    }).catch(function(){
+      pendingEnquiry=e;
+      sendFail.hidden=false;
+      sendFail.scrollIntoView({behavior:'smooth', block:'center'});
+      submitBtn.disabled=false; submitBtn.textContent='Send enquiry →';
+    });
+  }
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var e=collect();
+    if(!validate(e)){
       var first=form.querySelector('.field.invalid input, .field.invalid select, .field.invalid textarea');
       if(first) first.focus();
       return;
     }
-    successText.textContent='Thanks, '+v.name.split(' ')[0]+' — your enquiry about “'+v.service+'” is ready. On the live website, this would now be on its way to David Hub, with a reply within one working day.';
-    form.style.display='none';
-    success.classList.add('show');
-    success.scrollIntoView({behavior:'smooth', block:'center'});
+    doSend(e);
   });
-  document.getElementById('againBtn').addEventListener('click',function(){
+  $('resendBtn').addEventListener('click',function(){
+    if(pendingEnquiry) doSend(pendingEnquiry);
+  });
+  $('againBtn').addEventListener('click',function(){
     form.reset();
     success.classList.remove('show');
+    sendFail.hidden=true;
     form.style.display='';
-    document.getElementById('name').focus();
+    $('name').focus();
   });
+
+  /* ---------- Dashboard gate ---------- */
+  var gate=$('dashGate'), dashBody=$('dashBody'), gateCode=$('gateCode'), gateError=$('gateError');
+  function lockDashboard(){
+    gate.hidden=false;
+    dashBody.hidden=true;
+    gateCode.value='';
+    gateError.classList.remove('show');
+    closeCalList();
+  }
+  function tryUnlock(){
+    if(gateCode.value===ownerCode()){
+      gate.hidden=true;
+      dashBody.hidden=false;
+      gateError.classList.remove('show');
+      calDate=new Date(); calDate.setHours(0,0,0,0);
+      renderDash();
+    } else {
+      gateError.classList.add('show');
+    }
+  }
+  $('gateBtn').addEventListener('click',tryUnlock);
+  gateCode.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); tryUnlock(); } });
+
+  /* ---------- Dashboard: glance + toggle ---------- */
+  function renderGlance(){
+    var t=todayStr();
+    var todays=loadEnqs().filter(function(e){ return e.date===t; });
+    var p=todays.filter(function(e){ return e.status==='pending'; }).length;
+    var c=todays.filter(function(e){ return e.status==='confirmed'; }).length;
+    $('glanceLine1').textContent = todays.length===0 ? 'No enquiries for today.' : (todays.length===1 ? '1 enquiry for today.' : todays.length+' enquiries for today.');
+    $('glanceLine2').textContent = p+' pending · '+c+' confirmed';
+  }
+  function renderAutoToggle(){
+    var on=autoEmailOn(), btn=$('autoToggle');
+    btn.textContent='Auto email: '+(on?'On':'Off');
+    btn.classList.toggle('off',!on);
+  }
+  $('autoToggle').addEventListener('click',function(){
+    try{ localStorage.setItem(LS_AUTO, autoEmailOn()?'off':'on'); }catch(e){}
+    renderAutoToggle();
+  });
+
+  /* ---------- Dashboard: calendar ---------- */
+  var calDate=new Date(); calDate.setHours(0,0,0,0);
+  var calList=$('calList'), calOpen=null;
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  function daysInMonth(y,m){ return new Date(y,m+1,0).getDate(); }
+  function updateCalBoxes(){
+    $('calMonth').querySelector('span').textContent=MONTHS[calDate.getMonth()];
+    $('calDate').querySelector('span').textContent=calDate.getDate();
+    $('calDay').querySelector('span').textContent=calDate.toLocaleDateString('en-GB',{weekday:'long'});
+    $('dashDateLabel').textContent='Enquiries for '+readableDate(dateStr(calDate));
+  }
+  function closeCalList(){ calList.hidden=true; calList.innerHTML=''; calOpen=null; }
+  function openCalList(type){
+    if(calOpen===type){ closeCalList(); return; }
+    calOpen=type;
+    calList.innerHTML='';
+    if(type==='month'){
+      var yrow=document.createElement('div'); yrow.className='cal-year';
+      var prev=document.createElement('button'); prev.type='button'; prev.textContent='Prev year';
+      var yb=document.createElement('b'); yb.textContent=calDate.getFullYear();
+      var next=document.createElement('button'); next.type='button'; next.textContent='Next year';
+      prev.addEventListener('click',function(){ shiftYear(-1); });
+      next.addEventListener('click',function(){ shiftYear(1); });
+      yrow.appendChild(prev); yrow.appendChild(yb); yrow.appendChild(next);
+      calList.appendChild(yrow);
+      MONTHS.forEach(function(m,idx){
+        var b=document.createElement('button'); b.type='button'; b.textContent=m;
+        if(idx===calDate.getMonth()) b.className='sel';
+        b.addEventListener('click',function(){
+          var d=Math.min(calDate.getDate(), daysInMonth(calDate.getFullYear(), idx));
+          calDate.setDate(1); calDate.setMonth(idx); calDate.setDate(d);
+          afterCalChange();
+        });
+        calList.appendChild(b);
+      });
+    } else if(type==='date'){
+      var n=daysInMonth(calDate.getFullYear(), calDate.getMonth());
+      for(var i=1;i<=n;i++){
+        (function(day){
+          var b=document.createElement('button'); b.type='button';
+          var dd=new Date(calDate.getFullYear(), calDate.getMonth(), day);
+          b.textContent=day+' · '+dd.toLocaleDateString('en-GB',{weekday:'short'});
+          if(day===calDate.getDate()) b.className='sel';
+          b.addEventListener('click',function(){ calDate.setDate(day); afterCalChange(); });
+          calList.appendChild(b);
+        })(i);
+      }
+    } else if(type==='day'){
+      var cur=(calDate.getDay()+6)%7;
+      DAYS.forEach(function(dn,idx){
+        var b=document.createElement('button'); b.type='button'; b.textContent=dn;
+        if(idx===cur) b.className='sel';
+        b.addEventListener('click',function(){
+          calDate.setDate(calDate.getDate() + (idx - cur));
+          afterCalChange();
+        });
+        calList.appendChild(b);
+      });
+    }
+    calList.hidden=false;
+  }
+  function shiftYear(delta){
+    var y=calDate.getFullYear()+delta, m=calDate.getMonth();
+    var d=Math.min(calDate.getDate(), daysInMonth(y,m));
+    calDate.setDate(1); calDate.setFullYear(y); calDate.setMonth(m); calDate.setDate(d);
+    calOpen=null; openCalList('month'); updateCalBoxes(); renderDashList();
+  }
+  function afterCalChange(){ closeCalList(); updateCalBoxes(); renderDashList(); }
+  $('calMonth').addEventListener('click',function(){ openCalList('month'); });
+  $('calDate').addEventListener('click',function(){ openCalList('date'); });
+  $('calDay').addEventListener('click',function(){ openCalList('day'); });
+
+  /* ---------- Dashboard: enquiry cards ---------- */
+  function chipHtml(status){
+    if(status==='confirmed') return '<span class="chip confirmed">Confirmed</span>';
+    if(status==='declined') return '<span class="chip declined">Declined</span>';
+    return '<span class="chip">Pending</span>';
+  }
+  function detailsHtml(e){
+    return '<h3>'+esc(e.name)+'</h3>'
+      +'<p><b>Service:</b> '+esc(e.service)+'</p>'
+      +'<p><b>Date:</b> '+esc(readableDate(e.date))+'</p>'
+      +'<p><b>Email:</b> '+esc(e.email)+'</p>'
+      +(e.phone?'<p><b>Phone:</b> '+esc(e.phone)+'</p>':'')
+      +'<p><b>Message:</b> '+esc(e.message)+'</p>';
+  }
+  function statusRowHtml(e){
+    if(e.confirmStatus==='sent') return '<div class="status-row"><span>✓ Confirmation email sent to '+esc(e.email)+'</span></div>';
+    if(e.confirmStatus==='failed') return '<div class="status-row"><span>Confirmation email could not be sent.</span><button class="btn btn-outline btn-sm" type="button" data-resend="'+esc(e.id)+'">Resend</button></div>';
+    if(e.confirmStatus==='off') return '<div class="status-row"><span>Confirmation email not sent — auto email is off.</span><button class="btn btn-outline btn-sm" type="button" data-resend="'+esc(e.id)+'">Send now</button></div>';
+    return '';
+  }
+  function renderDashList(){
+    var sel=dateStr(calDate);
+    var order={pending:0, confirmed:1, declined:2};
+    var list=loadEnqs().filter(function(e){ return e.date===sel; })
+      .sort(function(a,b){ return (order[a.status]-order[b.status]) || (a.createdAt-b.createdAt); });
+    var box=$('dashList');
+    if(!list.length){ box.innerHTML='<p class="empty-note">No enquiries for this date.</p>'; return; }
+    box.innerHTML=list.map(function(e){
+      var actions = e.status==='pending'
+        ? '<div class="card-actions"><button class="btn btn-confirm btn-sm" type="button" data-confirm="'+esc(e.id)+'">Confirm</button><button class="btn btn-decline btn-sm" type="button" data-decline="'+esc(e.id)+'">Decline</button></div>'
+        : '';
+      var srow = e.status==='confirmed' ? statusRowHtml(e) : '';
+      return '<article class="enq-card"><div>'+chipHtml(e.status)+'</div>'+detailsHtml(e)+actions+srow+'</article>';
+    }).join('');
+    box.querySelectorAll('[data-confirm]').forEach(function(b){ b.addEventListener('click',function(){ confirmEnquiry(b.getAttribute('data-confirm')); }); });
+    box.querySelectorAll('[data-decline]').forEach(function(b){ b.addEventListener('click',function(){ setStatus(b.getAttribute('data-decline'),'declined'); }); });
+    box.querySelectorAll('[data-resend]').forEach(function(b){ b.addEventListener('click',function(){ resendConfirmation(b.getAttribute('data-resend'), b); }); });
+  }
+  function setStatus(id,status){
+    var all=loadEnqs();
+    all.forEach(function(e){ if(e.id===id) e.status=status; });
+    saveEnqs(all);
+    renderGlance(); renderDashList();
+  }
+  function confirmEnquiry(id){
+    var all=loadEnqs(), target=null;
+    all.forEach(function(e){ if(e.id===id){ e.status='confirmed'; target=e; } });
+    saveEnqs(all);
+    renderGlance(); renderDashList();
+    if(!target) return;
+    if(autoEmailOn()){
+      sendConfirmationEmail(target).then(function(){
+        updateConfirmStatus(id,'sent');
+      }).catch(function(){
+        updateConfirmStatus(id,'failed');
+      });
+    } else {
+      updateConfirmStatus(id,'off');
+    }
+  }
+  function updateConfirmStatus(id,st){
+    var all=loadEnqs();
+    all.forEach(function(e){ if(e.id===id) e.confirmStatus=st; });
+    saveEnqs(all);
+    renderDashList();
+  }
+  function resendConfirmation(id, btn){
+    var all=loadEnqs(), target=null;
+    all.forEach(function(e){ if(e.id===id) target=e; });
+    if(!target) return;
+    btn.disabled=true; btn.textContent='Sending…';
+    sendConfirmationEmail(target).then(function(){
+      updateConfirmStatus(id,'sent');
+    }).catch(function(){
+      updateConfirmStatus(id,'failed');
+    });
+  }
+  function renderDash(){ renderGlance(); renderAutoToggle(); updateCalBoxes(); renderDashList(); }
+
+  /* ---------- Dashboard: change code (bottom) ---------- */
+  $('changeCodeBtn').addEventListener('click',function(){
+    var v=$('newCode').value.trim(), msg=$('pwMsg');
+    if(!/^[A-Za-z0-9]{4,}$/.test(v)){
+      msg.hidden=false; msg.textContent='Please use at least 4 characters — letters and numbers only.';
+      return;
+    }
+    try{ localStorage.setItem(LS_CODE, v); }catch(e){}
+    $('newCode').value='';
+    msg.hidden=false; msg.textContent='Dashboard code changed. The old code no longer works.';
+  });
+
+  /* ---------- Customer view ---------- */
+  function renderCust(){
+    var all=loadEnqs().slice().sort(function(a,b){ return a.date<b.date ? -1 : (a.date>b.date ? 1 : a.createdAt-b.createdAt); });
+    var box=$('custList');
+    if(!all.length){
+      box.innerHTML='<p class="empty-note">You have no enquiries yet. Send the form on the home page and it will appear here.</p>';
+      return;
+    }
+    box.innerHTML=all.map(function(e){
+      var note = e.status==='confirmed' ? '<p><b>Status:</b> Confirmed — we will be in touch shortly.</p>'
+        : e.status==='declined' ? '<p><b>Status:</b> Declined — sorry we could not help this time.</p>'
+        : '<p><b>Status:</b> Received — we are reviewing your enquiry.</p>';
+      return '<article class="enq-card"><div>'+chipHtml(e.status)+'</div>'+detailsHtml(e)+note+'</article>';
+    }).join('');
+  }
+
+  /* ---------- Init ---------- */
+  autoFinish();
+  updateEnquiryLinks();
+  var navFlag=false;
+  try{ navFlag = sessionStorage.getItem(NAV_KEY)==='1'; }catch(e){}
+  if(navFlag && location.hash==='#dashboard'){ showView('dash'); }
+  else if(navFlag && location.hash==='#my-enquiries'){ showView('cust'); }
+  else { showView('site'); }
 })();
 </script>
 </body>

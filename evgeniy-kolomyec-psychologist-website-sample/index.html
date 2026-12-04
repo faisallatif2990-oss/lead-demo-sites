@@ -207,6 +207,51 @@ footer h3{color:#fff;font-size:1rem;font-family:"Public Sans",sans-serif;margin-
 footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 .copyright{border-top:1px solid rgba(255,255,255,.14);margin-top:24px;padding-top:18px;font-size:.86rem;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+/* Standard settings: booking pill, separate views, owner dashboard */
+.pill-bar{display:none;background:var(--warm-light);border-bottom:1px solid var(--line);padding:10px 16px;text-align:center}
+.pill-bar.on{display:block}
+.booking-pill{display:inline-flex;align-items:center;gap:8px;background:#F0A832;color:#2E2000;font-weight:700;font-size:.92rem;border:none;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+.yb-link{display:none!important}
+.yb-link.on{display:inline-flex!important}
+footer li a.yb-link.on{display:inline-flex!important}
+.view{display:none;padding:36px 0 60px}
+.view-back{margin-bottom:20px}
+.gate-card{max-width:440px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px}
+.gate-card h2{font-size:1.5rem;margin-bottom:8px}
+.gate-card p{color:var(--muted);margin:0 0 16px}
+.dash-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.dash-head h2{font-size:1.7rem}
+.cal-wrap{display:flex;gap:8px;flex-wrap:wrap}
+.cal-box{position:relative}
+.cal-btn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:.92rem;cursor:pointer}
+.cal-btn small{font-size:.7rem;color:var(--muted)}
+.cal-list{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:150px;max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:30;padding:6px}
+.cal-list.open{display:block}
+.cal-list button{display:flex;width:100%;align-items:center;min-height:40px;padding:8px 10px;border:none;background:none;color:var(--ink);font:inherit;font-size:.92rem;border-radius:8px;cursor:pointer;text-align:left}
+.cal-list button:hover,.cal-list button.sel{background:var(--surface2);font-weight:700}
+.dash-sub{font-size:1.05rem;margin:18px 0 8px}
+.glance{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:.95rem}
+.glance div+div{margin-top:2px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
+.toggle-row b{display:block;font-size:.95rem}
+.toggle-row span{font-size:.86rem;color:var(--muted)}
+.toggle-row input{width:24px;height:24px;min-height:24px;accent-color:var(--teal);flex:0 0 auto;cursor:pointer}
+.dash-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.chip-row{display:flex;margin-bottom:10px}
+.status-chip{display:inline-flex;align-items:center;background:#F0A832;color:#2E2000;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:6px 12px}
+.status-chip.confirmed{background:var(--sage-light);color:var(--teal-dark);text-transform:none;letter-spacing:0;font-size:.88rem}
+.status-chip.declined{background:#F3D3CE;color:#7A271A;text-transform:none;letter-spacing:0;font-size:.88rem}
+.dash-details{font-size:.94rem;display:grid;gap:2px}
+.dash-details b{font-size:1rem}
+.dash-details span{color:var(--muted)}
+.dash-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.dash-actions .btn{min-height:44px;padding:10px 18px}
+.btn-decline{background:transparent;color:#B42318;border-color:#E3B3AC}
+.pass-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:28px}
+.pass-box h3{font-size:1.05rem;margin-bottom:12px}
+.send-fail{display:none;background:#FBEEEA;border:1px solid #E3B3AC;border-radius:14px;padding:16px;margin-top:16px;text-align:center}
+.send-fail.show{display:block}
+.send-fail p{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -229,9 +274,11 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
     </div>
   </div>
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
-    <a href="#about">About</a><a href="#services">Services</a><a href="#approach">Approach</a><a href="#formats">Sessions &amp; fees</a><a href="#stories">Client stories</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="#book">Book a session →</a>
+    <a href="#about">About</a><a href="#services">Services</a><a href="#approach">Approach</a><a href="#formats">Sessions &amp; fees</a><a href="#stories">Client stories</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="#my-bookings" class="yb-link" data-yb-link>Your Booking</a><a href="#book">Book a session →</a>
   </nav>
 </header>
+
+<div class="pill-bar" id="pillBar"><button class="booking-pill" id="bookingPill" type="button">Your Booking</button></div>
 
 <main id="top">
   <!-- HERO -->
@@ -367,7 +414,7 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
   <!-- BOOKING + CONTACT -->
   <section id="book">
     <div class="wrap">
-      <div class="section-head"><div class="kicker">Book &amp; contact</div><h2>Request a session</h2><p>This form is a <strong>demo only — it sends nowhere</strong>. On the live site it will deliver requests directly to Evgeniy. Try it to see how booking will feel.</p></div>
+      <div class="section-head"><div class="kicker">Book &amp; contact</div><h2>Request a session</h2><p>Send a request and it is emailed straight to the practice. On this sample the practice contact details are placeholders, but the booking flow works end to end.</p></div>
       <div class="book-grid">
         <form id="bookingForm" novalidate>
           <div class="field" id="f-name"><label for="name">Your full name *</label><input id="name" name="name" type="text" autocomplete="name" placeholder="e.g. Anna Smith"><div class="error">Please enter your name.</div></div>
@@ -396,12 +443,16 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
             </dl>
           </div>
 
-          <button class="btn btn-primary" type="submit" style="width:100%">Send booking request (demo)</button>
-          <p style="font-size:.85rem;color:var(--muted);margin:12px 0 0;text-align:center">Demo form — nothing is sent or stored. No real booking is made.</p>
+          <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%">Send booking request (demo)</button>
+          <p style="font-size:.85rem;color:var(--muted);margin:12px 0 0;text-align:center">Sample website — your request is emailed to the practice and saved on this device so you can find it under Your Booking.</p>
+          <div class="send-fail" id="sendFail" role="alert">
+            <p>Please tap Resend</p>
+            <button class="btn btn-primary" type="button" id="resendBtn">Resend</button>
+          </div>
           <div class="success" id="successBox" role="status">
-            <strong style="font-family:'Lora',serif;font-size:1.05rem">Thank you — this is how confirmation will look.</strong>
+            <strong style="font-family:'Lora',serif;font-size:1.05rem">Thank you — your request has been sent.</strong>
             <p id="successText" style="margin:8px 0 0"></p>
-            <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">On the live website, Evgeniy would reply to confirm your time or suggest an alternative. In this sample, nothing was sent.</p>
+            <p style="margin:8px 0 0;font-size:.9rem;color:var(--muted)">Evgeniy will reply to confirm your time or suggest an alternative. Your booking also appears under “Your Booking” at the top of this page.</p>
           </div>
         </form>
 
@@ -429,6 +480,54 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
   </section>
 </main>
 
+<!-- YOUR BOOKING (customer view, separate) -->
+<section class="view" id="myBookingsView" aria-label="Your booking">
+  <div class="wrap">
+    <button class="btn btn-secondary view-back" type="button" data-back>← Back to website</button>
+    <div class="section-head"><div class="kicker">Your Booking</div><h2>Your appointment</h2></div>
+    <div id="myList"></div>
+    <p class="note" id="myEmpty" style="display:none">No live booking on this device right now.</p>
+  </div>
+</section>
+
+<!-- OWNER DASHBOARD (separate view) -->
+<section class="view" id="dashboardView" aria-label="Owner dashboard">
+  <div class="wrap">
+    <button class="btn btn-secondary view-back" type="button" data-back>← Back to website</button>
+    <div class="gate-card" id="dashGate">
+      <h2>Owner dashboard</h2>
+      <p>Enter the owner code to continue.</p>
+      <form id="gateForm" novalidate>
+        <div class="field" style="margin-bottom:0"><label for="dashCode">Owner code</label><input id="dashCode" type="password" autocomplete="off" placeholder="Owner code"><div class="error" id="dashError">That code was not right — please try again.</div></div>
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Unlock dashboard</button>
+      </form>
+    </div>
+    <div id="dashBody" style="display:none">
+      <div class="dash-head">
+        <h2>Owner dashboard</h2>
+        <div class="cal-wrap" id="calWrap" aria-label="Calendar">
+          <div class="cal-box"><button type="button" class="cal-btn" id="calMonthBtn" aria-haspopup="listbox"><span id="calMonthLabel">Month</span><small>▾</small></button><div class="cal-list" id="calMonthList" role="listbox"></div></div>
+          <div class="cal-box"><button type="button" class="cal-btn" id="calDateBtn" aria-haspopup="listbox"><span id="calDateLabel">1</span><small>▾</small></button><div class="cal-list" id="calDateList" role="listbox"></div></div>
+          <div class="cal-box"><button type="button" class="cal-btn" id="calDayBtn" aria-haspopup="listbox"><span id="calDayLabel">Day</span><small>▾</small></button><div class="cal-list" id="calDayList" role="listbox"></div></div>
+        </div>
+      </div>
+      <h3 class="dash-sub">Today at a glance</h3>
+      <div class="glance"><div id="glanceLine1"></div><div id="glanceLine2"></div></div>
+      <div class="toggle-row"><div><b>Confirmation email — automatic</b><span id="autoEmailState">Auto email: On</span></div><input type="checkbox" id="autoEmailToggle" checked aria-label="Confirmation email automatic"></div>
+      <div id="dashList"></div>
+      <p class="note" id="dashEmpty" style="display:none">No appointments on this date.</p>
+      <div class="pass-box">
+        <h3>Change owner code</h3>
+        <form id="passForm" novalidate>
+          <div class="field" style="margin-bottom:0"><label for="newPass">New code (letters and numbers only)</label><input id="newPass" type="text" autocomplete="off" placeholder="1234 works until you set your own"><div class="error" id="passError">Please use letters and numbers only (at least 4 characters).</div></div>
+          <button class="btn btn-secondary" type="submit" style="margin-top:12px">Save new code</button>
+          <p id="passMsg" style="display:none;margin:10px 0 0;font-size:.9rem;color:var(--teal-mid);font-weight:600">Owner code saved.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="footer-grid">
@@ -437,7 +536,7 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
         <p style="margin:0;max-width:38ch">Calm, practical therapy for anxiety, low mood, relationships, burnout and life’s difficult turns — in person and online.</p>
       </div>
       <div><h3>Explore</h3><ul><li><a href="#about">About</a></li><li><a href="#services">Services</a></li><li><a href="#approach">Approach</a></li><li><a href="#formats">Sessions &amp; fees</a></li><li><a href="#faq">FAQ</a></li></ul></div>
-      <div><h3>Book</h3><ul><li><a href="#book">Request a session</a></li><li><a href="#contact">Contact &amp; hours</a></li><li><a href="#top">Back to top ↑</a></li></ul></div>
+      <div><h3>Book</h3><ul><li><a href="#book">Request a session</a></li><li><a href="#my-bookings" class="yb-link" data-yb-link>Your Booking</a></li><li><a href="#contact">Contact &amp; hours</a></li><li><a href="#dashboard" id="dashFooterLink">Owner dashboard</a></li><li><a href="#top">Back to top ↑</a></li></ul></div>
     </div>
     <div class="copyright">
       <span>© Sample website for Evgeniy Kolomyec. For preview purposes only.</span>
@@ -495,8 +594,9 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
     });
   });
 
-  // Validation + demo confirmation (sends nowhere)
+  // Validation + FormSubmit send (standard settings)
   function setInvalid(id, bad){ document.getElementById(id).classList.toggle('invalid', bad); return !bad; }
+  var lastPayload=null, lastBooking=null, sending=false;
   form.addEventListener('submit',function(e){
     e.preventDefault();
     var name=document.getElementById('name'), email=document.getElementById('email'), phone=document.getElementById('phone');
@@ -511,16 +611,251 @@ footer li a{text-decoration:none;min-height:36px;display:inline-flex;align-items
       var firstBad=form.querySelector('.field.invalid input, .field.invalid select');
       if(firstBad) firstBad.focus();
       document.getElementById('successBox').classList.remove('show');
+      document.getElementById('sendFail').classList.remove('show');
       return;
     }
-    var box=document.getElementById('successBox');
-    document.getElementById('successText').textContent='Thanks, '+name.value.trim().split(' ')[0]+' — your request for a '+formatSel.value.toLowerCase()+' on '+sumDate.textContent+' has been noted in this demo.';
-    box.classList.add('show');
-    box.scrollIntoView({behavior:'smooth', block:'nearest'});
+    lastBooking={ id:'bk'+Date.now(), name:name.value.trim(), email:email.value.trim(), phone:phone.value.trim(), format:formatSel.value, date:dateInput.value, message:document.getElementById('message').value.trim(), status:'pending', createdAt:Date.now() };
+    lastPayload={ name:lastBooking.name, email:lastBooking.email, phone:lastBooking.phone||'—', format:lastBooking.format, date:readableDate(lastBooking.date), message:lastBooking.message||'—', _replyto:lastBooking.email, _subject:'New booking request — '+lastBooking.format+' on '+readableDate(lastBooking.date) };
+    sendBookingRequest();
   });
+  document.getElementById('resendBtn').addEventListener('click',function(){ if(lastPayload) sendBookingRequest(); });
+  function sendBookingRequest(){
+    if(sending || !lastPayload) return;
+    sending=true;
+    var btn=document.getElementById('submitBtn');
+    btn.disabled=true; btn.textContent='Sending…';
+    document.getElementById('sendFail').classList.remove('show');
+    fetch('https://formsubmit.co/ajax/faisallatif2990@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(lastPayload)})
+      .then(function(r){ if(!r.ok) throw new Error('send failed'); return r.json(); })
+      .then(function(){
+        sending=false; btn.disabled=false; btn.textContent='Send booking request (demo)';
+        var all=loadBk(); all.push(lastBooking); saveBk(all); updateBookingChrome();
+        var box=document.getElementById('successBox');
+        document.getElementById('successText').textContent='Thanks, '+lastBooking.name.split(' ')[0]+' — your request for a '+lastBooking.format.toLowerCase()+' on '+readableDate(lastBooking.date)+' has been sent.';
+        box.classList.add('show');
+        box.scrollIntoView({behavior:'smooth', block:'nearest'});
+      })
+      .catch(function(){
+        sending=false; btn.disabled=false; btn.textContent='Send booking request (demo)';
+        document.getElementById('successBox').classList.remove('show');
+        document.getElementById('sendFail').classList.add('show');
+      });
+  }
   ['name','email','phone','date'].forEach(function(id){
     document.getElementById(id).addEventListener('input',function(){ this.closest('.field').classList.remove('invalid'); });
   });
+
+  // ===== Standard settings: storage, views, owner dashboard, lifecycle =====
+  var BK_KEY='ek_bookings_v1', PASS_KEY='ek_owner_pass', AUTO_KEY='ek_auto_email';
+  var mainEl=document.querySelector('main'), footerEl=document.querySelector('footer');
+  var dashView=document.getElementById('dashboardView'), myView=document.getElementById('myBookingsView');
+  var sessionNav=false, dashUnlocked=false, calDate=new Date(); calDate.setHours(12,0,0,0);
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+  function loadBk(){ try{ var a=JSON.parse(localStorage.getItem(BK_KEY)); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function saveBk(a){ try{ localStorage.setItem(BK_KEY,JSON.stringify(a)); }catch(e){} }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function dateStr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function readableDate(s){ if(!s) return ''; try{ return new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ return s; } }
+  function isLive(b){ return b.status==='pending' || b.status==='confirmed'; }
+  function pruneFinished(){
+    var t=dateStr(new Date()), a=loadBk();
+    var b=a.filter(function(x){ return !(x.status==='confirmed' && x.date < t); });
+    if(b.length!==a.length) saveBk(b);
+    updateBookingChrome();
+    if(dashUnlocked) renderDash();
+    if(myView.style.display==='block') renderMyBookings();
+  }
+  function updateBookingChrome(){
+    var live=loadBk().filter(isLive);
+    document.getElementById('pillBar').classList.toggle('on', live.length>0);
+    document.getElementById('bookingPill').textContent='Your Booking'+(live.length>1 ? ' ('+live.length+')' : '');
+    document.querySelectorAll('[data-yb-link]').forEach(function(a){ a.classList.toggle('on', live.length>0); });
+  }
+  function showHome(){
+    sessionNav=false;
+    dashView.style.display='none'; myView.style.display='none';
+    mainEl.style.display=''; footerEl.style.display='';
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    window.scrollTo(0,0);
+  }
+  function openDashboard(){
+    sessionNav=true; lockDashboard();
+    mainEl.style.display='none'; footerEl.style.display='none'; myView.style.display='none';
+    dashView.style.display='block';
+    try{ history.replaceState(null,'','#dashboard'); }catch(e){}
+    window.scrollTo(0,0);
+  }
+  function openMyBookings(){
+    sessionNav=true; renderMyBookings();
+    mainEl.style.display='none'; footerEl.style.display='none'; dashView.style.display='none';
+    myView.style.display='block';
+    try{ history.replaceState(null,'','#my-bookings'); }catch(e){}
+    window.scrollTo(0,0);
+  }
+  document.getElementById('dashFooterLink').addEventListener('click',function(e){ e.preventDefault(); openDashboard(); });
+  document.getElementById('bookingPill').addEventListener('click',openMyBookings);
+  document.querySelectorAll('[data-yb-link]').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); openMyBookings(); }); });
+  document.querySelectorAll('[data-back]').forEach(function(b){ b.addEventListener('click',showHome); });
+  // Views open only from an in-page tap in the current visit — never from a stale hash.
+  if((location.hash==='#dashboard' || location.hash==='#my-bookings') && !sessionNav) showHome();
+
+  // Dashboard gate — re-locks on every open
+  function lockDashboard(){
+    dashUnlocked=false;
+    document.getElementById('dashGate').style.display='block';
+    document.getElementById('dashBody').style.display='none';
+    var c=document.getElementById('dashCode');
+    c.value=''; c.closest('.field').classList.remove('invalid');
+  }
+  document.getElementById('gateForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var c=document.getElementById('dashCode'), saved='1234';
+    try{ saved=localStorage.getItem(PASS_KEY) || '1234'; }catch(err){}
+    if(c.value===saved){
+      dashUnlocked=true;
+      document.getElementById('dashGate').style.display='none';
+      document.getElementById('dashBody').style.display='block';
+      calDate=new Date(); calDate.setHours(12,0,0,0);
+      buildCalendar(); renderDash();
+    } else {
+      c.closest('.field').classList.add('invalid');
+    }
+  });
+
+  // Small 3-box calendar (month / date / day), inside the unlocked dashboard only
+  function buildCalendar(){ updateCalLabels(); fillCalLists(); }
+  function updateCalLabels(){
+    document.getElementById('calMonthLabel').textContent=MONTHS[calDate.getMonth()];
+    document.getElementById('calDateLabel').textContent=calDate.getDate();
+    document.getElementById('calDayLabel').textContent=DAYS[(calDate.getDay()+6)%7];
+  }
+  function closeCalLists(){ document.querySelectorAll('.cal-list').forEach(function(l){ l.classList.remove('open'); }); }
+  function fillCalLists(){
+    var ml=document.getElementById('calMonthList'); ml.innerHTML='';
+    MONTHS.forEach(function(m,i){
+      var b=document.createElement('button'); b.type='button'; b.textContent=m;
+      if(i===calDate.getMonth()) b.className='sel';
+      b.addEventListener('click',function(){ calDate.setDate(1); calDate.setMonth(i); closeCalLists(); updateCalLabels(); fillCalLists(); renderDashList(); });
+      ml.appendChild(b);
+    });
+    var dl=document.getElementById('calDateList'); dl.innerHTML='';
+    var dim=new Date(calDate.getFullYear(),calDate.getMonth()+1,0).getDate();
+    for(var d=1; d<=dim; d++){ (function(dd){
+      var b=document.createElement('button'); b.type='button'; b.textContent=dd;
+      if(dd===calDate.getDate()) b.className='sel';
+      b.addEventListener('click',function(){ calDate.setDate(dd); closeCalLists(); updateCalLabels(); fillCalLists(); renderDashList(); });
+      dl.appendChild(b);
+    })(d); }
+    var yl=document.getElementById('calDayList'); yl.innerHTML='';
+    DAYS.forEach(function(day,i){
+      var b=document.createElement('button'); b.type='button'; b.textContent=day;
+      if(i===(calDate.getDay()+6)%7) b.className='sel';
+      b.addEventListener('click',function(){ var cur=(calDate.getDay()+6)%7; calDate.setDate(calDate.getDate()+(i-cur)); closeCalLists(); updateCalLabels(); fillCalLists(); renderDashList(); });
+      yl.appendChild(b);
+    });
+  }
+  [['calMonthBtn','calMonthList'],['calDateBtn','calDateList'],['calDayBtn','calDayList']].forEach(function(pair){
+    document.getElementById(pair[0]).addEventListener('click',function(e){
+      e.stopPropagation();
+      var list=document.getElementById(pair[1]), was=list.classList.contains('open');
+      closeCalLists(); if(!was) list.classList.add('open');
+    });
+  });
+  document.addEventListener('click',function(e){ if(!e.target.closest('.cal-box')) closeCalLists(); });
+
+  // Dashboard rendering
+  function renderDash(){ renderGlance(); renderDashList(); syncAutoToggle(); }
+  function renderGlance(){
+    var all=loadBk(), t=dateStr(new Date());
+    var todays=all.filter(function(b){ return b.date===t && b.status!=='declined'; });
+    var pending=all.filter(function(b){ return b.status==='pending'; });
+    document.getElementById('glanceLine1').textContent=todays.length+' appointment'+(todays.length===1?'':'s')+' today · '+pending.length+' pending request'+(pending.length===1?'':'s')+'.';
+    var upcoming=all.filter(function(b){ return isLive(b) && b.date>=t; }).sort(function(a,b){ return a.date<b.date ? -1 : 1; });
+    document.getElementById('glanceLine2').textContent=upcoming.length ? ('Next: '+upcoming[0].name+' — '+upcoming[0].format+' on '+readableDate(upcoming[0].date)+'.') : 'No upcoming appointments.';
+  }
+  function bookingCard(b, forCustomer){
+    var card=document.createElement('article'); card.className='dash-card';
+    var chipRow=document.createElement('div'); chipRow.className='chip-row';
+    var chip=document.createElement('span');
+    chip.className='status-chip'+(b.status==='confirmed' ? ' confirmed' : b.status==='declined' ? ' declined' : '');
+    chip.textContent=b.status==='confirmed' ? 'Confirmed' : b.status==='declined' ? 'Declined' : 'Pending';
+    chipRow.appendChild(chip); card.appendChild(chipRow);
+    var det=document.createElement('div'); det.className='dash-details';
+    var nm=document.createElement('b'); nm.textContent=b.name; det.appendChild(nm);
+    [b.format, readableDate(b.date), b.email, b.phone ? ('Phone: '+b.phone) : '', b.message ? ('Note: '+b.message) : ''].forEach(function(txt){
+      if(!txt) return;
+      var s=document.createElement('span'); s.textContent=txt; det.appendChild(s);
+    });
+    card.appendChild(det);
+    if(!forCustomer && b.status==='pending'){
+      var act=document.createElement('div'); act.className='dash-actions';
+      var conf=document.createElement('button'); conf.type='button'; conf.className='btn btn-primary'; conf.textContent='Confirm';
+      var dec=document.createElement('button'); dec.type='button'; dec.className='btn btn-decline'; dec.textContent='Decline';
+      conf.addEventListener('click',function(){ setStatus(b.id,'confirmed'); chip.className='status-chip confirmed'; chip.textContent='Confirmed'; act.remove(); renderGlance(); updateBookingChrome(); });
+      dec.addEventListener('click',function(){ setStatus(b.id,'declined'); chip.className='status-chip declined'; chip.textContent='Declined'; act.remove(); renderGlance(); updateBookingChrome(); });
+      act.appendChild(conf); act.appendChild(dec); card.appendChild(act);
+    }
+    return card;
+  }
+  function setStatus(id, status){
+    var all=loadBk(), found=null;
+    all.forEach(function(x){ if(x.id===id){ x.status=status; found=x; } });
+    saveBk(all);
+    if(status==='confirmed' && found && autoEmailOn()) sendConfirmation(found);
+  }
+  function renderDashList(){
+    var list=document.getElementById('dashList'); list.innerHTML='';
+    var ds=dateStr(calDate);
+    var items=loadBk().filter(function(b){ return b.date===ds; });
+    items.sort(function(a,b){ var pa=a.status==='pending'?0:1, pb=b.status==='pending'?0:1; return (pa-pb) || (a.createdAt-b.createdAt); });
+    items.forEach(function(b){ list.appendChild(bookingCard(b,false)); });
+    document.getElementById('dashEmpty').style.display=items.length ? 'none' : 'block';
+  }
+  function renderMyBookings(){
+    var list=document.getElementById('myList'); list.innerHTML='';
+    var items=loadBk().filter(isLive).sort(function(a,b){ return a.date<b.date ? -1 : 1; });
+    items.forEach(function(b){ list.appendChild(bookingCard(b,true)); });
+    document.getElementById('myEmpty').style.display=items.length ? 'none' : 'block';
+  }
+
+  // Auto email toggle + confirmation send (customer copy via _cc, _replyto = customer)
+  function autoEmailOn(){ try{ return localStorage.getItem(AUTO_KEY)!=='off'; }catch(e){ return true; } }
+  function syncAutoToggle(){
+    var t=document.getElementById('autoEmailToggle');
+    t.checked=autoEmailOn();
+    document.getElementById('autoEmailState').textContent='Auto email: '+(t.checked ? 'On' : 'Off');
+  }
+  document.getElementById('autoEmailToggle').addEventListener('change',function(){
+    try{ localStorage.setItem(AUTO_KEY, this.checked ? 'on' : 'off'); }catch(e){}
+    document.getElementById('autoEmailState').textContent='Auto email: '+(this.checked ? 'On' : 'Off');
+  });
+  function sendConfirmation(b){
+    var payload={ name:b.name, email:b.email, format:b.format, date:readableDate(b.date), _cc:b.email, _replyto:b.email,
+      _subject:'Appointment confirmed — '+b.format+' on '+readableDate(b.date),
+      message:'Hello '+b.name+', your appointment is confirmed. Session: '+b.format+'. Date: '+readableDate(b.date)+'. Thank you for your booking.' };
+    fetch('https://formsubmit.co/ajax/faisallatif2990@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
+  }
+
+  // Password change at the bottom of the dashboard
+  document.getElementById('passForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var inp=document.getElementById('newPass'), v=inp.value.trim();
+    if(!/^[A-Za-z0-9]{4,}$/.test(v)){ inp.closest('.field').classList.add('invalid'); document.getElementById('passMsg').style.display='none'; return; }
+    inp.closest('.field').classList.remove('invalid');
+    try{ localStorage.setItem(PASS_KEY, v); }catch(err){}
+    inp.value='';
+    document.getElementById('passMsg').style.display='block';
+  });
+
+  // Auto-finish: confirmed appointments remove themselves the morning after their date.
+  // Checked on load, every minute, and whenever the page comes back into view.
+  updateBookingChrome();
+  pruneFinished();
+  setInterval(pruneFinished, 60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) pruneFinished(); });
+  window.addEventListener('focus', pruneFinished);
 })();
 </script>
 </body>
