@@ -57,7 +57,7 @@ nav.tabs button[aria-selected="true"]{background:var(--forest);color:#FFF7E8;bor
 .btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .btn-terra{background:var(--terra);color:#fff}
 .hero-img{border-radius:24px;overflow:hidden;box-shadow:var(--shadow);position:relative}
-.hero-img img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3.4}
+.hero-img img{width:100%;height:100%;object-fit:cover;object-position:center;aspect-ratio:4/3}
 .hero-badge{position:absolute;left:14px;bottom:14px;background:var(--surface);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);font-size:.86rem}
 .hero-badge b{display:block;font-size:1rem}
 .trust{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
@@ -113,8 +113,8 @@ form.book{background:var(--surface);border:1px solid var(--line);border-radius:2
 .frow{display:grid;gap:0 14px}
 @media(min-width:640px){.frow{grid-template-columns:1fr 1fr}}
 .slots{display:flex;flex-wrap:wrap;gap:8px}
-label.chip{border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;background:var(--bg)}
-label.chip input{position:absolute;opacity:0;width:1px;height:1px}
+label.chip{position:relative;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;background:var(--bg)}
+label.chip input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 label.chip:has(input:checked){background:var(--forest);color:#FFF7E8;border-color:var(--forest)}
 label.chip:has(input:focus-visible){outline:2px solid var(--terra)}
 .submit{width:100%;background:var(--terra);color:#fff;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:52px}
@@ -129,6 +129,7 @@ label.chip:has(input:focus-visible){outline:2px solid var(--terra)}
 .cbox h3{font-size:1.1rem;margin-bottom:8px}
 .cbox p,.cbox li{color:var(--muted);font-size:.94rem}
 .cbox ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.cbox li a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:3px;padding:2px 0}
 .ph{font-style:italic}
 footer.site{border-top:1px solid var(--line);margin-top:44px;padding:26px 0 90px;color:var(--muted);font-size:.88rem}
 footer.site b{color:var(--ink);font-family:"Playfair Display",serif;font-size:1.05rem}
@@ -283,11 +284,12 @@ footer.site b{color:var(--ink);font-family:"Playfair Display",serif;font-size:1.
         <div class="cbox"><h3>📍 Visit / Contact</h3>
           <ul>
             <li><b>Studio:</b> <span class="ph">Your studio address will go here</span></li>
-            <li><b>Phone / WhatsApp:</b> <span class="ph">+91 ····· ····· (your number)</span></li>
-            <li><b>Email:</b> <span class="ph">hello@yourstudio.in (your email)</span></li>
-            <li><b>Instagram / Threads:</b> @sahanakarkal</li>
+            <li><b>Phone:</b> <a href="tel:+919876543210">+91 98765 43210</a></li>
+            <li><b>WhatsApp:</b> <a href="https://wa.me/919876543210" target="_blank" rel="noopener">Chat on WhatsApp →</a></li>
+            <li><b>Email:</b> <a href="mailto:hello@yourstudio.in">hello@yourstudio.in</a></li>
+            <li><b>Instagram / Threads:</b> <a href="https://www.instagram.com/sahanakarkal/" target="_blank" rel="noopener">@sahanakarkal</a></li>
           </ul>
-          <p class="note">These are placeholders in this sample — your real number, email and address go here on your live site.</p>
+          <p class="note">Tap the number to call, WhatsApp to chat, or the email to write — they open the right app directly. These are sample details in this preview; your real number, email and address replace them on your live site.</p>
         </div>
         <div class="cbox"><h3>🕙 Opening hours</h3>
           <ul>
