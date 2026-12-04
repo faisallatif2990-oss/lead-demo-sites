@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="light" />
 <meta name="description" content="Luo Arcana — Tarot Readings, North Jakarta. Personal readings, open sessions and cafe readings in North Jakarta and online." />
 <meta property="og:title" content="Luo Arcana — Tarot Readings, North Jakarta" />
 <meta property="og:description" content="Tarot readings in North Jakarta and online. Personal readings, pay-what-you-can open sessions and cafe readings." />
@@ -17,22 +17,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --bg:#f5f1fa; --surface:#ffffff; --surface2:#efe9f8; --ink:#251a3d; --ink-soft:#5c5175;
-    --line:#ddd2ee; --plum:#4b2073; --plum-deep:#33124f; --gold:#b8862e; --gold-soft:#f3e5c3;
-    --amber:#f5a623; --amber-bg:#fdf0d3; --amber-ink:#7a4d00;
+    --bg:#faf6ec; --surface:#fffdf6; --surface2:#eef0dd; --ink:#1e3324; --ink-soft:#5f7263;
+    --line:#e3dcc4; --plum:#1e4d33; --plum-deep:#12331f; --gold:#b9974a; --gold-soft:#f3e8c8;
+    --sage:#8aa88f; --sage-soft:#dde6d5;
+    --amber:#c08a1e; --amber-bg:#fdf0d3; --amber-ink:#7a4d00;
     --green:#1e7d4f; --green-bg:#e2f4e9; --red:#b3352c; --red-bg:#fbe7e4;
-    --shadow:0 10px 30px rgba(51,18,79,.12);
+    --shadow:0 10px 30px rgba(30,77,51,.13);
     color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#130d26; --surface:#1e1538; --surface2:#271b47; --ink:#f0eafc; --ink-soft:#bdb0da;
-      --line:#3b2c60; --plum:#a678e8; --plum-deep:#c9aef5; --gold:#d9a94a; --gold-soft:#3a2c14;
-      --amber:#f5a623; --amber-bg:#4a3503; --amber-ink:#ffd98a;
-      --green:#5fce96; --green-bg:#123626; --red:#ff9a8f; --red-bg:#47201c;
-      --shadow:0 10px 30px rgba(0,0,0,.45);
-      color-scheme: dark;
-    }
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -43,22 +34,35 @@
   a{color:var(--plum)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 
-  /* Header */
-  header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .header-in{display:flex;align-items:center;gap:14px;max-width:1180px;margin:0 auto;padding:10px 20px}
-  .brand{font-family:"Cormorant Garamond",serif;font-size:1.55rem;font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none;white-space:nowrap}
-  .brand span{color:var(--gold)}
-  nav.main{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-  nav.main a{color:var(--ink);text-decoration:none;font-size:.95rem;padding:10px 10px;border-radius:8px}
-  nav.main a:hover{background:var(--surface2)}
-  .pill-bookings{display:none;align-items:center;gap:7px;background:var(--plum);color:#fff;border:none;border-radius:999px;padding:9px 16px;font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;min-height:2.5rem}
+  /* Header — single elegant line: mark + name left, nav right, never wraps */
+  header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(--bg) 92%, transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);box-shadow:0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent)}
+  .header-in{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1180px;margin:0 auto;padding:11px 22px;flex-wrap:nowrap}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-family:"Cormorant Garamond",serif;font-size:1.68rem;font-weight:700;letter-spacing:.035em;color:var(--plum-deep);text-decoration:none;white-space:nowrap;line-height:1;flex:none}
+  .brand-mark{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;border:1px solid color-mix(in srgb, var(--gold) 55%, var(--line));background:var(--gold-soft);color:var(--gold);font-size:1.05rem;line-height:1;padding-bottom:2px}
+  .brand em{font-style:normal;color:var(--gold);font-weight:600}
+  .brand-star{color:var(--gold);font-size:.72rem;margin-left:1px;transform:translateY(-6px)}
+  nav.main{margin-left:auto;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;white-space:nowrap}
+  nav.main a{color:var(--ink);text-decoration:none;font-size:.84rem;font-weight:500;letter-spacing:.09em;text-transform:uppercase;padding:9px 11px;border-radius:999px}
+  nav.main a:hover{background:var(--sage-soft);color:var(--plum-deep)}
+  @media (max-width:760px){
+    .header-in{padding:9px 14px;gap:10px}
+    .brand{font-size:1.32rem;gap:7px}
+    .brand-mark{width:30px;height:30px;font-size:.9rem}
+    .brand-star{display:none}
+    nav.main a{font-size:.72rem;letter-spacing:.05em;padding:7px 6px}
+    nav.main a[data-scroll="how"]{display:none}
+  }
+  @media (max-width:420px){
+    nav.main a{padding:7px 5px;font-size:.68rem}
+    .brand{font-size:1.22rem}
+  }
+  .pill-bookings{display:none;align-items:center;gap:7px;background:var(--plum);color:#fffdf6;border:none;border-radius:999px;padding:8px 14px;font:inherit;font-size:.82rem;font-weight:600;letter-spacing:.04em;cursor:pointer;min-height:2.5rem;white-space:nowrap;flex:none}
   .pill-bookings.show{display:inline-flex}
   .pill-bookings .dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid transparent;padding:11px 22px;font:inherit;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none;min-height:2.75rem}
-  .btn-gold{background:var(--gold);color:#1d1430}
+  .btn-gold{background:var(--gold);color:#fffdf6}
   .btn-gold:hover{filter:brightness(1.07)}
-  .btn-plum{background:var(--plum);color:#fff}
-  @media (prefers-color-scheme: dark){ .btn-plum{color:#170f2b} }
+  .btn-plum{background:var(--plum);color:#fffdf6}
   .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
   .btn-small{padding:8px 16px;min-height:2.5rem;font-size:.93rem}
 
@@ -67,7 +71,7 @@
   .view.active{display:block}
 
   /* Hero — compact split layout: text beside a smaller framed picture */
-  .hero{background:var(--bg);color:var(--ink);padding:40px 0 0}
+  .hero{background:linear-gradient(180deg,var(--bg) 0%,color-mix(in srgb, var(--sage-soft) 38%, var(--bg)) 100%);color:var(--ink);padding:40px 0 0}
   .hero-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;max-width:1180px;margin:0 auto;padding:0 20px}
   .hero-in{min-width:0}
   .hero .moon{font-size:1.25rem;color:var(--gold);letter-spacing:.5em}
@@ -244,7 +248,7 @@
 
 <header class="site">
   <div class="header-in">
-    <a class="brand" href="#" data-nav="home">Luo <span>Arcana</span></a>
+    <a class="brand" href="#" data-nav="home"><span class="brand-mark" aria-hidden="true">☾</span>Luo&nbsp;<em>Arcana</em><span class="brand-star" aria-hidden="true">✦</span></a>
     <nav class="main">
       <button class="pill-bookings" id="pillBookings" type="button"> <span class="dot"></span> Your Booking</button>
       <a href="#readings" data-scroll="readings">Readings</a>
