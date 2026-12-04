@@ -506,18 +506,15 @@
       .pass-done { color: var(--deep); font-weight: 700; font-size: 0.9rem; margin-top: 10px; }
       .pass-done[hidden], .dash-pass .dash-error[hidden] { display: none; }
       /* Small calendar inside the dashboard (never on the password gate
-         screen) — exactly three boxes: month, date and day. The ‹ › buttons
-         step one day at a time, backwards to past dates included, and
-         tapping the boxes opens a date picker that can jump to any date. */
+         screen) — exactly three boxes: month, date and day, each with its
+         own small arrow opening its own list underneath. No side arrows. */
       .dash-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
       .dash-cal-row { display: flex; justify-content: flex-end; margin-bottom: 16px; }
       .mini-cal-wrap { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
-      .mini-cal { display: flex; gap: 8px; flex: none; position: relative; cursor: pointer; }
-      .mini-cal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
-      #calPicker { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+      .mini-cal { display: flex; gap: 8px; flex-wrap: wrap; position: relative; }
       .mini-box {
         background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-        min-width: 62px; padding: 9px 14px; display: grid; place-items: center;
+        min-width: 62px; padding: 9px 14px;
       }
       .mini-box strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.08rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
       .cal-nav {
@@ -533,6 +530,36 @@
       }
       .cal-today[hidden] { display: none; }
       .cal-today:hover { filter: brightness(1.15); }
+      /* Mini calendar: exactly three boxes — month, date and day — and
+         each box carries its own small arrow. Tapping a box opens its
+         own list underneath (all 12 months / every date of the month,
+         scrollable / Monday–Sunday); picking from the list moves the
+         dashboard to that date, past dates included. No side arrows. */
+      .mini-cal-col { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+      .mini-box-btn {
+        font: inherit; cursor: pointer; color: var(--ink);
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .mini-box-btn:hover { background: var(--chip); }
+      .mini-box-btn[aria-expanded="true"] { border-color: var(--accent); }
+      .mini-arrow { font-size: 0.7rem; color: var(--ink-soft); line-height: 1; }
+      .mini-drop {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); overflow: hidden; width: 100%;
+      }
+      .mini-drop[hidden] { display: none; }
+      .mini-drop-list {
+        list-style: none; margin: 0; padding: 6px; max-height: 216px; overflow-y: auto;
+        display: grid; gap: 2px;
+      }
+      .mini-drop-list button {
+        font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; text-align: left;
+        padding: 10px 12px; min-height: 42px; border-radius: 8px; border: 0;
+        background: transparent; color: var(--ink); width: 100%;
+      }
+      .mini-drop-list button:hover { background: var(--chip); }
+      .mini-drop-list button.active { background: var(--deep); color: var(--deep-ink); }
+
       @media (max-width: 480px) {
         .mini-box { min-width: 0; padding: 8px 11px; }
         .mini-box strong { font-size: 0.98rem; }
@@ -1184,9 +1211,9 @@
                 <span class="ic" aria-hidden="true">🧵</span>
                 <span><strong>Threads</strong><span>@travellingwithaadi — daily notes from the road</span></span>
               </a>
-              <a class="contact-row" href="mailto:travellingwithaadi@gmail.com">
+              <a class="contact-row" href="mailto:faisallatif2990@gmail.com">
                 <span class="ic" aria-hidden="true">✉️</span>
-                <span><strong>Email</strong><span>travellingwithaadi@gmail.com</span></span>
+                <span><strong>Email</strong><span>faisallatif2990@gmail.com</span></span>
               </a>
               <!-- WhatsApp button: Aadish's real WhatsApp number lives only inside this wa.me link — the number itself is never displayed on the page. -->
               <a class="contact-row" href="https://wa.me/919310896501" target="_blank" rel="noopener">
@@ -1211,7 +1238,7 @@
               <textarea id="fMsg" placeholder="Tell me where you're headed…" required></textarea>
             </label>
             <button class="btn btn-accent" type="submit" style="justify-content:center;">Send message</button>
-            <p class="contact-done" id="contactDone" hidden>Message noted — thank you! Aadish will get back to you. For anything urgent, email <a href="mailto:travellingwithaadi@gmail.com">travellingwithaadi@gmail.com</a>.</p>
+            <p class="contact-done" id="contactDone" hidden>Message noted — thank you! Aadish will get back to you. For anything urgent, email <a href="mailto:faisallatif2990@gmail.com">faisallatif2990@gmail.com</a>.</p>
             <p class="form-note">Your message is confirmed right here on this page. Prefer email? Tap the email address above — it opens your mail app directly.</p>
           </form>
         </div>
@@ -1352,16 +1379,21 @@
           </div>
           <div id="dashBody" hidden>
             <div class="dash-cal-row">
-              <div class="mini-cal-wrap">
-                <button type="button" class="cal-nav" id="calPrev" aria-label="Previous day">‹</button>
-                <div class="mini-cal" id="miniCal" role="button" tabindex="0" aria-label="Calendar — tap to choose any date, including past dates">
-                  <div class="mini-box"><strong id="miniMonth">—</strong></div>
-                  <div class="mini-box"><strong id="miniDate">—</strong></div>
-                  <div class="mini-box"><strong id="miniDay">—</strong></div>
-                  <input type="date" id="calPicker" aria-label="Choose a date" tabindex="-1" />
+              <div class="mini-cal-col" id="miniCalCol">
+                <div class="mini-cal" aria-label="Calendar — each box opens its own list">
+                  <button type="button" class="mini-box mini-box-btn" id="monthBox" aria-haspopup="listbox" aria-expanded="false" aria-label="Month — tap to choose a month">
+                    <strong id="miniMonth">—</strong><span class="mini-arrow" aria-hidden="true">▾</span>
+                  </button>
+                  <button type="button" class="mini-box mini-box-btn" id="dateBox" aria-haspopup="listbox" aria-expanded="false" aria-label="Date — tap to choose a date">
+                    <strong id="miniDate">—</strong><span class="mini-arrow" aria-hidden="true">▾</span>
+                  </button>
+                  <button type="button" class="mini-box mini-box-btn" id="dayBox" aria-haspopup="listbox" aria-expanded="false" aria-label="Day — tap to choose a day of the week">
+                    <strong id="miniDay">—</strong><span class="mini-arrow" aria-hidden="true">▾</span>
+                  </button>
                 </div>
-                <button type="button" class="cal-nav" id="calNext" aria-label="Next day">›</button>
-                <button type="button" class="cal-today" id="calToday" hidden>Today</button>
+                <div class="mini-drop" id="miniDrop" hidden>
+                  <ul class="mini-drop-list" id="miniDropList" role="listbox" aria-label="Choose a value"></ul>
+                </div>
               </div>
             </div>
             <div class="dash-auto">
@@ -1912,31 +1944,58 @@
       // Sends the confirmation to the customer's Gmail in the background
       // and records the outcome on the booking, so the card can show
       // "sent automatically" (and offer an equally automatic Resend).
+      // HOW IT REACHES THE CUSTOMER: the send goes to this site's own
+      // form endpoint (OWNER_EMAIL) — the same one the booking request
+      // uses — with the customer's address in the `email` field and the
+      // confirmation text in `_autoresponse`; the service then emails
+      // that confirmation straight to the customer's Gmail by itself.
+      // Addressing the send to the customer's own address instead never
+      // worked: the endpoint only delivers for its own form address, so
+      // those sends were refused and no email ever left — and the old
+      // code never checked the service's answer, either. Now the answer
+      // is checked, and a not-yet-activated form is reported as such.
+      // Status text is built with textContent/createElement only — a
+      // customer-typed address is never rendered as HTML.
+      function setMailText(el, lead, email, tail) {
+        el.textContent = '';
+        if (lead) el.appendChild(document.createTextNode(lead));
+        if (email) {
+          var strong = document.createElement('strong');
+          strong.textContent = email;
+          el.appendChild(strong);
+        }
+        if (tail) el.appendChild(document.createTextNode(tail));
+      }
       function sendConfirmationEmail(b, statusEl) {
         if (!b.email) return;
         var id = bookingId(b);
         markConfirmEmail(id, 'sending');
-        if (statusEl) statusEl.innerHTML = 'Sending confirmation email to <strong>' + b.email + '</strong>\u2026';
+        if (statusEl) setMailText(statusEl, 'Sending confirmation email to ', b.email, '\u2026');
         var message = 'Hi ' + b.name + ', Good news \u2014 your booking is confirmed! Trip: ' + b.dest + '. Date: ' + b.date + '. Travellers: ' + b.trav + '. See you soon \u2014 Aadish Bansal, Travelling with Aadi';
         function settle(state) {
           markConfirmEmail(id, state);
           if (statusEl) {
-            statusEl.innerHTML = state === 'sent'
-              ? 'Confirmation email sent automatically to <strong>' + b.email + '</strong> \u2014 nothing more to do.'
-              : 'Confirmation email could not be sent just now \u2014 tap Resend to try again.';
+            if (state === 'sent') setMailText(statusEl, 'Confirmation email sent automatically to ', b.email, ' \u2014 nothing more to do.');
+            else if (state === 'inactive') setMailText(statusEl, 'Email service is not switched on yet \u2014 open ', OWNER_EMAIL, ' and click the activation link in the email from FormSubmit once, then tap Resend.');
+            else setMailText(statusEl, 'Confirmation email could not be sent just now \u2014 tap Resend to try again.', null, '');
           }
           if (typeof renderMy === 'function') renderMy();
         }
         try {
-          fetch('https://formsubmit.co/ajax/' + b.email, {
+          fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
               _subject: 'Booking confirmed \u2014 ' + b.dest,
-              // Sender / reply-to of the confirmation email (set to
+              // Reply-to of the copy this send delivers (set to
               // faisallatif2990@gmail.com for the email test).
               _replyto: 'faisallatif2990@gmail.com',
               _template: 'table',
+              // The customer: their address in `email` + the
+              // confirmation in `_autoresponse` is what makes the
+              // service email the confirmation straight to their Gmail.
+              email: b.email,
+              _autoresponse: message,
               Status: 'Booking confirmed',
               Name: b.name,
               Trip: b.dest,
@@ -1944,7 +2003,14 @@
               Travellers: b.trav,
               Message: message
             })
-          }).then(function () { settle('sent'); }, function () { settle('failed'); });
+          }).then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              var ok = res.ok && data && (data.success === true || data.success === 'true');
+              if (ok) settle('sent');
+              else if (data && /activat/i.test(String(data.message || ''))) settle('inactive');
+              else settle('failed');
+            });
+          }, function () { settle('failed'); });
         } catch (err) { settle('failed'); }
       }
       // The status row on a confirmed booking's card: it states that the
@@ -1957,15 +2023,17 @@
         var text = document.createElement('span');
         var state = b.confirmEmail;
         if (!autoMailOn()) {
-          text.innerHTML = 'Auto email is off \u2014 no confirmation email was sent to <strong>' + b.email + '</strong>.';
+          setMailText(text, 'Auto email is off \u2014 no confirmation email was sent to ', b.email, '.');
         } else if (state === 'sending') {
-          text.innerHTML = 'Sending confirmation email to <strong>' + b.email + '</strong>\u2026';
+          setMailText(text, 'Sending confirmation email to ', b.email, '\u2026');
         } else if (state === 'failed') {
-          text.innerHTML = 'Confirmation email could not be sent just now \u2014 tap Resend to try again.';
+          setMailText(text, 'Confirmation email could not be sent just now \u2014 tap Resend to try again.', null, '');
+        } else if (state === 'inactive') {
+          setMailText(text, 'Email service is not switched on yet \u2014 open ', OWNER_EMAIL, ' and click the activation link in the email from FormSubmit once, then tap Resend.');
         } else if (state === 'sent') {
-          text.innerHTML = 'Confirmation email sent automatically to <strong>' + b.email + '</strong> \u2014 nothing more to do.';
+          setMailText(text, 'Confirmation email sent automatically to ', b.email, ' \u2014 nothing more to do.');
         } else {
-          text.innerHTML = 'Confirmation email for <strong>' + b.email + '</strong> goes automatically on Confirm \u2014 tap Resend to send it again.';
+          setMailText(text, 'Confirmation email for ', b.email, ' goes automatically on Confirm \u2014 tap Resend to send it again.');
         }
         row.appendChild(text);
         var btn = document.createElement('button');
@@ -2065,7 +2133,7 @@
           emptyEl.hidden = ordered.length > 0;
           emptyEl.textContent = isViewToday()
             ? 'No booking requests yet today — new requests from the booking form will appear here.'
-            : 'No booking requests on ' + viewDateLong() + ' — tap ‹ to step back a day, or tap the calendar to pick another date.';
+            : 'No booking requests on ' + viewDateLong() + ' — use the calendar boxes above to pick another date, past dates included.';
         }
         ordered.forEach(function (b) {
           var li = document.createElement('li');
@@ -2122,59 +2190,119 @@
           list.appendChild(li);
         });
       }
-      // ---------- Small calendar inside the dashboard ----------
-      // Exactly three boxes — month, date and day — showing the day the
-      // dashboard is looking at (dashViewDate). It lives inside the
-      // unlocked dashboard only, never on the password gate screen.
-      // ‹ steps one day back (past dates included, no lower limit),
-      // › steps one day forward, tapping the boxes opens a date picker
-      // that can jump straight to any date, and "Today" jumps back.
-      var calPickerEl = document.getElementById('calPicker');
-      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+      // ---------- Calendar inside the dashboard ----------
+      // Exactly three boxes — month, date and day — each with its own
+      // small arrow, inside the unlocked dashboard only (never on the
+      // password gate screen). The boxes show the day the dashboard is
+      // looking at (dashViewDate). Tapping the month box's arrow opens
+      // all twelve months underneath it; tapping the date box's arrow
+      // opens every date of the month in a scrollable list; tapping the
+      // day box's arrow opens Monday–Sunday. Picking a value moves the
+      // dashboard to that date — past dates included, no lower limit —
+      // and the booking list below follows. There are no side ‹ ›
+      // arrows: the whole top strip is just the three boxes.
+      var CAL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var CAL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      var CAL_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      var dropKind = null;
       function paintMiniCal() {
         var monthEl = document.getElementById('miniMonth');
         var dateEl = document.getElementById('miniDate');
         var dayEl = document.getElementById('miniDay');
         if (!monthEl || !dateEl || !dayEl) return;
-        var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        var dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        monthEl.textContent = monthNames[dashViewDate.getMonth()];
+        monthEl.textContent = CAL_MONTHS[dashViewDate.getMonth()];
         dateEl.textContent = dashViewDate.getDate();
-        dayEl.textContent = dayNames[dashViewDate.getDay()];
-        if (calPickerEl) calPickerEl.value = dashViewDate.getFullYear() + '-' + pad2(dashViewDate.getMonth() + 1) + '-' + pad2(dashViewDate.getDate());
-        var todayBtn = document.getElementById('calToday');
-        if (todayBtn) todayBtn.hidden = isViewToday();
+        dayEl.textContent = CAL_DAYS[dashViewDate.getDay()];
+        if (dropKind) buildDropList();
+      }
+      function syncBoxExpanded() {
+        var map = { month: 'monthBox', date: 'dateBox', day: 'dayBox' };
+        for (var k in map) {
+          var el = document.getElementById(map[k]);
+          if (el) el.setAttribute('aria-expanded', dropKind === k ? 'true' : 'false');
+        }
+      }
+      function closeDrop() {
+        var drop = document.getElementById('miniDrop');
+        if (drop) drop.hidden = true;
+        dropKind = null;
+        syncBoxExpanded();
+      }
+      function openDrop(kind) {
+        var drop = document.getElementById('miniDrop');
+        if (!drop) return;
+        if (dropKind === kind) { closeDrop(); return; }
+        dropKind = kind;
+        drop.hidden = false;
+        buildDropList();
+        syncBoxExpanded();
+      }
+      function buildDropList() {
+        var list = document.getElementById('miniDropList');
+        if (!list || !dropKind) return;
+        var view = dashViewDate;
+        list.innerHTML = '';
+        var activeBtn = null;
+        function addItem(label, active, onPick) {
+          var li = document.createElement('li');
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.setAttribute('role', 'option');
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          if (active) { b.className = 'active'; b.setAttribute('aria-current', 'true'); }
+          b.addEventListener('click', function () { closeDrop(); onPick(); });
+          li.appendChild(b);
+          list.appendChild(li);
+          if (active) activeBtn = b;
+        }
+        if (dropKind === 'month') {
+          CAL_MONTHS.forEach(function (name, idx) {
+            addItem(name, idx === view.getMonth(), function () {
+              var y = view.getFullYear();
+              var dim = new Date(y, idx + 1, 0).getDate();
+              setViewDate(new Date(y, idx, Math.min(view.getDate(), dim)));
+            });
+          });
+        } else if (dropKind === 'date') {
+          var dim2 = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+          for (var dn = 1; dn <= dim2; dn++) {
+            (function (dnum) {
+              addItem(String(dnum), dnum === view.getDate(), function () {
+                setViewDate(new Date(view.getFullYear(), view.getMonth(), dnum));
+              });
+            })(dn);
+          }
+        } else if (dropKind === 'day') {
+          var curMonIdx = (view.getDay() + 6) % 7; // Monday = 0 … Sunday = 6
+          CAL_WEEK.forEach(function (name, idx) {
+            addItem(name, idx === curMonIdx, function () {
+              setViewDate(new Date(view.getFullYear(), view.getMonth(), view.getDate() + (idx - curMonIdx)));
+            });
+          });
+        }
+        if (activeBtn && dropKind === 'date') {
+          try { activeBtn.scrollIntoView({ block: 'center' }); } catch (e) {}
+        }
       }
       function setViewDate(d) {
         dashViewDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         paintMiniCal();
         renderDash();
       }
-      function stepViewDate(days) {
-        setViewDate(new Date(dashViewDate.getFullYear(), dashViewDate.getMonth(), dashViewDate.getDate() + days));
-      }
-      var calPrevBtn = document.getElementById('calPrev');
-      if (calPrevBtn) calPrevBtn.addEventListener('click', function () { stepViewDate(-1); });
-      var calNextBtn = document.getElementById('calNext');
-      if (calNextBtn) calNextBtn.addEventListener('click', function () { stepViewDate(1); });
-      var calTodayBtn = document.getElementById('calToday');
-      if (calTodayBtn) calTodayBtn.addEventListener('click', function () { setViewDate(new Date()); });
-      var miniCalEl = document.getElementById('miniCal');
-      function openCalPicker() {
-        if (!calPickerEl) return;
-        try { calPickerEl.showPicker(); } catch (e) { calPickerEl.focus(); calPickerEl.click(); }
-      }
-      if (miniCalEl) {
-        miniCalEl.addEventListener('click', function (e) { if (e.target !== calPickerEl) openCalPicker(); });
-        miniCalEl.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCalPicker(); }
-        });
-      }
-      if (calPickerEl) calPickerEl.addEventListener('change', function () {
-        if (!calPickerEl.value) return;
-        var parts = calPickerEl.value.split('-');
-        if (parts.length !== 3) return;
-        setViewDate(new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+      var monthBoxBtn = document.getElementById('monthBox');
+      if (monthBoxBtn) monthBoxBtn.addEventListener('click', function (e) { e.stopPropagation(); openDrop('month'); });
+      var dateBoxBtn = document.getElementById('dateBox');
+      if (dateBoxBtn) dateBoxBtn.addEventListener('click', function (e) { e.stopPropagation(); openDrop('date'); });
+      var dayBoxBtn = document.getElementById('dayBox');
+      if (dayBoxBtn) dayBoxBtn.addEventListener('click', function (e) { e.stopPropagation(); openDrop('day'); });
+      document.addEventListener('click', function (e) {
+        if (!dropKind) return;
+        var wrap = document.getElementById('miniCalCol');
+        if (wrap && !wrap.contains(e.target)) closeDrop();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDrop();
       });
       paintMiniCal();
       var dashUnlockBtn = document.getElementById('dashUnlock');
