@@ -1146,6 +1146,14 @@ function plRegion(lines){
  var seenPbt=false;
  for(j=start+1;j<lines.length;j++){
   if(!seenPbt){for(var r2=0;r2<FIGLABELS.pbt.length;r2++){if(FIGLABELS.pbt[r2].test(lines[j])){seenPbt=true;break;}}}
+  // FACING-PAGE CLUSTER (round 10): the start heading's own split pieces
+  // sit in the first lines after it — the facing face's heading
+  // ("Statement of Comprehensive Income" right after "Statement of
+  // Profit or Loss", or the duplicate "UNCONSOLIDATED STATEMENT OF"
+  // whose farther kind line makes it read as the other face). Those
+  // pieces are part of THIS face's heading, never the next statement:
+  // no heading within three lines of the start ends the region.
+  if(j-start<=3)continue;
   var fh2=faceHeadAt(lines,j);
   if(fh2&&fh2.kind!=='pl'){
    // G-8a: a facing page's heading is interleaved into this face's own
@@ -1267,6 +1275,16 @@ function findRevenue(text){
   if(/total\s+income/i.test(l))continue;
   // A highlights / summary row is never a revenue candidate (rule G-7c).
   if(isSummaryRow(l))continue;
+  // RATIO LINES (round 10): "Net sales per employee", "Revenue per
+  // share", a "margin" line — a ratio or per-unit line is never a revenue
+  // line, on any face (Mari read "Net sales per employee Rs in million
+  // 110.80" as its revenue).
+  if(/per\s+(employee|share|unit|capita)|ratio|\bmargin\b/i.test(l))continue;
+  // A SALES-TAX DEDUCTION LINE is never revenue: "Sales tax (net)" in a
+  // cash-flow or notes region carries both "sales" and "net" and the net
+  // pass took it as the revenue (PPL). A tax line is a deduction, never
+  // the face's revenue caption.
+  if(/sales tax|tax\s*\(net\)/i.test(l))continue;
   // G-8a: the revenue label must stand at the START of its line — "Federal
   // Board of Revenue under Section 122(5A) ..." is a note sentence, not a
   // revenue line (Engro read Section 122 as the revenue figure).
@@ -1400,6 +1418,22 @@ function findRevenue(text){
    if(nv!==null)return{value:nv,context:cands[n].line.trim().replace(/\s+/g,' ')+' — the NET revenue line of the face (gross sales before returns and discounts is not revenue)',confident:true};
   }
  }
+ // FIRST REVENUE CAPTION (round 10 — the entity-kind rule): where the
+ // face carries no cost-of-sales arithmetic and no net line, revenue is
+ // the FIRST revenue caption line of the face — whatever the business
+ // calls it: "Revenue from contracts with customers" (oil & gas, IT
+ // services), "Revenue" (services), "Sales" / "Turnover" (trading), or a
+ // bank's mark-up earned top line. It stands before the first expense
+ // line. Trading faces never reach this pass (their arithmetic and net
+ // passes settle them first); banks are settled by the top-line rule
+ // above. This pass is for the faces whose only revenue line is their own
+ // opening caption — the kind of business is read from the face itself,
+ // never asked of the user and never locked by entity type.
+ for(var f1=0;f1<cands.length;f1++){
+  if(firstExp>=0&&cands[f1].i>=firstExp)continue;
+  var fv1=plColVal(cands[f1].nums);
+  if(fv1!==null&&fv1>0)return{value:fv1,context:cands[f1].line.trim().replace(/\s+/g,' ')+' — the FIRST revenue line of the profit-or-loss face (the face’s own opening caption for its business, standing before the first expense line)',confident:true};
+ }
  return null;
 }
 function pbtCandidateLine(lines,from,to){
@@ -1411,8 +1445,14 @@ function pbtCandidateLine(lines,from,to){
  // is the only profit line on the face.
  for(var i=from;i<to;i++){
   var l=lines[i];
-  if(/(profit|loss|surplus|deficit|income|earnings)[^0-9\n]{0,45}after\s+(levies|levy|tax|taxation|income tax)/i.test(l)||/after\s+(levies|levy|tax|taxation|income tax)[^0-9\n]{0,45}(profit|loss|surplus|deficit)/i.test(l)){
-   var v=plColVal(figNums(l));
+  var mm=l.match(/(profit|loss|surplus|deficit|income|earnings)[^0-9\n]{0,45}after\s+(levies|levy|tax|taxation|income tax)/i)||l.match(/after\s+(levies|levy|tax|taxation|income tax)[^0-9\n]{0,45}(profit|loss|surplus|deficit)/i);
+  if(mm){
+   // MERGED LINE (round 10): facing pages merge two faces' lines, so the
+   // caption's figures are the ones AFTER it — a figure standing BEFORE
+   // the caption belongs to the other face's item ("Revenue ...
+   // 288,797,413 ... Profit after taxation 114,309,077" read the revenue
+   // figure as PBT). Take only the figures after the matched caption.
+   var v=plColVal(figNums(l.slice(mm.index+mm[0].length)));
    if(v===null){for(var n=i+1;n<Math.min(i+3,to);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}if(LABELWORDS.test(lines[n]))break;}}
    if(v!==null)return{value:v,context:l.trim().replace(/\s+/g,' ')+' — CANDIDATE profit before tax (after levies/tax line): the face carries no profit line stated before ALL taxes and levies, so this line is shown as a candidate only — it has NOT been applied and no benchmark has been computed from it; confirm the profit before ALL taxes and levies',confident:false};
   }
@@ -2145,6 +2185,53 @@ function socieEquity(text){
  if(derived!==null&&opening)return{value:derived,context:'Closing total of the statement of changes in equity, derived from its own movements: opening '+fmt(opening.value)+' plus the movements of the year (the statement prints no separate closing total)'};
  return tot;
 }
+// FACING PAGES (round 10 — the entity-kind teaching, face recognition):
+// a report that prints two faces side by side merges their headings onto
+// ONE text line — "Statement of Profit or Loss ... Statement of
+// Comprehensive Income" (Mari) or the same heading twice, "UNCONSOLIDATED
+// STATEMENT OF ... UNCONSOLIDATED STATEMENT OF" (PPL). One line then
+// carries two headings and matches neither, so the face is never found and
+// its figures fall to summaries and highlights. Split the line at the
+// second heading phrase so each heading stands on its own line. A bare
+// kind line repeated the same way ("PROFIT OR LOSS PROFIT OR LOSS") is
+// split too. Facing pages merge CONTENT lines the same way — "Profit
+// before taxation 110,362,905 85,847,178 Other comprehensive income for
+// the year ..." — one line then carries two faces' figures, so the PBT
+// line looks like a multi-figure summary row and the face is never
+// recognised: split at the second caption when the line already carries a
+// figure before it. A single heading or a single-caption line is never
+// split.
+function splitMergedHeadings(l){
+ function splitAt(s,idx){return s.slice(0,idx).replace(/\s+$/,'')+'\n'+s.slice(idx);}
+ var rx=/(?:unconsolidated|consolidated|separate)?\s*statement of\s*(?:financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)?/gi;
+ var first=rx.exec(l);
+ if(first){
+  var second=rx.exec(l);
+  if(second)return splitAt(l,second.index);
+ }
+ if(!/statement of/i.test(l)){
+  var kr=/(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)/gi;
+  var k1=kr.exec(l);
+  if(k1){
+   var k2=kr.exec(l);
+   if(k2){
+    var t=l.trim();
+    if(/^(?:(?:financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+|$))+$/i.test(t))return splitAt(l,k2.index);
+   }
+  }
+ }
+ // Content-line split: the second caption on the line, when the line
+ // already carries a figure before it. The first caption is the line's
+ // own (index 0); only a LATER caption with figures before it splits.
+ var capRx=/(other comprehensive income|other comprehensive|total comprehensive income|profit for the year|profit after taxation|profit after tax|total equity and liabilities|total assets|total equity|total liabilities|share capital|revenue from contracts|net sales|cost of sales|gross profit|total income|other income|finance income|finance cost|operating expenses|administrative expenses|exploration expenses|royalties)/gi;
+ var cm;
+ while((cm=capRx.exec(l))!==null){
+  if(cm.index<=0)continue;
+  if(!/\d/.test(l.slice(0,cm.index)))continue;
+  return splitAt(l,cm.index);
+ }
+ return l;
+}
 function normText(text){
  // A PDF text layer may pad aligned columns with runs of spaces (“Total
  // assets” can arrive as “Total    assets”); label matching throughout the
@@ -2152,13 +2239,13 @@ function normText(text){
  // own line-joining produces for cell-based files. Collapse every run of
  // spaces/tabs on each line to one space. Single-spaced thousands separators
  // inside figures (“1 234 567”) are untouched.
- return String(text).split(/\n/).map(function(l){return l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ')
+ return String(text).split(/\n/).map(function(l){return splitMergedHeadings(l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ')
   // A section heading printed with an en/em dash ("NON – CURRENT ASSETS",
   // "LONG – TERM LOANS") defeats every "non-current"/"long-term" pattern in
   // the extractor, so the whole liabilities side was never recognised and
   // its items were filed under equity. Normalise the two compound words
   // once, here, so every pattern below matches them.
-  .replace(/\bnon\s*[–—\-]\s*current\b/gi,'non-current').replace(/\blong\s*[–—\-]\s*term\b/gi,'long-term');}).join('\n');
+  .replace(/\bnon\s*[–—\-]\s*current\b/gi,'non-current').replace(/\blong\s*[–—\-]\s*term\b/gi,'long-term'));}).join('\n');
 }
 // FACE HEADINGS, SPLIT ACROSS LINES (permanent rule G-7a): a real report
 // heads its faces "Unconsolidated Statement of" on one line and "Financial
