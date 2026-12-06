@@ -228,6 +228,7 @@ input[type=range]{width:100%}
 </div>
 
 <script>
+
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
@@ -347,6 +348,37 @@ function analyzeKind(text){
  return null;
 }
 function isTrialBalance(text){
+ // DRESSED TRIAL BALANCE: a ledger listing under a statement title is still
+ // a trial balance when its own structure says so — Debit and Credit
+ // columns, profit-or-loss accounts (revenue, cost of sales, expenses,
+ // taxation, dividends) standing as ledger rows inside the same listing,
+ // and no face totals anywhere. A real face never carries its own revenue
+ // and cost of sales as balance rows, so the title never saves it; where
+ // genuine face totals DO exist, the faces win (below).
+ var hasDrCr=/\bdebit\b/i.test(text)&&/\bcredit\b/i.test(text);
+ if(hasDrCr&&!/total\s+assets/i.test(text)&&!/total\s+equity\s+and\s+liabilit/i.test(text)){
+  var dlines=text.split(/\n/);
+  // The Debit/Credit listing's OWN span: from its header line to the next statement
+  // heading. PL-account rows count only inside that span — a genuine P&L face bound
+  // into the same file must not turn its own appended trial balance into a refusal.
+  var dcIdx=-1;
+  for(var di=0;di<dlines.length;di++){if(/debit/i.test(dlines[di])&&/credit/i.test(dlines[di])&&figNums(dlines[di]).length===0){dcIdx=di;break;}}
+  var spanEnd=dlines.length;
+  if(dcIdx>=0){for(var dj=dcIdx+1;dj<dlines.length;dj++){if(isHeadingLine(dlines[dj])&&regionKindOf(dlines[dj])){spanEnd=dj;break;}}}
+  var plRows=0,faceTotalIn=false;
+  for(var dk=(dcIdx>=0?dcIdx:0);dk<spanEnd;dk++){
+   if(/^\s*(revenue|sales|turnover|cost of sales|gross profit|administrative expenses|distribution|selling expenses|finance cost|taxation expense|dividend)/i.test(dlines[dk]))plRows++;
+   if(/total\s+assets|total\s+equity\s+and\s+liabilit/i.test(dlines[dk]))faceTotalIn=true;
+  }
+  // Face evidence OUTSIDE the span (a real face's own totals / gross profit line)
+  // means faces exist and win over the appended listing.
+  var faceEvidence=false;
+  for(var dm=0;dm<dlines.length;dm++){
+   if(dcIdx>=0&&dm>=dcIdx&&dm<spanEnd)continue;
+   if(/gross\s+(profit|surplus|loss)|total\s+non-current|total\s+current\s+(assets|liabilities)/i.test(dlines[dm]))faceEvidence=true;
+  }
+  if(plRows>=2&&!faceTotalIn&&!faceEvidence)return true;
+ }
  // Faces win: a file that CONTAINS statement faces is a set of financial
  // statements even when a trial balance is appended after them (or bound in as a
  // supporting schedule) — the words “trial balance” anywhere in the file must
@@ -394,7 +426,7 @@ function render(){
  var wr=document.getElementById('wReason');if(wr&&whyAuto)wr.value=dynamicWhy();
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
  // bench table
- var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
+ var rows=[['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){
   var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
  document.querySelector('#benchTable tbody').innerHTML=rows;
  // flags badge — 3 core flags + any optional flags the auditor has selected
@@ -452,7 +484,23 @@ var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBt
 
 // File parsing helpers
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var bracket=/^\(.*\)$/.test(t);var v=parseFloat(t.replace(/[(),\s]/g,''));if(isNaN(v))return null;return bracket?-Math.abs(v):v;}
+function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var bracket=/^\(.*\)$/.test(t);var trailMinus=false;
+ // A trailing minus is a negative sign in its own right (“809,902-” is how a whole
+ // family of ledgers prints a loss): it must flip the sign, never be dropped —
+ // dropping it read a loss year as a profit year.
+ if(/-\s*$/.test(t)&&!bracket){trailMinus=true;t=t.replace(/-\s*$/,'');}
+ var core=t.replace(/[(),\s]/g,'');
+ // Comma grouping must be a real grouping — Western (1,234,567) or Indian
+ // (4,48,73,40,000: last group of three, groups of two before it). A comma run
+ // that is neither (a pair of years “2025,2024”, a date fragment) is not a figure.
+ if(core.indexOf(',')>=0){
+  var intPart=t.replace(/[()]/g,'').replace(/^-/,'').split('.')[0];
+  var parts=intPart.split(',');
+  var okW=parts.length>1&&parts[0].length>=1&&parts[0].length<=3&&parts.slice(1).every(function(p){return p.length===3;});
+  var okI=parts.length>1&&parts[parts.length-1].length===3&&parts[0].length>=1&&parts[0].length<=2&&parts.slice(1,-1).every(function(p){return p.length===2;});
+  if(!okW&&!okI)return null;
+ }
+ var v=parseFloat(core);if(isNaN(v))return null;if(bracket)v=-Math.abs(v);if(trailMinus)v=-Math.abs(v);return v;}
 // COLUMN ORDER (text files): most statements print the current year FIRST and
 // the comparative second — but a whole family of layouts prints the comparative
 // FIRST (“30 June 2023   30 June 2024”). The order is read once per document
@@ -461,6 +509,14 @@ function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(t
 // hands back last year's numbers throughout (the moderate, all-four-figures-off
 // misreads).
 var DOC_COL_INDEX=0;
+// SPACE-GROUPED FIGURES: some files print thousands with spaces (“11 357 579
+// 000”). Two adjacent small numbers are then figures of ONE number — but in a
+// millions file “425 375” is two year COLUMNS (425 | 375), and stitching them
+// invents 425,375. The document itself settles it: if any line carries a
+// space-grouped figure of three or more groups, the file prints space-grouped
+// figures and pairs may stitch; otherwise a pair is two columns and only
+// three-or-more-group runs are single figures. Set by extractAll per document.
+var DOC_SPACE_GROUPED=false;
 function detectColIndex(lines){
  // The year columns of a document are selected by their HEADER, never by
  // position alone: the first header line carrying two or more years fixes
@@ -493,17 +549,22 @@ function firstNum(str){
  // space-grouped or plain) sits there. In the usual layout that is the FIRST
  // number; in a prior-year-first layout (DOC_PRIOR_FIRST) it is the SECOND, and
  // two adjacent numeric cells are never stitched into one number.
- var cands=[],commaSpans=[];
+ var cands=[],commaSpans=[],yearLikes=[];
  function consider(idx,raw){
   var digits=raw.replace(/\D/g,'');if(digits.length<3)return;
   var v=parseNum(raw);if(v===null)return;
-  if(!/[(),]/.test(raw)&&digits.length===4&&v>=1900&&v<=2099)return;
+  // A bare four-digit year-like token is not a figure when the line carries
+  // real figures — but in a '000 file a whole figure line can be two such
+  // tokens (“2191 2078” is 2,191,000 and 2,078,000, not two years): when the
+  // line carries NOTHING else, the year-like tokens ARE the figures, in
+  // their column positions.
+  if(!/[(),]/.test(raw)&&digits.length===4&&v>=1900&&v<=2099){yearLikes.push({idx:idx,raw:raw,v:v});return;}
   for(var q=0;q<cands.length;q++){if(cands[q].idx===idx){if(raw.length>cands[q].raw.length)cands[q]={idx:idx,raw:raw,v:v};return;}}
   cands.push({idx:idx,raw:raw,v:v});
  }
- var cm,re=/\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?/g;
+ var cm,re=/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?/g;
  while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;commaSpans.push([cm.index,cm.index+cm[0].length]);consider(cm.index,cm[0]);}
- var gm,re2=/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?/g;
+ var gm,re2=DOC_SPACE_GROUPED?/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,}(?:\.\d+)?\)?-?/g;
  while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;
   // A space-grouped match that overlaps or abuts a comma-grouped number is
   // not a figure at all: it is the tail of one year column stitched to the
@@ -512,14 +573,21 @@ function firstNum(str){
   for(var sp=0;sp<commaSpans.length;sp++){if(gs<=commaSpans[sp][1]&&ge>=commaSpans[sp][0]){stitch=true;break;}}
   if(stitch)continue;
   consider(gm.index,gm[0]);}
- var pm,re3=/\(?-?\d+(?:\.\d+)?\)?/g;
- while((pm=re3.exec(str))!==null){var pp=str[pm.index-1];if(pp&&/\d/.test(pp))continue;if(pp===','&&/\d/.test(str[pm.index-2]||'')&&pm[0].replace(/\D/g,'').length===3)continue;consider(pm.index,pm[0]);}
+ var pm,re3=/\(?-?\d+(?:\.\d+)?\)?-?/g;
+ while((pm=re3.exec(str))!==null){var pp=str[pm.index-1];if(pp&&/\d/.test(pp))continue;
+  // A fragment of a comma-grouped number is never a plain figure: a group after
+  // a comma (“,000” — including a decimal tail “,000.00”, whose digit count is
+  // not 3) belongs to the comma pass, and so does the head before a comma.
+  if(pp===','&&/\d/.test(str[pm.index-2]||''))continue;
+  var nn=str[pm.index+pm[0].length];if(nn===','&&/\d/.test(str[pm.index+pm[0].length+1]||''))continue;
+  consider(pm.index,pm[0]);}
+ if(!cands.length&&yearLikes.length)cands=yearLikes;
  if(!cands.length)return null;
  cands.sort(function(a,b){return a.idx-b.idx;});
  return (DOC_COL_INDEX>0&&cands.length>DOC_COL_INDEX)?cands[DOC_COL_INDEX].v:cands[0].v;}
 var FIGLABELS={
- pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
- rev:[/total revenue/i,/total income/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i],
+ pbt:[/excess of income over expenditure before[^0-9\n]{0,30}(?:tax|lev)/i,/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/(profit|loss|income|earnings)\s+before\s+(income\s+)?tax/i,/income before taxation/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
+ rev:[/total revenue/i,/total income/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/income from operations/i,/gross receipts/i,/gross operating income/i,/operating revenue/i,/donations and grants/i,/income from donations/i,/total receipts/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i],
  assets:[/total assets/i,/^\s*assets\b/i],
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
@@ -545,13 +613,15 @@ function numOnlyLine(s){
  // so a finder that only accepts a single number alone will never see a subtotal or the bare
  // balancing total. Where a pair stands, the figure is the FIRST number (see firstNum).
  var t=String(s).trim();
- if(/^\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?(?:\s+\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?)?$/.test(t))return true;
- return /^\(?-?[\d][\d,.\s]*\)?$/.test(t);
+ if(/^\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?(?:\s+\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?)?$/.test(t))return true;
+ return /^\(?-?[\d][\d,.\s]*\)?-?$/.test(t);
 }
 function figNums(line){
- // Every substantial number in a line, in order (comma-formatted, or 5+ plain digits) — note
- // numbers (1–2 digits) and years are not figures and are skipped.
- var out=[];var re=/\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?|\(?-?\d{5,}(?:\.\d+)?\)?/g,m;
+ // Every substantial number in a line, in order — comma-grouped (Western or
+ // Indian grouping, validated by parseNum), space-grouped, 5+ plain digits,
+ // or any number carrying a decimal fraction (a millions file prints
+ // “5,983.25”); note numbers (1–2 digits) and bare years are not figures.
+ var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;
  while((m=re.exec(String(line)))!==null){var v=parseNum(m[0]);if(v!==null)out.push(v);}
  return out;
 }
@@ -718,7 +788,18 @@ function findFig(text,labelRes,key){
 // statement that appears BEFORE any tax or levy charge line; it never takes a
 // profit-after-tax or after-levies line, and it never manufactures the figure by
 // subtracting (or adding back) a tax or levy line itself.
-var TAXLEVYSTART=/^\s*(?:less\s*:\s*)?(?:provision for\s+)?(?:taxation|income tax\w*|tax expense|tax charge|deferred tax\w*|current tax\w*|final tax\w*|minimum tax\w*|prior[- ]year tax\w*|advance company tax\w*|levy|levies|workers['’]?\s*welfare fund|workers['’]?\s*profit participation fund|wppf)\b/i;
+var TAXLEVYSTART=/^\s*(?:less\s*:\s*)?(?:provision for\s+)?(?:taxation|income tax\w*|tax expense|tax charge|deferred tax\w*|current tax\w*|final tax\w*|minimum tax\w*|prior[- ]year tax\w*|advance company tax\w*|super tax\w*|levy|levies|cess\w*|workers['’]?\s*welfare fund|workers['’]?\s*profit participation fund|wppf)\b/i;
+// A tax/levy CHARGE line, wherever the charge words stand in it: “Super tax
+// under section 4B” and “Sindh infrastructure development cess” are levies
+// exactly as a line that opens with “Taxation” is — a levy does not stop
+// being a levy because its name leads with a place or an adjective. A
+// “before tax/levies” profit line is never a charge line.
+function isTaxLevyLine(l){
+ if(/(profit|loss|surplus|deficit|income|earnings)/i.test(l)&&/before/i.test(l))return false;
+ if(TAXLEVYSTART.test(l))return true;
+ if(/super\s+tax|\bcess\b/i.test(l))return true;
+ return false;
+}
 function plRegion(lines){
  // The profit-or-loss statement's own lines: from its heading to the next statement's
  // heading (or end of text). With no heading the whole text is the scope. Scoping
@@ -726,16 +807,20 @@ function plRegion(lines){
  // taxation and levies” are NOT P&L charge lines and must never disqualify the P&L's
  // own before-all-taxes profit line, which is printed after them in the file.
  var start=-1,end=lines.length,i,j;
- for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])){start=i;break;}}
+ // The heading is a standalone heading line, never a mention inside a
+ // sentence: an auditor's report that says the statements “comprise the
+ // statement of financial position and the statement of profit or loss”
+ // (and quotes last year's revenue and profit in an emphasis paragraph)
+ // must not become the region — its comparatives are not the face.
+ for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])&&isHeadingLine(lines[i])){start=i;break;}}
+ if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])){start=i;break;}}
  if(start<0)return{start:0,end:lines.length};
  for(j=start+1;j<lines.length;j++){if(/statement of (financial position|cash flows|changes in equity|comprehensive income)|notes to the/i.test(lines[j])){end=j;break;}}
  return{start:start,end:end};
 }
 function firstTaxLevyLine(lines,from,to){
  for(var i=from;i<to;i++){
-  var l=lines[i];
-  if(/(profit|loss|surplus|deficit)/i.test(l)&&/before/i.test(l))continue; // a “profit before tax/levies” line is the target, not a charge
-  if(TAXLEVYSTART.test(l))return i;
+  if(isTaxLevyLine(lines[i]))return i;
  }
  return -1;
 }
@@ -747,15 +832,95 @@ function pbtCandidateIdx(lines,from,to){
  }
  return -1;
 }
+// REVENUE STANDARD: revenue is read from the profit-or-loss FACE only, and
+// it is the face's own top line as the face itself proves it: (1) on a
+// segmented face the revenue is the TOTAL column — the column whose figure
+// equals the sum of the segment columns; (2) where the face presents gross,
+// deductions and net, revenue is the NET line; (3) the chosen figure must
+// satisfy the face's own arithmetic (revenue − cost of sales = gross
+// profit) whenever the face prints those lines. A total that merely adds
+// other income to revenue (“Total income”) fails that arithmetic and is
+// never revenue while a revenue line exists. PL_COLK records the total
+// column of a segmented face so the PBT reader reads the same column.
+var PL_COLK=-1;
+function plColVal(nums){
+ if(PL_COLK>=0&&nums.length>PL_COLK)return nums[PL_COLK];
+ if(DOC_COL_INDEX>0&&nums.length>DOC_COL_INDEX)return nums[DOC_COL_INDEX];
+ return nums.length?nums[0]:null;
+}
+function findRevenue(text){
+ var lines=text.split(/\n/);
+ var reg=plRegion(lines);
+ var seg=lines.slice(reg.start,reg.end);
+ PL_COLK=-1;
+ var cands=[];
+ for(var i=0;i<seg.length;i++){
+  var l=seg[i];var hit=false;
+  for(var r=0;r<FIGLABELS.rev.length;r++){if(FIGLABELS.rev[r].test(l)){hit=true;break;}}
+  if(!hit)continue;
+  if(/^revenue\s+reserve/i.test(l))continue;
+  cands.push({i:i,line:l,nums:figNums(l)});
+ }
+ if(!cands.length)return null;
+ var cos=null,gp=null;
+ for(var j=0;j<seg.length;j++){
+  if(cos===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(seg[j]))cos=seg[j];
+  if(gp===null&&/gross (profit|surplus)/i.test(seg[j]))gp=seg[j];
+ }
+ var cosNums=cos?figNums(cos):[],gpNums=gp?figNums(gp):[];
+ var hdr=seg.slice(0,8).join(' ');
+ var hasYears=false;
+ for(var y=0;y<Math.min(10,seg.length);y++){var yt=seg[y].match(/(?:19|20)\d\d/g);if(yt&&yt.length>=2){hasYears=true;break;}}
+ if(/segment/i.test(hdr)||(!hasYears&&cands.some(function(c){return c.nums.length>=3;}))){
+  for(var c1=0;c1<cands.length;c1++){
+   var ns=cands[c1].nums;if(ns.length<2)continue;
+   for(var k=ns.length-1;k>=0;k--){
+    var rest=0;for(var q=0;q<ns.length;q++)if(q!==k)rest+=ns[q];
+    if(ns[k]===rest&&ns[k]>0){PL_COLK=k;return{value:ns[k],context:cands[c1].line.trim().replace(/\s+/g,' ')+' — the TOTAL column of the segmented face (it equals the sum of the segment columns, and the profit-or-loss figures are read from that column)',confident:true};}
+   }
+  }
+  for(var c2=0;c2<cands.length;c2++){
+   var ns2=cands[c2].nums;
+   for(var k2=ns2.length-1;k2>=0;k2--){
+    if(cosNums.length>k2&&gpNums.length>k2&&ns2[k2]-cosNums[k2]===gpNums[k2]){PL_COLK=k2;return{value:ns2[k2],context:cands[c2].line.trim().replace(/\s+/g,' ')+' — the column of the segmented face whose own arithmetic holds (revenue − cost of sales = gross profit)',confident:true};}
+   }
+  }
+ }
+ var cosV=plColVal(cosNums),gpV=plColVal(gpNums);
+ if(cosV!==null&&gpV!==null){
+  var win=null,winNet=null;
+  cands.forEach(function(c){var v=plColVal(c.nums);if(v===null||v-cosV!==gpV)return;if(/\bnet\b/i.test(c.line))winNet=winNet||{c:c,v:v};else win=win||{c:c,v:v};});
+  var w=winNet||win;
+  if(w)return{value:w.v,context:w.c.line.trim().replace(/\s+/g,' ')+' — validated by the face’s own arithmetic: revenue − cost of sales = gross profit',confident:true};
+ }
+ for(var n=0;n<cands.length;n++){
+  if(/\bnet\b/i.test(cands[n].line)&&/sales|revenue|income|turnover/i.test(cands[n].line)){
+   var nv=plColVal(cands[n].nums);
+   if(nv!==null)return{value:nv,context:cands[n].line.trim().replace(/\s+/g,' ')+' — the NET revenue line of the face (gross sales before returns and discounts is not revenue)',confident:true};
+  }
+ }
+ return null;
+}
 function findPbt(text){
  var lines=text.split(/\n/);
  var reg=plRegion(lines);
  var taxIdx=firstTaxLevyLine(lines,reg.start,reg.end);
  var ci=pbtCandidateIdx(lines,reg.start,reg.end);
  if(ci>=0){
-  var f=findFig(lines.slice(reg.start,reg.end).join('\n'),FIGLABELS.pbt,'pbt');
+  var f=null;
+  if(PL_COLK>0){
+   var pv=plColVal(figNums(lines[ci]));
+   if(pv!==null)f={value:pv,context:lines[ci].trim().replace(/\s+/g,' '),confident:true};
+  }
+  if(!f)f=findFig(lines.slice(reg.start,reg.end).join('\n'),FIGLABELS.pbt,'pbt');
   if(f){
-   if(taxIdx<0||ci<taxIdx){
+   // The tax/levy boundary is judged by the line the FIGURE was read from,
+   // not the caption line: where the before-levies caption carries no figure
+   // of its own, the search may land on a later “before income tax” line that
+   // stands after a levy charge — that figure is after levies in substance.
+   var effIdx=ci;
+   for(var fi2=reg.start;fi2<reg.end;fi2++){if(lines[fi2].trim().replace(/\s+/g,' ')===f.context){effIdx=fi2;break;}}
+   if(taxIdx<0||effIdx<taxIdx){
     f.context+=' — PBT rule: this is the first profit line in the profit-or-loss statement, stated BEFORE all taxes and levies (deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies); no tax or levy line has been deducted from it, and no after-tax or after-levies line has been used';
    } else {
     // The only “before tax” line is stated AFTER a tax/levy charge line, so in
@@ -773,7 +938,89 @@ function findPbt(text){
 function docScale(text){
  if(/['’]000|in thousands/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
  if(/in millions/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
+ if(/in hundreds/i.test(text))return{mult:100,note:"Scale note in the file: figures are in hundreds — every figure has been multiplied by 100."};
  return{mult:1,note:''};
+}
+// PER-REGION SCALE STANDARD: figures are read at the scale EACH FACE declares.
+// A document-wide scale is only correct when the whole document declares one
+// scale; set-2 files declare scale per statement (the profit-or-loss in '000
+// over a balance sheet in units, a changes-in-equity statement in '000 against
+// unit faces, faces in hundreds over a unit equity statement). When two or
+// more DIFFERENT scales are declared in one document, each statement region
+// is re-scaled from its OWN header before any finder runs — every figure in
+// the text the finders see is then in units, and the accounting equation,
+// the loan validation and the cross-checks all compare like with like. A
+// region that declares no scale inherits the document's one non-unit scale
+// (the common case of a scale note printed once); a region that declares
+// plain “Rupees” declares units and is never re-scaled. With fewer than two
+// distinct declared scales the legacy single-scale behaviour stands.
+function scaleOfHeader(h){
+ if(/in millions/i.test(h))return 1000000;
+ if(/['’]000|in thousands/i.test(h))return 1000;
+ if(/in hundreds/i.test(h))return 100;
+ if(/rupees|\brs\.?\b/i.test(h))return 1;
+ return null;
+}
+var REGION_HEADS=[[/statement of financial position|balance sheet/i,'bs'],[/^financial position$/i,'bs'],[/statement of profit or loss|income statement|statement of financial performance|statement of income and expenditure/i,'pl'],[/^profit or loss$/i,'pl'],[/^profit and loss( account)?$/i,'pl'],[/^statement of p\s*&\s*l/i,'pl'],[/^p\s*&\s*l$/i,'pl'],[/statement of changes in equity/i,'eq'],[/statement of cash flows|cash flow statement/i,'cf'],[/statement of comprehensive income/i,'pl'],[/notes to the/i,'notes'],[/directors.? report|auditor/i,'report']];
+function isHeadingLine(l){
+ var t=String(l).trim();
+ if(!t||t.length>110||/\.$/.test(t))return false;
+ var c=t.charAt(0);
+ return /[A-Z]/.test(c)||t===t.toUpperCase();
+}
+function regionKindOf(l){for(var q=0;q<REGION_HEADS.length;q++){if(REGION_HEADS[q][0].test(l))return REGION_HEADS[q][1];}return null;}
+function prescaleText(text){
+ var lines=text.split(/\n/);
+ var starts=[0];
+ for(var i=1;i<lines.length;i++){
+  if(!isHeadingLine(lines[i]))continue;
+  for(var q=0;q<REGION_HEADS.length;q++){if(REGION_HEADS[q][0].test(lines[i])){starts.push(i);break;}}
+ }
+ starts.push(lines.length);
+ var declared=[],mults=[];
+ for(var r=0;r<starts.length-1;r++){
+  var hdr=lines.slice(starts[r],Math.min(starts[r]+8,starts[r+1])).join(' ');
+  var d=scaleOfHeader(hdr);
+  declared.push(d);mults.push(d);
+ }
+ var distinct=[];declared.forEach(function(d){if(d!==null&&distinct.indexOf(d)<0)distinct.push(d);});
+ if(distinct.length<2)return{applied:false,text:text};
+ var nonUnit=distinct.filter(function(d){return d!==1;});
+ var inherit=nonUnit.length===1?nonUnit[0]:null;
+ var out=lines.slice();
+ for(var r2=0;r2<starts.length-1;r2++){
+  var m2=mults[r2];if(m2===null)m2=inherit;if(m2===null)m2=1;
+  if(m2===1)continue;
+  for(var li=starts[r2];li<starts[r2+1];li++){
+   out[li]=out[li].replace(/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?|\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?-?|\(?-?\d{5,}(?:\.\d+)?\)?-?|\(?-?\d+\.\d+\)?-?/g,function(tok,off,str){
+    var before=str.charAt(off-1),after=str.charAt(off+tok.length);
+    if(before&&/\d/.test(before))return tok;
+    if(after&&/\d/.test(after))return tok;
+    var v=parseNum(tok);if(v===null)return tok;
+    var nv=v*m2;var a=Math.abs(nv);var s=(a%1===0)?String(Math.round(a)):String(Math.round(a*100)/100);
+    if(/^\(.*\)$/.test(tok))return '('+s+')';
+    if(/-\s*$/.test(tok))return s+'-';
+    if(v<0)return '-'+s;
+    return s;
+   });
+  }
+ }
+ return{applied:true,text:out.join('\n'),note:'Scale: the statements in this file declare different scales (per-face headers) — each statement has been read at the scale its own header declares.'};
+}
+function scaleRows(rows,mult){
+ return rows.map(function(r){return r.map(function(c){
+  if(typeof c==='number')return isFinite(c)?c*mult:c;
+  if(typeof c==='string'){
+   var t=c.trim();
+   if(t&&/^\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?: \d{3})+|\d+)(?:\.\d+)?\)?-?$/.test(t)){var v=parseNum(t);if(v!==null)return v*mult;}
+  }
+  return c;
+ });});
+}
+function declaredScaleOfRows(rows){
+ var h='';
+ for(var i=0;i<Math.min(8,rows.length);i++)h+=rowText(rows[i])+' ';
+ return scaleOfHeader(h);
 }
 function lastBigNum(str){
  var re=/\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?|\(?-?\d{4,}(?:\.\d+)?\)?/g,m,last=null;
@@ -827,7 +1074,8 @@ function bsDeriveByLabels(lines){
   if(/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)|notes to the/i.test(l))break;
   if(!/[a-z]/i.test(l))continue;
   var v=firstNum(l);if(v===null||v===bal)continue;
-  if(/long[-\s]?term|non[-\s]?current/i.test(l)&&/loan|liabilit|borrow/i.test(l)){nclS+=v;seen=true;}
+  if(isEqLoanLabel(l)){nclS+=v;seen=true;}
+  else if(/long[-\s]?term|non[-\s]?current/i.test(l)&&/loan|liabilit|borrow/i.test(l)){nclS+=v;seen=true;}
   else if(/payable|borrow|accrued|provision|creditor/i.test(l)){clS+=v;seen=true;}
   else if(/capital|reserve|un-appropriated|retained|accumulated/i.test(l)){eqS+=v;seen=true;}
  }
@@ -1020,32 +1268,65 @@ function socieEquity(text){
  // even when the two figures are close. Where the text layer splits a closing
  // row into a label line and a figure line, the figures are taken from the
  // figure line that immediately follows the label.
+ // The OPENING row is never the closing: a statement that prints no closing
+ // row (or prints its components without a total) has its closing DERIVED
+ // from its own movements — opening + profit + OCI − dividends ± other
+ // movements — which is the statement's own arithmetic, not an assumption.
+ // Where the closing row carries component columns beside a total, the
+ // derived figure arbitrates: a “total” that double-counts a component (a
+ // loan column already inside the first column) fails the movement
+ // arithmetic, and the figure the movements prove is the closing total.
  var lines=text.split(/\n/);var start=-1;
- for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
+ for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])&&isHeadingLine(lines[i])){start=i;break;}}
+ if(start<0)for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
  if(start<0)return null;
  var end=lines.length;
  for(var j=start+1;j<lines.length;j++){if(/statement of (financial position|profit or loss|cash flows)|notes to the|total\s+equity\s+and\s+liabilities/i.test(lines[j])){end=j;break;}}
- var bal=null,tot=null;
- // A closing row carries either COMPONENT columns (share capital | reserves |
- // … | TOTAL — the total is the last number and equals the sum of the rest)
- // or YEAR columns (comparatives — the closing figure is the number in the
- // current-year position). The sum test tells the two apart; taking the last
- // number unconditionally hands back the prior year on a year-column row.
- var pickClosing=function(l){
+ var headerYears=false;
+ for(var h=start;h<Math.min(start+9,end);h++){var hy=lines[h].match(/(?:19|20)\d\d/g);if(hy&&hy.length>=2)headerYears=true;}
+ function rowTotal(l){
   var ns=figNums(l);if(!ns.length)return null;
   if(ns.length>=3){var s=0;for(var q=0;q<ns.length-1;q++)s+=ns[q];if(Math.abs(s-ns[ns.length-1])<=1)return ns[ns.length-1];}
+  if(ns.length>=4){
+   // SUBTOTAL-COLUMN STANDARD: a row may carry a subtotal column among its
+   // components (components | their subtotal | another component | TOTAL).
+   // A preceding figure that equals the running sum of the figures before it
+   // IS a subtotal and is excluded; if the filtered sum then equals the last
+   // figure, the last figure is the row's total.
+   var run=0,fs=0;
+   for(var q2=0;q2<ns.length-1;q2++){if(q2>0&&Math.abs(ns[q2]-run)<=1){run+=ns[q2];continue;}fs+=ns[q2];run+=ns[q2];}
+   if(Math.abs(fs-ns[ns.length-1])<=1)return ns[ns.length-1];
+  }
+  if(ns.length===2&&headerYears)return firstNum(l);
+  if(ns.length>=3){var s2=0;ns.forEach(function(v){s2+=v;});return s2;}
   return firstNum(l);
- };
+ }
+ var opening=null,closingRow=null,moves=[],tot=null;
  for(var k=start;k<end;k++){var l=lines[k];
   if(/total\s+(equity|assets|liabilities)\b/i.test(l))break;
-  if(/balance (at|as at)|closing balance/i.test(l)){
-   var v=pickClosing(l);
-   if(v===null){for(var n=k+1;n<Math.min(k+4,end);n++){if(numOnlyLine(lines[n])){v=pickClosing(lines[n]);break;}if(LABELWORDS.test(lines[n])||/balance (at|as at)|closing balance/i.test(lines[n]))break;}}
-   if(v!==null)bal={value:v,context:l.trim().replace(/\s+/g,' ')};
+  if(closingRow===null&&opening===null&&/balance (at|as at|as on)|opening balance/i.test(l)){
+   var ov=rowTotal(l);if(ov===null){for(var n1=k+1;n1<Math.min(k+4,end);n1++){if(numOnlyLine(lines[n1])){ov=rowTotal(lines[n1]);break;}}}
+   opening={value:ov,context:l.trim().replace(/\s+/g,' ')};
+   continue;
   }
-  else if(/^\s*total\b/i.test(l)){var v2=pickClosing(l);if(v2!==null)tot={value:v2,context:l.trim().replace(/\s+/g,' ')};}
+  if(/balance (at|as at|as on) the end|closing balance/i.test(l)||(opening!==null&&/balance (as at|at|as on)\b/i.test(l))){
+   var cv=rowTotal(l),cnums=figNums(l);
+   if(cv===null){for(var n2=k+1;n2<Math.min(k+4,end);n2++){if(numOnlyLine(lines[n2])){cv=rowTotal(lines[n2]);cnums=figNums(lines[n2]);break;}if(LABELWORDS.test(lines[n2]))break;}}
+   closingRow={value:cv,nums:cnums,context:l.trim().replace(/\s+/g,' ')};
+   continue;
+  }
+  if(opening!==null&&closingRow===null){var mv=rowTotal(l);if(mv!==null)moves.push(mv);}
+  else if(/^\s*total\b/i.test(l)){var v2=rowTotal(l);if(v2!==null)tot={value:v2,context:l.trim().replace(/\s+/g,' ')};}
  }
- return bal||tot;
+ var derived=null;
+ if(opening&&opening.value!==null){derived=opening.value;moves.forEach(function(v){derived+=v;});}
+ if(closingRow){
+  if(derived!==null&&closingRow.nums.indexOf(derived)>=0)return{value:derived,context:closingRow.context+' — the closing total proved by the statement’s own movements (opening '+fmt(opening.value)+' plus the movements of the year)'};
+  if(closingRow.value!==null)return{value:closingRow.value,context:closingRow.context};
+  if(derived!==null)return{value:derived,context:closingRow.context+' — closing derived from the statement’s own movements (opening + profit + OCI − dividends ± adjustments)'};
+ }
+ if(derived!==null&&opening)return{value:derived,context:'Closing total of the statement of changes in equity, derived from its own movements: opening '+fmt(opening.value)+' plus the movements of the year (the statement prints no separate closing total)'};
+ return tot;
 }
 function normText(text){
  // A PDF text layer may pad aligned columns with runs of spaces (“Total
@@ -1054,14 +1335,24 @@ function normText(text){
  // own line-joining produces for cell-based files. Collapse every run of
  // spaces/tabs on each line to one space. Single-spaced thousands separators
  // inside figures (“1 234 567”) are untouched.
- return String(text).split(/\n/).map(function(l){return l.replace(/[ \t]{2,}/g,' ');}).join('\n');
+ return String(text).split(/\n/).map(function(l){return l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ');}).join('\n');
 }
 function extractAll(text){
  text=normText(text);
- var sc=docScale(text);var found={};
+ DOC_SPACE_GROUPED=/\d{1,3}(?: \d{3}){2,}/.test(text);
+ // Per-region scales first: when the file's statements declare different
+ // scales, each region is re-scaled to units before any finder runs and no
+ // document-wide multiplier is applied afterwards.
+ var psx=prescaleText(text);
+ var sc;
+ if(psx.applied){text=psx.text;sc={mult:1,note:psx.note};}
+ else sc=docScale(text);
+ var found={};
  DOC_COL_INDEX=detectColIndex(text.split(/\n/));
+ var fRev=findRevenue(text)||findFig(text,FIGLABELS.rev,'rev');
+ var fPbt=findPbt(text);
  ['pbt','rev','assets','equity'].forEach(function(k){
-  var f=(k==='pbt')?findPbt(text):findFig(text,FIGLABELS[k],k);
+  var f=(k==='pbt')?fPbt:(k==='rev')?fRev:findFig(text,FIGLABELS[k],k);
   if(k==='assets'||k==='equity'){
    var fb=bsFallback(text,k);
    if(fb&&(!f||(!f.confident&&fb.confident)))f=fb;
@@ -1100,7 +1391,40 @@ function extractAll(text){
    var lc=pickLoan(loanCandidates(xlines),loanT,{assets:found.assets?found.assets.value:null,compSum:secSums.eq,ncl:secSums.ncl,cl:secSums.cl});
    if(lc){loanAmt=lc.amount;loanSrc=lc.source;loanT={amount:lc.amount,party:lc.party,relation:lc.relation,source:lc.source,sec:loanT.sec};}
   }
+  if(!loanT){
+   // No loan line on the face at all: the loan may live only in the notes
+   // schedule (or the trial balance bound into the same file) — read it
+   // there and reconcile it against the equity section's component sum
+   // exactly as a face loan is reconciled below.
+   var le=findLoanElsewhere(xlines);
+   if(le){loanT={amount:le.amount,party:le.party,relation:le.relation,source:le.source,sec:'ncl'};loanAmt=le.amount;loanSrc=le.source;}
+  }
   if(loanAmt){
+   // MULTI-LOAN RECONCILIATION: when the face carries several loan lines, the
+   // subset that the statement's own totals prove is the equity loan — the
+   // SOCE closing total first (components + subset), then the face equity
+   // figure itself. A loan no total needs (an NCL decoy, a bank loan) is left
+   // out; true tranches are kept together when their SUM is what reconciles.
+   if(loanT&&loanT.parts&&loanT.parts.length>1){
+    var compBase=(secSums.eq!==null&&secSums.eq!==undefined)?secSums.eq:found.equity.value;
+    var subList=[{amt:loanAmt,parts:loanT.parts}];
+    var secGroups={};
+    loanT.parts.forEach(function(p){(secGroups[p.sec]=secGroups[p.sec]||[]).push(p);});
+    Object.keys(secGroups).forEach(function(k){var s=0;secGroups[k].forEach(function(p){s+=p.amount;});if(s!==loanAmt)subList.push({amt:s,parts:secGroups[k]});});
+    loanT.parts.forEach(function(p){if(p.amount!==loanAmt)subList.push({amt:p.amount,parts:[p]});});
+    var picked=null;
+    // Bases tried in order: the section component sum, then the face equity
+    // figure itself (the printed subtotal) — merged two-column faces can
+    // pollute a section sum with the other column's figures, and the subset
+    // that reconciles against either clean base is the proven loan.
+    var bases=[];if(secSums.eq!==null&&secSums.eq!==undefined)bases.push(secSums.eq);if(bases.indexOf(found.equity.value)<0)bases.push(found.equity.value);
+    for(var bq=0;bq<bases.length&&!picked;bq++)for(var sbi=0;sbi<subList.length;sbi++){if(soe&&soe.value===bases[bq]+subList[sbi].amt){picked=subList[sbi];break;}}
+    if(!picked)for(var bq2=0;bq2<bases.length&&!picked;bq2++)for(var sbj=0;sbj<subList.length;sbj++){if(found.equity.value===bases[bq2]+subList[sbj].amt){picked=subList[sbj];break;}}
+    if(picked&&picked.amt!==loanAmt){
+     loanAmt=picked.amt;
+     loanT={amount:picked.amt,party:picked.parts.map(function(p){return p.party;}).join(' + '),relation:picked.parts[0].relation,source:loanT.source,sec:picked.parts[0].sec,parts:picked.parts};
+    }
+   }
    var compSum=secSums.eq;
    var E=found.equity.value;
    var mkLoan=function(){return{amount:loanAmt,party:loanT.party,relation:loanT.relation,source:loanSrc,included:true};};
@@ -1123,12 +1447,32 @@ function extractAll(text){
  if(!found.rev&&found.pbt&&/statement of profit or loss|income statement|profit and loss account/i.test(text)){
   found.rev={value:0,context:'No revenue line on the profit-or-loss face — the entity had no operations this year, so revenue is nil',confident:true};
  }
+ // OWNER'S RULE (2026-12-06): PBT must be the SAME figure as the starting figure of an
+ // indirect-method cash-flow statement. An exact ×100 / ×1,000 / ×1,000,000 tie therefore
+ // PROVES the profit-or-loss face was printed at that smaller scale without a detected
+ // declaration (e.g. combined presentations): the face figures are read at the proven
+ // scale. Any other mismatch stays a hard, visible difference (cross-check 1 below).
+ var cfp0=cfPbt(text);
+ if(cfp0&&found.pbt&&cfp0.value!==found.pbt.value){
+  var tieF=[100,1000,1000000].filter(function(f){return cfp0.value===found.pbt.value*f;})[0];
+  if(tieF){
+   if(found.rev)found.rev={value:found.rev.value*tieF,context:found.rev.context+' — read at the face’s own scale (×'+tieF+'), proven by the exact tie to the cash-flow statement’s opening figure',confident:found.rev.confident};
+   found.pbt={value:found.pbt.value*tieF,context:found.pbt.context+' — read at the face’s own scale (×'+tieF+'), proven by the exact tie to the cash-flow statement’s opening figure',confident:found.pbt.confident};
+  }
+ }
  // Cross-check 1 — PBT against the first figure of an indirect-method cash-flow statement.
  var cfp=cfPbt(text);
  if(cfp){
   if(found.pbt){
    if(cfp.value===found.pbt.value){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
    else if(found.pbt.confident){found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs; the profit-or-loss figure is used';}
+   else{
+    // OWNER'S RULE: face PBT and the indirect-method cash-flow opening figure
+    // must be the SAME figure. Where the only readable face line is an
+    // after-levies candidate (not taken automatically), the cash-flow opening
+    // figure — profit before ALL taxes and levies — supplies the PBT.
+    found.pbt={value:cfp.value,context:'Profit before tax and levies — taken from the cash-flow statement (indirect method), whose opening figure is profit before ALL taxes and levies; the only “before tax” line readable on the profit-or-loss face is stated after a levy line (after levies in substance) and was not used: “'+cfp.context+'”',confident:true};
+   }
   } else {
    found.pbt={value:cfp.value,context:'Taken from the cash-flow statement — under the indirect method its first figure under operating activities is profit before tax and levies (before ALL taxes and levies): “'+cfp.context+'” (no profit-before-tax-and-levies line was found on the profit-or-loss face)',confident:true};
   }
@@ -1162,13 +1506,52 @@ function titleCaseName(s){
  return t;
 }
 function loanPartyRel(label){
- // From a “Long term loans from …” label: the party (a company name when the label
- // names one, otherwise the generic class) and the relationship class.
- var rel=/associated/i.test(label)?'associated company':/director/i.test(label)?'directors':/shareholder/i.test(label)?'shareholders':'related parties';
- var m=String(label).match(/from\s+(.+)$/i);
+ // The party and the relationship class of an equity-classified loan, from its
+ // caption — however the caption is built: “Long term loans from X”, or
+ // “Subordinated loan — X (associated company)”, or “Long term financing —
+ // X (subordinated)”. The party is the name the caption carries (after
+ // “from”, or after the dash), stripped of its parenthetical class words;
+ // the relation is read from the class words wherever they stand.
+ var rel=/holding/i.test(label)?'holding company':/associated/i.test(label)?'associated company':/director/i.test(label)?'directors':/shareholder/i.test(label)?'shareholders':'related parties';
+ var s=String(label);
+ var m=s.match(/from\s+(.+)$/i);
  var after=m?m[1].trim().replace(/\s+/g,' '):'';
- if(!after||(/^(related part|directors?|associated|shareholders?)/i.test(after)&&after.length<26))return{party:titleCaseName(after||rel),relation:rel};
- return{party:titleCaseName(after.split(/\s[-–—]\s/)[0].trim()),relation:rel};
+ // The party name ends where the figures begin: on a merged face line the
+ // note number and the amounts follow the name — cut at the first token
+ // that is itself a figure (4+ digits, or comma-grouped).
+ if(after){var toks=after.split(' '),cutT=toks.length;for(var ti=0;ti<toks.length;ti++){if(/^\(?-?\d[\d,]{3,}\)?-?$/.test(toks[ti])){cutT=ti;break;}if(/^\d{1,2}$/.test(toks[ti])&&ti+1<toks.length&&/^\(?-?\d[\d,]{3,}\)?-?$/.test(toks[ti+1])){cutT=ti;break;}}after=toks.slice(0,cutT).join(' ');}
+ if(!after){
+  var dp=s.split(/\s[-–—]\s/);
+  if(dp.length>1)after=dp.slice(1).join(' — ').trim();
+ }
+ after=after.replace(/\s*\((?:subordinated|associated|holding|related|director|shareholder)[^)]*\)\s*$/i,'').trim();
+ if(!after||(/^(related part|directors?|associated|shareholders?|holding)/i.test(after)&&after.length<26))return{party:titleCaseName(after||rel),relation:rel};
+ return{party:titleCaseName(after.split(/\s[-–—]\s/)[0].split('(')[0].trim()),relation:rel};
+}
+// LOAN RECOGNITION STANDARD: the equity-classified loan is recognised by
+// SUBSTANCE, never by one caption's wording. Total equity is share capital +
+// all reserves + equity-classified loans, and the substantive markers of the
+// classification are: SUBORDINATION (the loan ranks behind all other
+// creditors), or a LONG-TERM loan FROM a related party (associated company,
+// holding company, directors, shareholders), or the file's own words that
+// the amount is classified as part of equity. Bank finance is never this
+// loan; nor is a short-term borrowing, a current portion, a loan TO a
+// related party, markup or interest, or an amount repayable on demand /
+// expressly NOT subordinated.
+function isEqLoanLabel(l){
+ if(!/\bloan|\bfinancing\b/i.test(l))return false;
+ if(/bank|short[-\s]?term|current portion|markup|interest|unwinding|receivable|finance (cost|income)|loan\s+to\b|repayable on demand|not subordinated/i.test(l))return false;
+ if(/subordinat/i.test(l))return true;
+ if(/classified as (part of )?equity|equity[-\s]?classified/i.test(l))return true;
+ if(/long[-\s]?term/i.test(l)&&/(from|associated|related|director|shareholder|holding)/i.test(l))return true;
+ if(/\bloans?\s+from\b/i.test(l)&&/(associated|related|director|shareholder|holding)/i.test(l))return true;
+ return false;
+}
+function loanCaptionEnd(l){
+ // Where the loan's caption ends and the rest of the line (party, class
+ // words, amount) begins: just after the loan / financing word itself.
+ var m=String(l).match(/\b(?:loans?|financing)\b/i);
+ return m?m.index+m[0].length:0;
 }
 var LOAN_LABEL_RE=/long[-\s]?term\s+loans?\s+from\s+/i;
 function findEqLoanText(lines){
@@ -1181,6 +1564,7 @@ function findEqLoanText(lines){
  // scan tracks sections across the whole document (the face may come before
  // or after the profit-or-loss statement) and stops at the notes.
  var sec=null;
+ var faceLoans=[];
  for(var i=0;i<lines.length;i++){
   var l=lines[i];
   if(/notes to the/i.test(l))break;
@@ -1189,7 +1573,8 @@ function findEqLoanText(lines){
   else if(/non[-\s]?current\s+liabilit/i.test(l))sec='ncl';
   else if(/current\s+liabilit/i.test(l))sec='cl';
   else if(/non[-\s]?current\s+assets|current\s+assets/i.test(l))sec='assets';
-  var m=l.match(LOAN_LABEL_RE);if(!m)continue;
+  if(!/\bloan|\bfinancing\b/i.test(l))continue;
+  var cEnd=loanCaptionEnd(l);
   // MERGED-LINE STANDARD (see segCutRest): the amount and the party are read
   // ONLY from the loan's own segment of the line — the text up to the next
   // recognised caption. Where the other column's item shares the line, its
@@ -1199,9 +1584,11 @@ function findEqLoanText(lines){
   // (label + named party, validated by the accounting equation). The bank
   // exclusion is judged on the loan's own segment too: a “bank” caption in
   // the other column (“Cash and bank balances”) must not disqualify the loan.
-  var ownSeg=segCutRest(l.slice(m.index+m[0].length));
-  var ownLine=l.slice(0,m.index+m[0].length)+ownSeg;
-  if(/bank/i.test(ownLine))continue;
+  // Recognition itself is by substance (isEqLoanLabel) on that same segment:
+  // subordinated, long-term-from-a-related-party, or equity-classified.
+  var ownSeg=segCutRest(l.slice(cEnd));
+  var ownLine=l.slice(0,cEnd)+ownSeg;
+  if(!isEqLoanLabel(ownLine))continue;
   var v=firstNum(ownSeg);
   if(v===null){for(var n=i+1;n<Math.min(i+3,lines.length);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}if(LABELWORDS.test(lines[n]))break;}}
   var pr=loanPartyRel(ownLine);
@@ -1217,8 +1604,25 @@ function findEqLoanText(lines){
     if(/total\s+(equity|funds|net assets)/i.test(lines[b])){sec='eq';break;}
    }
   }
-  if(v===null||v<=0)return{amount:null,unreadable:true,party:pr.party,relation:pr.relation,source:'face',sec:sec};
-  return{amount:v,party:pr.party,relation:pr.relation,source:'face',sec:sec};
+  if(v===null||v<=0){
+   // An amount-less loan line aborts the scan ONLY when nothing readable has
+   // been collected yet (the P42 shape: the one face loan is amount-less and
+   // its amount must come from the schedule). Once a readable loan stands, a
+   // later amount-less line is simply skipped.
+   if(!faceLoans.length)return{amount:null,unreadable:true,party:pr.party,relation:pr.relation,source:'face',sec:sec};
+   continue;
+  }
+  faceLoans.push({amount:v,party:pr.party,relation:pr.relation,source:'face',sec:sec});
+ }
+ // TRANCHE STANDARD: several equity-classified loan lines on one face (tranche A,
+ // tranche B, …) are separate loans and SUM into the equity build-up; the same
+ // loan printed twice (same party, same amount) counts once.
+ if(faceLoans.length){
+  var uniq=[],seenL={};
+  faceLoans.forEach(function(L){var k=(L.party||'')+'|'+L.amount;if(!seenL[k]){seenL[k]=1;uniq.push(L);}});
+  if(uniq.length===1)return uniq[0];
+  var tot=0;uniq.forEach(function(L){tot+=L.amount;});
+  return{amount:tot,party:uniq.map(function(L){return L.party;}).join(' + '),relation:uniq[0].relation,source:'face',sec:uniq[0].sec,tranches:uniq.length,parts:uniq};
  }
  return null;
 }
@@ -1254,7 +1658,7 @@ function sectionSums(lines){
     var hp=l.search(hitRe);
     var seg=hp>0?l.slice(0,hp):'';
     var slp=seg.slice(0,seg.search(/\d/));
-    if(seg&&!/total|subtotal/i.test(slp)&&!(cur==='eq'&&LOAN_LABEL_RE.test(seg)&&!/bank/i.test(seg))){
+    if(seg&&!/total|subtotal/i.test(slp)&&!(cur==='eq'&&isEqLoanLabel(seg))){
      var sv=firstNum(seg);if(sv===null)sv=figLineVal(seg);
      add(cur,sv);
     }
@@ -1267,7 +1671,7 @@ function sectionSums(lines){
   // is a component and whose right side carries a “Total …” label still counts
   // its left-hand component figure.
   var labPart=l.slice(0,l.search(/\d/));if(/total|subtotal/i.test(labPart))continue;
-  if(cur==='eq'&&LOAN_LABEL_RE.test(l)&&!/bank/i.test(l))continue;
+  if(cur==='eq'&&isEqLoanLabel(l))continue;
   var v=firstNum(l);if(v===null)v=figLineVal(l);
   add(cur,v);
  }
@@ -1292,7 +1696,7 @@ function sectionSums(lines){
    if(hpos>0)lp=lp.slice(0,hpos);
    if(!/\S/.test(lp))continue;
    var vv=firstNum(ll);if(vv===null)continue;
-   if(LOAN_LABEL_RE.test(ll)&&!/bank/i.test(ll))continue;
+   if(isEqLoanLabel(ll))continue;
    if(/capital|reserve|premium|surplus|un-?appropriated|retained|accumulated|fund\b/i.test(lp)&&!/work.?in.?progress|depreciation|amortisation/i.test(lp))addL('eq',vv);
    else if(/long[-\s]?term|non[-\s]?current|deferred|retirement/i.test(lp))addL('ncl',vv);
    else if(/payable|accrued|borrow|current portion|taxation|creditor|short[-\s]?term/i.test(lp))addL('cl',vv);
@@ -1338,9 +1742,7 @@ function findLoanElsewhere(lines){
  for(var t=0;t<tbRegs.length;t++){
   var reg=tbRegs[t];
   for(var i=0;i<reg.cands.length;i++){var l=reg.cands[i];
-   if(!/long[-\s]?term/i.test(l)||!/loan/i.test(l))continue;
-   if(/short[-\s]?term|bank|markup|interest|unwinding|receivable|finance (cost|income)|loan\s+to\b|-\s*to\s+-/i.test(l))continue;
-   if(!/associated|related part|director|shareholder|holding/i.test(l))continue;
+   if(!isEqLoanLabel(l))continue;
    var amt=amtOf(l);if(amt===null)continue;
    var pr=loanPartyRel(l);
    return{amount:amt,party:pr.party,relation:pr.relation,source:'tb'};
@@ -1350,8 +1752,8 @@ function findLoanElsewhere(lines){
  for(var j=0;j<lines.length;j++){if(/notes to the/i.test(lines[j])){nStart=j;break;}}
  if(nStart>=0){
   for(var k=nStart+1;k<lines.length;k++){var nl=lines[k];
-   var mm=nl.match(LOAN_LABEL_RE);if(!mm||/bank/i.test(nl))continue;
-   var v=firstNum(segCutRest(nl.slice(mm.index+mm[0].length)));
+   if(!isEqLoanLabel(nl))continue;
+   var v=firstNum(segCutRest(nl.slice(loanCaptionEnd(nl))));
    if(v!==null&&v>0){var pr2=loanPartyRel(nl);return{amount:v,party:pr2.party,relation:pr2.relation,source:'notes'};}
    for(var n2=k+1;n2<Math.min(k+3,lines.length);n2++){
     var pl=lines[n2];var pv=firstNum(pl);
@@ -1393,9 +1795,7 @@ function loanCandidates(lines){
  tbRegs.sort(function(a,b){return b.year-a.year;});
  tbRegs.forEach(function(reg){
   reg.cands.forEach(function(l){
-   if(!/long[-\s]?term/i.test(l)||!/loan/i.test(l))return;
-   if(/short[-\s]?term|bank|markup|interest|unwinding|receivable|finance (cost|income)|loan\s+to\b|-\s*to\s+-/i.test(l))return;
-   if(!/associated|related part|director|shareholder|holding/i.test(l))return;
+   if(!isEqLoanLabel(l))return;
    if(isTotalLine(l))return;
    var amt=amtOf(l);if(amt===null)return;
    var pr=loanPartyRel(l);
@@ -1407,9 +1807,8 @@ function loanCandidates(lines){
  if(nStart>=0){
   var sched=false,schedRel=null,schedLeft=0;
   for(var k=nStart+1;k<lines.length;k++){var nl=lines[k];
-   var mm=nl.match(LOAN_LABEL_RE);
-   if(mm&&!/bank/i.test(nl)){
-    var v=firstNum(segCutRest(nl.slice(mm.index+mm[0].length)));
+   if(isEqLoanLabel(nl)){
+    var v=firstNum(segCutRest(nl.slice(loanCaptionEnd(nl))));
     if(v!==null&&v>0&&!isTotalLine(nl)){var prh=loanPartyRel(nl);out.push({amount:v,party:prh.party,relation:prh.relation,source:'notes',own:true});}
     // A labelled loan line — heading or amount row — opens (or continues)
     // the loan schedule: the party rows of the same schedule may follow it.
@@ -1513,6 +1912,11 @@ function wbToGrids(wb){
   out.push({name:sn,rows:grid});
  });
  out.forEach(function(g){g.text=gridText(g.rows);g.kind=classifySheet(g.name,g.text);});
+ // Draft and superseded sheets are read LAST: a workbook that carries a
+ // draft of a statement beside its final version is read from the final
+ // version — the draft may only fill a gap the final leaves, never win a
+ // figure the final states.
+ out.sort(function(a,b){var da=/draft|superseded/i.test(a.name)?1:0,db=/draft|superseded/i.test(b.name)?1:0;return da-db;});
  return out;
 }
 function gridText(rows){return rows.map(function(r){return r.map(function(c){return c===null?'':String(c);}).join(' \u0001 ');}).join('\n');}
@@ -1520,9 +1924,26 @@ function rowText(r){return r.map(function(c){return c===null?'':String(c);}).joi
 function classifySheet(name,text){
  var head=text.slice(0,4000);
  if(/trial/i.test(name)||/trial balance/i.test(head))return 'tb';
+ // A dressed trial balance in a workbook: Debit/Credit columns with
+ // profit-or-loss accounts standing as ledger rows and no face totals is
+ // a trial balance whatever the sheet is called (the same structural
+ // standard as the text reader).
+ if(/\bdebit\b/i.test(head)&&/\bcredit\b/i.test(head)&&!/total\s+assets/i.test(head)){
+  var plr=0;head.split(/\n/).forEach(function(l){if(/(revenue|sales|turnover|cost of sales|gross profit|administrative expenses|distribution|selling expenses|finance cost|taxation expense|dividend)/i.test(l))plr++;});
+  if(plr>=2)return 'tb';
+ }
  if(/statement of changes in equity/i.test(head)||/changes in equity/i.test(name))return 'eq';
  if(/statement of cash flows/i.test(head)||/cash flow/i.test(name))return 'cf';
- if(/statement of profit or loss|income statement|profit and loss/i.test(head)||/p\s*&\s*l|profit|income statement/i.test(name))return 'pl';
+ // REVENUE RULE (owner, 2026-12-06 ~21:26 PKT): the profit-and-loss statement is
+ // recognised by its nature under ANY of its titles — “Statement of P&L”, “P&L” or
+ // “SOCI” (Statement of Comprehensive Income) — and revenue is taken from its face.
+ // A SOCI sheet is the P&L face when it CARRIES the profit-or-loss section (a revenue
+ // line and a profit-before-tax line); an OCI-only statement (no revenue line, no
+ // before-tax line) is not a P&L face and does not qualify.
+ if(/statement of comprehensive income/i.test(head)||/\bsoci\b/i.test(name)){
+  if(/(revenue|sales|turnover)/i.test(head)&&/(profit|loss)[^\n]{0,30}before (levies|tax|income tax)/i.test(head))return 'pl';
+ }
+ if(/statement of profit or loss|statement of p\s*&\s*l|income statement|profit and loss/i.test(head)||/p\s*&\s*l|profit|income statement/i.test(name))return 'pl';
  if(/statement of financial position|balance sheet/i.test(head)||/balance sheet/i.test(name)||/^bs$/i.test(name.trim()))return 'bs';
  return 'other';
 }
@@ -1535,7 +1956,7 @@ function splitRegions(g){
   var t=rowText(r);var k=null;
   if(/statement of changes in equity/i.test(t))k='eq';
   else if(/statement of cash flows/i.test(t))k='cf';
-  else if(/statement of profit or loss|profit or loss account|profit and loss|income statement|statement of financial performance|income and expenditure/i.test(t))k='pl';
+  else if(/statement of profit or loss|profit or loss account|profit and loss|income statement|statement of financial performance|income and expenditure|statement of p\s*&\s*l|statement of comprehensive income/i.test(t)||/^\s*p\s*&\s*l\s*$/i.test(t))k='pl';
   else if(/statement of financial position|balance sheet/i.test(t))k='bs';
   if(k&&k!==cur.kind){regs.push(cur);cur={kind:k,rows:[],sheet:g.name};seen=true;}
   else if(k)seen=true;
@@ -1605,7 +2026,24 @@ function trackSecs(items,hdrs){var cur=null;items.forEach(function(it){
  // picked up as that section's subtotal and equity came out equal to total
  // assets.
  if(GRANDTOTAL_RE.test(it.label)){cur='end';it.sec=cur;return;}
- var hit=null;for(var q=0;q<hdrs.length;q++){if(hdrs[q][0].test(it.label)){hit=hdrs[q][1];break;}}if(hit)cur=hit;it.sec=cur;});}
+ var hit=null;for(var q=0;q<hdrs.length;q++){if(hdrs[q][0].test(it.label)){hit=hdrs[q][1];break;}}if(hit)cur=hit;it.sec=cur;});
+ // A section is also known by its FOOTING: where a face prints no section
+ // heading, the rows a section total sums are the rows standing above it,
+ // back to the previous section boundary. Rows still section-less after the
+ // heading pass are assigned to the footing's section — an amount-less loan
+ // line standing above “Total equity” is thereby known to stand inside the
+ // equity section, exactly as the face presents it.
+ var TOTSEC=[[/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds/i,'eq'],[/total\s+non[-\s]?current\s+liabilit/i,'ncl'],[/total\s+current\s+liabilit/i,'cl'],[/total\s+non[-\s]?current\s+assets/i,'nca'],[/total\s+current\s+assets/i,'ca']];
+ var pend=-1;
+ items.forEach(function(it,i){
+  if(it.sec===null||it.sec===undefined){if(pend<0)pend=i;return;}
+  if(pend>=0){
+   var s=null;for(var q=0;q<TOTSEC.length;q++){if(TOTSEC[q][0].test(it.label||'')&&!/and\s+liabilit/i.test(it.label||'')){s=TOTSEC[q][1];break;}}
+   if(s&&it.sec===s){for(var j=pend;j<i;j++)items[j].sec=s;}
+   pend=-1;
+  }
+ });
+}
 function subOf(items,sec){
  // A section's subtotal: the last BARE figure row inside it (a figure with no label —
  // the printed subtotal row); failing that, a valued row labelled as a total; failing
@@ -1621,6 +2059,39 @@ function subOf(items,sec){
 }
 function sumSec(items,sec){var s=0,any=false;items.forEach(function(it){if(it.sec===sec&&it.value!==null&&it.label){s+=it.value;any=true;}});return any?s:null;}
 function bsGridRegion(rows,sheet){
+ // LEDGER-FORM FACE: a statement of financial position presented as a
+ // classified Debit/Credit listing (assets carry the debits; equity and
+ // liabilities carry the credits; one balancing TOTAL row) is a face in
+ // ledger form, read by its own structure — total assets is the balancing
+ // total, equity is the equity-class credits, and a subordinated /
+ // related-party loan credit is the equity-classified loan, exactly as on
+ // a columned face. (A listing that also carries profit-or-loss accounts
+ // is a trial balance and never reaches this reader — classifySheet and
+ // isTrialBalance refuse it.)
+ var dcHead=-1,dCol=-1,cCol=-1;
+ for(var hh=0;hh<Math.min(10,rows.length);hh++){
+  var dcx=-1,ccx=-1;
+  rows[hh].forEach(function(c,ci){if(typeof c==='string'){if(/^\s*debit\s*$/i.test(c))dcx=ci;if(/^\s*credit\s*$/i.test(c))ccx=ci;}});
+  if(dcx>=0&&ccx>=0){dcHead=hh;dCol=dcx;cCol=ccx;break;}
+ }
+ if(dcHead>=0){
+  var balDc=null,debSum=0,eqCompsDc=0,loanFaceDc=null,seenDc=false;
+  for(var ri2=dcHead+1;ri2<rows.length;ri2++){
+   var rDc=rows[ri2];
+   var labDc=sideLabel(rDc,0,Math.min(dCol,cCol));
+   var dvDc=gNum(rDc[dCol]),cvDc=gNum(rDc[cCol]);
+   if(/^\s*total/i.test(labDc)&&dvDc!==null&&cvDc!==null&&dvDc===cvDc){balDc=dvDc;continue;}
+   if(dvDc!==null){debSum+=dvDc;seenDc=true;}
+   if(cvDc===null)continue;
+   seenDc=true;
+   if(isEqLoanLabel(labDc)){var prDc=loanPartyRel(labDc);if(!loanFaceDc||!loanFaceDc.amount)loanFaceDc={amount:cvDc,party:prDc.party,relation:prDc.relation,source:'face',included:true,sec:'ncl'};else if(cvDc!==null&&cvDc>0){loanFaceDc.amount+=cvDc;loanFaceDc.party=(loanFaceDc.party?loanFaceDc.party+' + ':'')+prDc.party;}continue;}
+   if(/capital|reserve|premium|surplus|un-?appropriated|retained|accumulated|fund\b/i.test(labDc)&&!/payable|borrow|financing|liabilit|deferred|lease|taxation|creditor/i.test(labDc))eqCompsDc+=cvDc;
+  }
+  if(seenDc&&(balDc!==null||debSum>0)){
+   var yiDc=yearInfo(rows);
+   return{assets:balDc!==null?balDc:debSum,assetsHow:'the balancing total of the debit/credit face (total assets is the footing of the debit side of the ledger-form statement)',nca:null,ca:null,bal:balDc,eqBase:eqCompsDc>0?eqCompsDc:null,eqComps:eqCompsDc>0?[eqCompsDc]:[],loanFace:loanFaceDc,curYear:yiDc?yiDc.curYear:null,sheet:sheet};
+  }
+ }
  var yi=yearInfo(rows);
  var valCols=yi?yi.cols.slice().sort(function(a,b){return a-b;}):[];
  if(!valCols.length){var dv=detectValueCol(rows);if(dv>=0)valCols=[dv];}
@@ -1692,7 +2163,7 @@ function bsGridRegion(rows,sheet){
   // present (its amount is then added by the build-up, never here).
   var lcEq=0,lcN=0,lcC=0,lcAny=false,lcLoan=false;
   eqSide.items.forEach(function(it){
-   if(it.label&&LOAN_LABEL_RE.test(it.label)&&!/bank/i.test(it.label)){lcLoan=true;return;}
+   if(it.label&&isEqLoanLabel(it.label)){lcLoan=true;return;}
    if(it.value===null||!it.label||/total|subtotal/i.test(it.label))return;
    if(/capital|reserve|premium|surplus|un-?appropriated|retained|accumulated|fund\b/i.test(it.label)&&!/work.?in.?progress|depreciation|amortisation/i.test(it.label)){lcEq+=it.value;lcAny=true;}
    else if(/long[-\s]?term|non[-\s]?current|deferred/i.test(it.label)){lcN+=it.value;lcAny=true;}
@@ -1704,11 +2175,18 @@ function bsGridRegion(rows,sheet){
  // non-current liabilities OR inside the equity section itself, above the
  // “Total equity” line (the common presentation in these files, where the
  // printed total already includes it). Bank loans are never this loan.
- var loanFace=null;
+ var loanFace=null,loanSeenG={};
  eqSide.items.forEach(function(it){
-  if(it.sec==='end'||!LOAN_LABEL_RE.test(it.label)||/bank/i.test(it.label))return;
+  if(it.sec==='end'||!isEqLoanLabel(it.label))return;
   var pr=loanPartyRel(it.label);
-  if(it.value!==null&&it.value>0){if(!loanFace||!loanFace.amount)loanFace={amount:it.value,party:pr.party,relation:pr.relation,source:'face',included:true,sec:it.sec};}
+  if(it.value!==null&&it.value>0){
+   // TRANCHE STANDARD: distinct loan lines on the face SUM (tranche A + tranche B);
+   // the same loan printed twice (same party, same amount) counts once.
+   var lk=(pr.party||'')+'|'+it.value;
+   if(loanSeenG[lk])return;loanSeenG[lk]=1;
+   if(!loanFace||!loanFace.amount)loanFace={amount:it.value,party:pr.party,relation:pr.relation,source:'face',included:true,sec:it.sec,parts:[{amount:it.value,party:pr.party,relation:pr.relation,sec:it.sec}]};
+   else{loanFace.amount+=it.value;loanFace.party=(loanFace.party?loanFace.party+' + ':'')+pr.party;loanFace.tranches=(loanFace.tranches||1)+1;loanFace.parts.push({amount:it.value,party:pr.party,relation:pr.relation,sec:it.sec});}
+  }
   else if(!loanFace)loanFace={unreadable:true,party:pr.party,relation:pr.relation,sec:it.sec};
  });
  // The equity base is ALWAYS stated excluding the loan, so the build-up can add
@@ -1725,7 +2203,7 @@ function bsGridRegion(rows,sheet){
  var csSec=null,csLab=null;
  var s1=0,a1=false,s2=0,a2=false;
  eqSide.items.forEach(function(it){
-  if(it.value===null||!it.label||/total|subtotal/i.test(it.label)||LOAN_LABEL_RE.test(it.label))return;
+  if(it.value===null||!it.label||/total|subtotal/i.test(it.label)||isEqLoanLabel(it.label))return;
   if(it.sec==='eq'){s1+=it.value;a1=true;}
   if(/capital|reserve|premium|un-?appropriated|retained|accumulated|surplus|fund\b/i.test(it.label)&&!/work.?in.?progress|depreciation|amortisation/i.test(it.label)){s2+=it.value;a2=true;}
  });
@@ -1733,21 +2211,86 @@ function bsGridRegion(rows,sheet){
  var compCands=[];if(csSec!==null)compCands.push(csSec);if(csLab!==null&&csLab!==csSec)compCands.push(csLab);
  if(loanFace&&loanFace.amount&&eqBase!==null){
   // Whichever component sum reproduces the printed equity total decides
-  // whether the loan is already inside it.
+  // whether the loan is already inside it. Where the face carries SEVERAL
+  // loan lines, the reconciliation is tried on the whole sum first (true
+  // tranches of one equity loan), then on each section's sum, then on each
+  // single line: the subset that exactly reproduces the printed total is
+  // the equity-classified loan — a loan in non-current liabilities that no
+  // total needs (a decoy, or a bank loan) never enters the build-up merely
+  // because its caption resembles one.
+  var subsets=[{amt:loanFace.amount,parts:loanFace.parts||[]}];
+  if(loanFace.parts&&loanFace.parts.length>1){
+   var eqP=loanFace.parts.filter(function(p){return p.sec==='eq';}),otP=loanFace.parts.filter(function(p){return p.sec!=='eq';});
+   var eqS=0;eqP.forEach(function(p){eqS+=p.amount;});var otS=0;otP.forEach(function(p){otS+=p.amount;});
+   if(eqP.length&&eqS!==loanFace.amount)subsets.push({amt:eqS,parts:eqP});
+   if(otP.length&&otS!==loanFace.amount)subsets.push({amt:otS,parts:otP});
+   loanFace.parts.forEach(function(p){if(p.amount!==loanFace.amount)subsets.push({amt:p.amount,parts:[p]});});
+  }
   var settled=false;
-  for(var ci2=0;ci2<compCands.length;ci2++){if(eqBase===compCands[ci2]+loanFace.amount){eqBase=compCands[ci2];settled=true;break;}}
+  for(var si=0;si<subsets.length&&!settled;si++){
+   for(var ci2=0;ci2<compCands.length;ci2++){
+    if(eqBase===compCands[ci2]+subsets[si].amt){
+     eqBase=compCands[ci2];
+     if(subsets[si].amt!==loanFace.amount){var sp=subsets[si].parts;loanFace={amount:subsets[si].amt,party:sp.map(function(p){return p.party;}).join(' + '),relation:sp.length?sp[0].relation:loanFace.relation,source:'face',included:true,sec:sp.length?sp[0].sec:loanFace.sec,parts:sp};}
+     settled=true;break;
+    }
+   }
+  }
   if(!settled)for(var ci3=0;ci3<compCands.length;ci3++){if(eqBase===compCands[ci3]){settled=true;break;}}
   if(!settled&&loanFace.sec==='eq'&&eqBase>loanFace.amount)eqBase=eqBase-loanFace.amount;
  }
- return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet};
+ // SECTION FOOTING GAPS: for each face section, the printed subtotal minus the
+ // sum of its readable non-loan items. A gap is the amount of an amount-less
+ // line standing inside the printed subtotal — the face's own arithmetic
+ // carrying a figure its line does not show.
+ var secGaps={};
+ (function(){
+  var subs={},sums={};
+  eqSide.items.forEach(function(it){
+   if(it.value===null||!it.sec||it.sec==='end')return;
+   if(/total|subtotal/i.test(it.label||'')){subs[it.sec]=it.value;return;}
+   if(isEqLoanLabel(it.label))return;
+   sums[it.sec]=(sums[it.sec]||0)+it.value;
+  });
+  ['eq','ncl','cl'].forEach(function(k){if(subs[k]!==undefined&&sums[k]!==undefined)secGaps[k]=subs[k]-sums[k];});
+ })();
+ return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet,secGaps:secGaps};
 }
 function plGridRegion(rows,sheet){
  var yi=yearInfo(rows);
- var vc=yi?yi.cols[0]:detectValueCol(rows);
+ var vc=yi?yi.cols[0]:null;
+ if(vc===null){
+  // Segmented face with no year columns: the value column is the TOTAL
+  // column — the header row names it, beside the segment columns.
+  for(var hr=0;hr<Math.min(10,rows.length)&&vc===null;hr++){
+   var txtCells=0,tc=-1;
+   rows[hr].forEach(function(c,ci){if(typeof c==='string'&&c.trim()){txtCells++;if(/^\s*total\s*$/i.test(c))tc=ci;}});
+   if(tc>0&&txtCells>=3)vc=tc;
+  }
+  if(vc===null)vc=detectValueCol(rows);
+ }
  if(vc===null||vc<0)return{rev:null,pbt:null};
  var curYear=yi?yi.curYear:null;
  var items=rows.map(function(r){return{label:sideLabel(r,0,vc),value:gNum(r[vc])};});
  var rev=null;
+ // Revenue first by the face's own arithmetic and the NET rule (the same
+ // standard as the text reader): a candidate that satisfies revenue −
+ // cost of sales = gross profit is revenue; a “Total income” that adds
+ // other income fails it. Failing that, the NET line wins over gross.
+ var cosIt=null,gpIt=null,revCands=[];
+ items.forEach(function(it){
+  if(it.value===null)return;
+  if(cosIt===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(it.label))cosIt=it;
+  if(gpIt===null&&/gross (profit|surplus)/i.test(it.label))gpIt=it;
+  for(var rp=0;rp<FIGLABELS.rev.length;rp++){if(FIGLABELS.rev[rp].test(it.label)){revCands.push(it);break;}}
+ });
+ if(cosIt&&gpIt){
+  var winG=null,winNetG=null;
+  revCands.forEach(function(it){if(it.value-cosIt.value!==gpIt.value)return;if(/\bnet\b/i.test(it.label))winNetG=winNetG||it;else winG=winG||it;});
+  var wg=winNetG||winG;
+  if(wg)rev={value:wg.value,context:'Revenue — “'+wg.label+'” on the profit-or-loss face (sheet “'+sheet+'”)'+(curYear?', '+curYear+' column':'')+' — validated by the face’s own arithmetic: revenue − cost of sales = gross profit',confident:true};
+ }
+ if(!rev)for(var ni=0;ni<revCands.length;ni++){var nc=revCands[ni];if(/\bnet\b/i.test(nc.label)&&/sales|revenue|income|turnover/i.test(nc.label)){rev={value:nc.value,context:'Revenue — “'+nc.label+'” on the profit-or-loss face (sheet “'+sheet+'”)'+(curYear?', '+curYear+' column':'')+' — the NET revenue line of the face',confident:true};break;}}
  for(var sw=0;sw<2&&!rev;sw++){
   for(var i0=0;i0<items.length&&!rev;i0++){var it0=items[i0];if(it0.value===null)continue;
    if(sw===0&&!/total|gross/i.test(it0.label))continue;
@@ -1762,7 +2305,7 @@ function plGridRegion(rows,sheet){
  // stated BEFORE the first tax/levy CHARGE line (a charge line must carry an amount;
  // an empty WPPF/WWF heading line is not a charge).
  var taxIdx=-1;
- for(var t2=0;t2<items.length;t2++){var ti=items[t2];if(ti.value!==null&&ti.value!==0&&TAXLEVYSTART.test(ti.label)&&!/(profit|loss|surplus|deficit)/i.test(ti.label)){taxIdx=t2;break;}}
+ for(var t2=0;t2<items.length;t2++){var ti=items[t2];if(ti.value!==null&&ti.value!==0&&isTaxLevyLine(ti.label)){taxIdx=t2;break;}}
  var pbt=null,pbtIdx=-1;
  for(var j=0;j<items.length;j++){var pj=items[j];if(pj.value===null)continue;
   if(/after\s+(tax|taxation|levies|levy|income tax)/i.test(pj.label))continue;
@@ -1773,17 +2316,52 @@ function plGridRegion(rows,sheet){
  return{rev:rev,pbt:pbt,curYear:curYear};
 }
 function eqGridRegion(rows){
- var totalCol=-1;
- for(var i=0;i<Math.min(10,rows.length)&&totalCol<0;i++)rows[i].forEach(function(c,ci){if(typeof c==='string'&&/^total$/i.test(c.trim()))totalCol=ci;});
- var closing=null;
- rows.forEach(function(r){
-  var lab=sideLabel(r,0,totalCol>=0?totalCol:r.length);
-  if(!/balance\s+(as on|as at|at)|closing balance/i.test(lab))return;
-  var v=totalCol>=0?gNum(r[totalCol]):null;
-  if(v===null)for(var c=r.length-1;c>=0;c--){var vv=gNum(r[c]);if(vv!==null){v=vv;break;}}
-  if(v!==null)closing={value:v,context:lab};
+ // The closing column: a TOTAL column when the statement prints one; else
+ // the CURRENT-year column — identified by its header (a year, or the words
+ // “Current year”), never by position: taking the last number of a
+ // year-column row hands back the preceding year. The opening row is never
+ // the closing, and a statement that prints no closing total has it derived
+ // from its own movements (opening + profit + OCI − dividends ± other
+ // movements) — the same standard as the text reader.
+ var totalCol=-1,curCol=-1,bestYear=0;
+ for(var i=0;i<Math.min(10,rows.length);i++)rows[i].forEach(function(c,ci){
+  if(typeof c!=='string')return;
+  if(totalCol<0&&/^\s*total(\s+equity)?\s*$/i.test(c))totalCol=ci;
+  if(/current year/i.test(c))curCol=ci;
+  var ym=c.match(/(?:19|20)\d\d/);if(ym&&+ym[0]>bestYear){bestYear=+ym[0];curCol=ci;}
  });
- return closing;
+ function rowNums(r){var ns=[];r.forEach(function(c){var v=gNum(c);if(v!==null)ns.push(v);});return ns;}
+ function rowVal(r){
+  if(totalCol>=0){var v0=gNum(r[totalCol]);if(v0!==null)return v0;}
+  if(curCol>=0){var v1=gNum(r[curCol]);if(v1!==null)return v1;}
+  var ns=rowNums(r);if(!ns.length)return null;
+  if(ns.length>=3){var s=0;for(var q=0;q<ns.length-1;q++)s+=ns[q];if(Math.abs(s-ns[ns.length-1])<=1)return ns[ns.length-1];}
+  if(ns.length>=4){var run=0,fs=0;for(var q2=0;q2<ns.length-1;q2++){if(q2>0&&Math.abs(ns[q2]-run)<=1){run+=ns[q2];continue;}fs+=ns[q2];run+=ns[q2];}if(Math.abs(fs-ns[ns.length-1])<=1)return ns[ns.length-1];}
+  if(totalCol<0&&curCol<0&&ns.length>=3){var s2=0;ns.forEach(function(v){s2+=v;});return s2;}
+  return ns[ns.length-1];
+ }
+ var opening=null,closingRow=null,moves=[];
+ rows.forEach(function(r){
+  var lab=sideLabel(r,0,r.length);
+  if(closingRow===null&&opening===null&&/balance (at|as at|as on)|opening balance/i.test(lab)){
+   opening={value:rowVal(r),context:lab};
+   return;
+  }
+  if(/balance (at|as at|as on) the end|closing balance/i.test(lab)||(opening!==null&&/balance (as at|at|as on)\b/i.test(lab))){
+   closingRow={value:rowVal(r),nums:rowNums(r),context:lab};
+   return;
+  }
+  if(opening!==null&&closingRow===null){var mv=rowVal(r);if(mv!==null)moves.push(mv);}
+ });
+ var derived=null;
+ if(opening&&opening.value!==null){derived=opening.value;moves.forEach(function(v){derived+=v;});}
+ if(closingRow){
+  if(derived!==null&&closingRow.nums.indexOf(derived)>=0)return{value:derived,context:closingRow.context+' — the closing total proved by the statement’s own movements'};
+  if(closingRow.value!==null)return{value:closingRow.value,context:closingRow.context};
+  if(derived!==null)return{value:derived,context:closingRow.context+' — closing derived from the statement’s own movements'};
+ }
+ if(derived!==null&&opening)return{value:derived,context:'Closing total derived from the statement’s own movements: opening '+fmt(opening.value)+' plus the movements of the year (no separate closing total is printed)'};
+ return null;
 }
 function cfGridRegion(rows){
  var yi=yearInfo(rows);
@@ -1796,7 +2374,7 @@ function cfGridRegion(rows){
  }
  return null;
 }
-function loanFallback(grids,curYear){
+function loanFallback(grids,curYear,multOf){
  // The face loan line is unreadable (or missing): take the SAME loan from the trial
  // balance — or, failing that, from a notes schedule. The row must be a LONG-TERM
  // loan FROM a related party / associated company / director / shareholder: never a
@@ -1804,23 +2382,30 @@ function loanFallback(grids,curYear){
  // asset), never markup, interest, finance cost or a receivable, and the amount is
  // never invented — it is the balance on that row. Only the CURRENT-year trial
  // balance is used when the workbook carries several years of trial balances.
+ // Recognition is by substance (isEqLoanLabel): subordinated, long-term from
+ // a related party, or stated to be classified as part of equity.
  var cands=[];
  function scan(g,srcKind){
+  var gm=multOf?multOf(g):1;
   g.rows.forEach(function(r,ri){
    var txt=rowText(r);
-   if(!/long[-\s]?term/i.test(txt)||!/loan/i.test(txt))return;
-   if(/short[-\s]?term/i.test(txt))return;
-   if(/bank|markup|interest|unwinding|receivable|finance (cost|income)/i.test(txt))return;
+   if(!isEqLoanLabel(txt))return;
    // A long-term loan TO a related party is an ASSET, never equity — and an
    // asset-side row is never this loan, whatever its classification columns say.
-   if(/loan\s+to\b|-\s*to\s+-/i.test(txt))return;
    if(/(non[-\s]?current|current)\s+assets/i.test(txt)&&!/liabilit/i.test(txt))return;
-   var rel=/associated/i.test(txt)?'associated company':/related part/i.test(txt)?'related party':/director/i.test(txt)?'director':/shareholder/i.test(txt)?'shareholder':null;
+   var rel=/associated/i.test(txt)?'associated company':/holding/i.test(txt)?'holding company':/related part/i.test(txt)?'related party':/director/i.test(txt)?'director':/shareholder/i.test(txt)?'shareholder':null;
    if(!rel)return;
    var amt=null;
    r.forEach(function(c,ci){if(ci<2)return;var v=gNum(c);if(v!==null&&v!==0&&Math.abs(v-Math.round(v))<0.01&&(amt===null||Math.abs(v)>Math.abs(amt)))amt=v;});
    var party=null;
-   r.forEach(function(c){if(party===null&&typeof c==='string'&&/(limited|ltd)\b/i.test(c)){var mm=c.match(/from\s*-?\s*(.+)/i);party=titleCaseName((mm?mm[1]:c).split(/\s[-–—]\s/)[0].trim());}});
+   r.forEach(function(c){if(party===null&&typeof c==='string'&&/(limited|ltd)\b/i.test(c)){var mm=c.match(/from\s*-?\s*(.+)/i);party=titleCaseName((mm?mm[1]:c).split(/\s[-–—]\s/)[0].split('(')[0].trim());}});
+   if(amt===null&&srcKind==='notes'){
+    // A narrative note states the amount inside its own sentence (“…has
+    // obtained a subordinated loan of Rs 411,027,000 from Layyah Group
+    // Limited (associated company)… classified as part of equity”): the
+    // amount is the first figure after the loan caption in that sentence.
+    var sv0=firstNum(txt.slice(loanCaptionEnd(txt)));if(sv0!==null&&sv0>0)amt=sv0;
+   }
    if(amt===null&&srcKind==='notes'){
     // Notes-schedule layout ONLY: the loan heading stands on its own row and
     // the amount is on the party line below it (“Mrs. Fatima Khan (director):
@@ -1836,7 +2421,7 @@ function loanFallback(grids,curYear){
     }
    }
    if(amt===null||amt<=0)return;
-   cands.push({amount:amt,party:party||titleCaseName(rel==='related party'?'Related parties':rel),relation:rel,source:srcKind});
+   cands.push({amount:amt*gm,party:party||titleCaseName(rel==='related party'?'Related parties':rel),relation:rel,source:srcKind});
   });
  }
  var tbs=grids.filter(function(g){return g.kind==='tb';});
@@ -1870,8 +2455,25 @@ function loanFallback(grids,curYear){
 }
 function extractGrids(grids){
  var allText=grids.map(function(g){return g.text;}).join('\n');
- var sc=docScale(allText);
  var regions=[];grids.forEach(function(g){if(g.kind!=='tb')splitRegions(g).forEach(function(r){regions.push(r);});});
+ // PER-REGION SCALE (the same standard as the text reader): when the
+ // workbook's statements declare DIFFERENT scales, each region is
+ // re-scaled from its own header before extraction and no document-wide
+ // multiplier is applied afterwards; a region declaring plain “Rupees”
+ // declares units, and an undeclared region inherits the workbook's one
+ // non-unit scale. With fewer than two distinct declared scales the
+ // legacy single-scale behaviour stands.
+ var regDecl=regions.map(function(r){return declaredScaleOfRows(r.rows);});
+ var distinctR=[];regDecl.forEach(function(d){if(d!==null&&distinctR.indexOf(d)<0)distinctR.push(d);});
+ var perRegion=distinctR.length>=2;
+ var nonUnitR=distinctR.filter(function(d){return d!==1;});
+ var inheritR=nonUnitR.length===1?nonUnitR[0]:null;
+ var gridMult={};
+ if(perRegion){
+  regions.forEach(function(r,i){var m=regDecl[i];if(m===null)m=inheritR;if(m===null)m=1;r.mult=m;if(m!==1)r.rows=scaleRows(r.rows,m);});
+  grids.forEach(function(g){var d=declaredScaleOfRows(g.rows);gridMult[g.name]=(d!==null?d:(inheritR||1));});
+ }
+ var sc=perRegion?{mult:1,note:'Scale: the statements in this file declare different scales (per-face headers) — each statement has been read at the scale its own header declares.'}:docScale(allText);
  var found={pbt:null,rev:null,assets:null,equity:null};
  var bs=null,soce=null,cfv=null,eqB=null,plYear=null,plSeen=false;
  regions.forEach(function(r){
@@ -1892,7 +2494,52 @@ function extractGrids(grids){
   if(bs.assets!==null)found.assets={value:bs.assets,context:'Total assets — '+bs.assetsHow+' of the statement of financial position (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+(bs.nca!==null&&bs.ca!==null?' — footing of the assets side: non-current assets '+fmt(bs.nca)+' + current assets '+fmt(bs.ca):'')+' (the two-column face was read side by side, each side in its own columns and its own year column — never concatenated across columns or years)',confident:true};
   var loan=null;
   if(bs.loanFace&&bs.loanFace.amount)loan={amount:bs.loanFace.amount,party:bs.loanFace.party,relation:bs.loanFace.relation,source:'face',included:true};
-  else{var fb=loanFallback(grids,bs.curYear||plYear);if(fb)loan=fb;}
+  else{var fb=loanFallback(grids,bs.curYear||plYear,perRegion?function(g){return gridMult[g.name]||1;}:null);if(fb)loan=fb;}
+  // OWNER'S HIDDEN-ITEM RULE (Excel, 2026-12-06): a loan that is NOT read from the
+  // face is taken only when it is CORROBORATED by a total: the amount must exactly
+  // fill the gap between the equity component sum and the PRINTED FACE TOTAL
+  // (the loan stands inside the face total though its own line is amount-less —
+  // the P42 pattern), or the same gap against the statement of changes in equity
+  // closing total. A loan found in a trial balance or a notes schedule is
+  // corroborated in exactly the same way and in no other way. A lone
+  // buried figure that fills no gap is NEVER taken: the Hunza 2025 loan of
+  // 418,661,051 is the standing example — the face total and the SOCE both close
+  // at the component sum without it, so it enters nothing.
+  if(loan&&loan.source!=='face'&&bs.eqBase!==null){
+   var okLoan=false;
+   if(bs.eqComps)bs.eqComps.forEach(function(c){
+    if(bs.eqBase===c+loan.amount)okLoan=true;
+    if(soce&&soce.value===c+loan.amount)okLoan=true;
+   });
+   // The face's OWN classification also corroborates: where the face prints the
+   // loan line INSIDE its equity section (amount-less there), the statement
+   // itself presents the loan as equity and the fallback amount merely
+   // completes the face's own line. A loan line the face prints under
+   // LIABILITIES, amount-less, with no total needing its amount, is the
+   // hidden-item case and stays out.
+   if(bs.loanFace&&bs.loanFace.sec==='eq')okLoan=true;
+   // The face's own FOOTING also corroborates: where a section subtotal on the
+   // face exceeds the sum of its readable items by exactly the loan amount,
+   // the face's arithmetic itself carries the loan (its line is amount-less
+   // but its amount stands inside the printed subtotal).
+   if(bs.secGaps&&(bs.secGaps.ncl===loan.amount||bs.secGaps.eq===loan.amount||bs.secGaps.cl===loan.amount))okLoan=true;
+   // The face's own loan line also corroborates: where the face prints the
+   // loan line itself (amount-less) and the fallback amount is for the SAME
+   // loan (the same party), the loan stands on the statements — the fallback
+   // merely reads the amount the face line could not print. A loan with no
+   // face line at all (the buried-figure case) gets nothing from this.
+   if(bs.loanFace&&loan.party&&bs.loanFace.party){
+    var lpS=String(loan.party).toLowerCase(),fpS=String(bs.loanFace.party).toLowerCase();
+    if(lpS===fpS||lpS.indexOf(fpS)>=0||fpS.indexOf(lpS)>=0)okLoan=true;
+   }
+   // The whole-face equation gap is the strongest corroboration of all: where
+   // the assets footing exceeds the equity-and-liabilities footing by exactly
+   // the loan amount, the statement's own balancing figure carries the loan —
+   // the face does not balance without it. A face that balances without the
+   // loan (gap nil) proves the loan is no part of this year's statement.
+   if(bs.assets!==null&&bs.assets!==undefined&&bs.bal!==null&&bs.bal!==undefined&&(bs.assets-bs.bal)===loan.amount)okLoan=true;
+   if(!okLoan)loan=null;
+  }
   if(bs.eqBase!==null){
    // Reconcile the base against the equity component sum before the loan is
    // added: a base derived from the accounting equation (assets − liabilities)
@@ -1960,39 +2607,17 @@ function handleWorkbook(grids,src){
  applyFound(ex.found,src,ex.scaleNote,ex.eqBuild);
 }
 function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
-function eqBuildHTML(){
- // The equity build-up, line by line: share capital + reserves + the equity-classified
- // long-term loan (party named) = Total equity, then the SOCE cross-check in plain
- // words. The loan carries its one-click removal: if it is not equity-classified for
- // this client the auditor takes it out here; by default it is IN, under the standing
- // determination that these related-party long-term loans are equity-classified.
- var b=S.eqBuild;if(!b)return '';
- var h='<h3 class="eqb-h">Equity build-up</h3>';
- h+='<div class="xrow eqb-d"><div>Share capital and reserves</div><span>PKR '+fmt(b.base)+'</span></div>';
- if(b.loan){
-  h+='<div class="xrow eqb-d"><div>Equity-classified long-term loan — '+esc(b.loan.party)+(b.loan.relation?' ('+esc(b.loan.relation)+')':'')+'</div><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>PKR '+(b.loan.included?fmt(b.loan.amount):'0 — removed')+'</span><button class="btn alt" id="eqLoanToggle">'+(b.loan.included?'Remove loan from equity':'Include loan in equity')+'</button></span></div>';
- }
- h+='<div class="xrow mainfig"><div><b>Total equity</b></div><b>PKR '+fmt(S.equity)+'</b></div>';
- var sm=soceMsg(b,S.equity);
- if(sm)h+='<p style="margin-top:8px">'+esc(sm)+'</p>';
- return h;
-}
-function bindEqToggle(){
- var t=document.getElementById('eqLoanToggle');if(!t)return;
- t.onclick=function(){
-  var b=S.eqBuild;if(!b||!b.loan)return;
-  b.loan.included=!b.loan.included;
-  var tot=b.base+(b.loan.included?b.loan.amount:0);
-  document.getElementById('inEquity').value=tot;
-  S.src.equity={f:S.src.equity.f,l:eqContext(b,tot)};
-  readInputs();render();showBenchPrompt();
-  var blk=document.getElementById('eqBuildBlock');if(blk){blk.innerHTML=eqBuildHTML();bindEqToggle();}
- };
-}
+// EQUITY DISPLAY RULE (owner, live call 2026-12-06 ~21:12 PKT): the Dashboard figures
+// area shows the four figures only — Revenue, PBT, Total assets, Equity — and the
+// confidentiality NOTE in the upload card follows the Equity figure directly. There
+// is NO equity build-up block, NO share-capital/reserves line, NO loan line, NO loan
+// include/remove control and NO SOCE cross-check text in the figures area. (The
+// extractor still computes the build-up and the SOCE comparison internally —
+// eqBuild / soceMsg — they are simply never displayed here.)
 function applyFound(found,src,scaleNote,eqBuild){
  S.eqBuild=eqBuild||null;
  var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=0,pending=0,rows='';
- ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
+ ['rev','pbt','assets','equity'].forEach(function(k){var f=found[k];
   if(f)S.src[k]={f:src,l:f.context||''};
   if(f&&f.confident){document.getElementById(map[k]).value=f.value;got++;
    // SINGLE SOURCE OF TRUTH: the displayed figure is read back from the very input
@@ -2010,9 +2635,7 @@ function applyFound(found,src,scaleNote,eqBuild){
  S.uploaded=true;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
- if(S.eqBuild&&(S.eqBuild.loan||S.eqBuild.soce!==null&&S.eqBuild.soce!==undefined))rows+='<div id="eqBuildBlock">'+eqBuildHTML()+'</div>';
  document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
- bindEqToggle();
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated — the benchmark has been applied automatically below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
  var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='block';
@@ -2179,7 +2802,7 @@ document.getElementById('runAll').onclick=function(){
 };
 
 // Exports
-function figSrcText(k){var s=S.src&&S.src[k];if(!s||!s.l)return 'Typed by the auditor on the Dashboard';if(k==='equity'&&S.eqBuild&&S.eqBuild.loan)return s.l;var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
+function figSrcText(k){var s=S.src&&S.src[k];if(k==='equity'){if(!s||!s.f)return 'Typed by the auditor on the Dashboard';return 'Read from the statement of financial position in '+s.f;}if(!s||!s.l)return 'Typed by the auditor on the Dashboard';var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
 // Excel working paper — ONE sheet carrying all four parts, in the locked theme
 // (navy #1F3864 headings on white), with live formulas and print setup fitted to
 // one page. The .xlsx package is assembled directly (stored-zip + OOXML) so the
@@ -2257,6 +2880,7 @@ function buildXlsxBytes(){
  var COLS=[34,20,12,20,14,54];var CL='ABCDEF';
  var rowsXml='';var merges=[];var R=0;
  function cellXml(ref,c){
+  if(c.rich)return '<c r="'+ref+'" s="'+c.s+'" t="inlineStr"><is>'+c.rich+'</is></c>';
   if(c.f)return '<c r="'+ref+'" s="'+c.s+'"><f>'+c.f+'</f><v>'+c.v+'</v></c>';
   if(c.t==='n')return '<c r="'+ref+'" s="'+c.s+'"><v>'+c.v+'</v></c>';
   if(c.v===undefined||c.v===null||c.v==='')return '<c r="'+ref+'" s="'+c.s+'"/>';
@@ -2285,7 +2909,7 @@ function buildXlsxBytes(){
  bandRow('Part 1 — Benchmarks');
  rowXml(19,[{c:0,s:5,v:'Benchmark'},{c:1,s:5,v:'Amount (PKR)'},{c:2,s:5,v:'% applied'},{c:3,s:5,v:'Computed (PKR)'},{c:4,s:5,v:'Selected'},{c:5,s:5,v:'Source — how the figure was obtained'}]);
  var benchRow={};
- [['pbt',5],['rev',1],['assets',1],['equity',1]].forEach(function(x){
+ [['rev',1],['pbt',5],['assets',1],['equity',1]].forEach(function(x){
   var k=x[0];var sel=S.bench===k;var pct=sel?S.pct:x[1];var amt=benchAmount(k);
   var r=rowXml(estH([[figSrcText(k),54],[benchLabel(k),34]]),[
    {c:0,s:sel?11:7,v:benchLabel(k)},
@@ -2297,6 +2921,10 @@ function buildXlsxBytes(){
   benchRow[k]=r;
  });
  rowXml(estH([['Why chosen (the five ISA 320 A4 factors): '+document.getElementById('wReason').value,152]]),[{c:0,s:14,v:'Why chosen (the five ISA 320 A4 factors): '+document.getElementById('wReason').value,mergeTo:5}]);
+ // The Benchmarks part ends at the confidentiality NOTE (owner's rule, 2026-12-06
+ // ~21:12 PKT) — "NOTE:" bold navy, the rest plain, the same note as the Dashboard.
+ var noteTxt='NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';
+ rowXml(estH([[noteTxt,152]]),[{c:0,s:14,rich:'<r><rPr><b/><sz val="11"/><color rgb="FF1F3864"/><rFont val="Calibri"/></rPr><t>NOTE:</t></r><r><rPr><sz val="11"/><color rgb="FF262626"/><rFont val="Calibri"/></rPr><t xml:space="preserve">'+xesc(noteTxt.slice(5))+'</t></r>',mergeTo:5}]);
  spacer();
  // Part 2 — Decisions (amounts are live formulas linked to Part 1 on this sheet)
  bandRow('Part 2 — Decisions');
@@ -2365,8 +2993,8 @@ function reportHTML(){
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
  '<h2 style="text-align:left">&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
- [['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
- '<p><b>Figure sources:</b><br>'+['pbt','rev','assets','equity'].map(function(k){return benchLabel(k)+' — '+figSrcText(k);}).join('<br>')+'</p>'+
+ [['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
+ '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>'+
  '<h2 style="text-align:left">&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>'+benchLabel(S.bench)+' × '+S.pct+'%</td><td class="n">'+fmt(overall())+'</td></tr><tr><td>Performance materiality</td><td>'+S.pmPct+'% of overall</td><td class="n">'+fmt(perf())+'</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall — accumulation filter only</td><td class="n">'+fmt(trivial())+'</td></tr></table>'+
  '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th></tr>'+applied.map(function(x){return '<tr><td>'+x.f.name+'</td><td>'+x.f.why+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
  '<h2 style="text-align:left">&nbsp; 5 &nbsp; Revision Log</h2>'+(S.revisions.length?'<table><tr><th>Date</th><th>Trigger</th><th>Old overall (PKR)</th><th>New overall (PKR)</th><th>Reason</th></tr>'+S.revisions.map(function(r){return '<tr><td>'+r.date+'</td><td>'+r.trigger+'</td><td class="n">'+fmt(r.old)+'</td><td class="n">'+fmt(r.neu)+'</td><td>'+r.reason+'</td></tr>';}).join('')+'</table>':'<p>No relevant revisions have been made.</p>')+
@@ -2424,9 +3052,12 @@ document.getElementById('dlPdf').onclick=function(){
   doc.setTextColor(31,56,100);titleLine('Subject: Materiality Computation / Calculation','helvetica','bold',11,5.5);
   doc.setTextColor(22,32,43);titleLine('Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)','times','italic',9.5,5);y+=3*SC;
   band('1  Executive Summary of the Materiality Determination');para(document.getElementById('conclusion').textContent);
-  band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
+  band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
   para('Why chosen: '+document.getElementById('wReason').value,10);
-  ['pbt','rev','assets','equity'].forEach(function(k){para('Figure source — '+benchLabel(k)+': '+figSrcText(k),9.5);});
+  // The Benchmark section ends at the confidentiality NOTE (owner's rule, 2026-12-06
+  // ~21:12 PKT) — "NOTE:" bold navy, the rest in the body font, the same note as the
+  // Dashboard. No figure-source lines follow it in this section.
+  (function(){var full='NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';doc.setFont('times','normal');doc.setFontSize(9.5*SC);var lines=doc.splitTextToSize(full,CW);lines.forEach(function(ln,i){need(4.8*SC);if(i===0){doc.setFont('helvetica','bold');doc.setTextColor(31,56,100);doc.text('NOTE:',M,y);var w=doc.getTextWidth('NOTE: ');doc.setFont('times','normal');doc.setTextColor(22,32,43);doc.text(ln.replace(/^NOTE:\s*/,''),M+w,y);}else doc.text(ln,M,y);y+=4.6*SC;});y+=2*SC;})();
   band('3  Materiality Levels');table(['Level','Basis','Amount (PKR)'],[['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',fmt(overall())],['Performance materiality',S.pmPct+'% of overall',fmt(perf())],['Clearly trivial threshold','5% of overall — accumulation filter only',fmt(trivial())]],[50,76,48],['l','l','r']);
   band('4  Qualitative Considerations');var ap=S.flags.map(function(f,i){return{f:f,i:i};}).filter(function(x){return x.f.applies;});
   if(ap.length){table(['Flag','Why material by nature'],ap.map(function(x){return[x.f.name,x.f.why];}),[56,118],['l','l']);}else para('No qualitative matters flagged for this engagement.');
@@ -2604,7 +3235,7 @@ var TESTCASES=[
 // equity-classified loan (a bank long-term loan and a short-term related-party
 // borrowing only) — equity must stay share capital + reserves and the SOCE must agree.
 var GRIDCASES=[
- {name:'Excel grid — Hunza 2025 workbook layout (two-column BS, #REF! loan line on the face, trial-balance fallback, SOCE excludes the loan)',exp:{pbt:568214013,rev:22747532088,assets:22979405359,equity:9477390871},expBase:9058729820,expLoan:418661051,expParty:'Hunza Ghee Industries Pvt Limited',expSoce:9058729820,expSoceMsg:'exactly the equity-classified long-term loan',grids:[
+ {name:'Excel grid — Hunza 2025 workbook layout (two-column BS, amount-less loan line on the face, trial balance carries the loan) — OWNER’S HIDDEN-ITEM RULING 2026-12-06: the TB loan of 418,661,051 is NOT taken (not on the face with an amount, corroborated by no total); Total equity is the face footing alone',exp:{pbt:568214013,rev:22747532088,assets:22979405359,equity:9058729820},expBase:9058729820,expLoan:null,expParty:null,expSoce:9058729820,expSoceMsg:'agrees with the closing total of the statement of changes in equity',grids:[
   {name:'BS',rows:[
    [null,null,null,null,'HUNZA SUGAR MILLS (PVT.) LIMITED'],
    [null,null,null,null,'STATEMENT OF FINANCIAL POSITION'],
@@ -2772,6 +3403,7 @@ function runSelfTest(){
  document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks, the four-number column-split unit checks and '+GRIDCASES.length+' Excel grid cases (the Hunza 2025 workbook layout — two-column balance sheet, unreadable loan line, trial-balance fallback, SOCE cross-check). Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
 }
 renderFlags();render();showBenchPrompt();
+
 </script>
 </body>
 </html>
