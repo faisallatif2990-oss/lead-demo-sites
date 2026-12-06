@@ -952,11 +952,12 @@ function buildXlsxBytes(){
  '<fill><patternFill patternType="solid"><fgColor rgb="'+NAVY+'"/><bgColor rgb="'+NAVY+'"/></patternFill></fill>'+
  '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor rgb="FFD9E2F3"/></patternFill></fill>'+
  '</fills>'+
- '<borders count="4">'+
+ '<borders count="5">'+
  '<border><left/><right/><top/><bottom/></border>'+
  '<border><left style="thin"><color rgb="FFB4C2DF"/></left><right style="thin"><color rgb="FFB4C2DF"/></right><top style="thin"><color rgb="FFB4C2DF"/></top><bottom style="thin"><color rgb="FFB4C2DF"/></bottom></border>'+
  '<border><left style="thin"><color rgb="'+NAVY+'"/></left><right style="thin"><color rgb="'+NAVY+'"/></right><top style="thin"><color rgb="'+NAVY+'"/></top><bottom style="thin"><color rgb="'+NAVY+'"/></bottom></border>'+
  '<border><left style="thin"><color rgb="FFFFFFFF"/></left><right style="thin"><color rgb="FFFFFFFF"/></right><top style="thin"><color rgb="FFFFFFFF"/></top><bottom style="thin"><color rgb="FFFFFFFF"/></bottom></border>'+
+ '<border><left style="thick"><color rgb="FFFFFFFF"/></left><right style="thick"><color rgb="FFFFFFFF"/></right><top style="thick"><color rgb="FFFFFFFF"/></top><bottom style="thick"><color rgb="FFFFFFFF"/></bottom></border>'+
  '</borders>'+
  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
  '<cellXfs count="15">'+
@@ -965,7 +966,7 @@ function buildXlsxBytes(){
  '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
  '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
  '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'+
- '<xf numFmtId="0" fontId="2" fillId="2" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+ '<xf numFmtId="0" fontId="2" fillId="2" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
  '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'+
  '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
@@ -1084,7 +1085,7 @@ function reportHTML(){
  var navyL='background:#1F3864;color:#ffffff;font-family:Arial;text-align:left;padding:4px;';
  var bd='border:1px solid #1F3864;padding:3px;';
  var applied=S.flags.filter(function(f){return f.applies;});
- return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:8mm}@page Section1{size:595.3pt 841.9pt;margin:22.7pt;mso-header-margin:14pt;mso-footer-margin:14pt}div.Section1{page:Section1}body{font-family:Georgia,serif;font-size:9pt;line-height:1.12;color:#16202b}p{margin:2px 0}h1{font-family:Arial;font-size:13pt;text-align:center;color:#1F3864;margin:1px}h2{'+navyL+'text-align:left;font-size:10pt;padding-left:12px;margin:4px 0 2px}table{border-collapse:collapse;width:100%;margin:2px 0}th{'+navy+'border:1px solid #FFFFFF}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body><div class="Section1">'+
+ return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:8mm}@page Section1{size:595.3pt 841.9pt;margin:22.7pt;mso-header-margin:14pt;mso-footer-margin:14pt}div.Section1{page:Section1}body{font-family:Georgia,serif;font-size:9pt;line-height:1.12;color:#16202b}p{margin:2px 0}h1{font-family:Arial;font-size:13pt;text-align:center;color:#1F3864;margin:1px}h2{'+navyL+'text-align:left;font-size:10pt;padding-left:12px;margin:4px 0 2px}table{border-collapse:collapse;width:100%;margin:2px 0}th{'+navy+'border:2.5pt solid #FFFFFF}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body><div class="Section1">'+
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
  '<h2 style="text-align:left">&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
@@ -1125,7 +1126,7 @@ document.getElementById('dlPdf').onclick=function(){
   // headers centred, and a row that would cross the bottom margin moves to a new
   // page under a repeated header.
   function table(head,rows,widths,aligns){
-   function headerRow(){doc.setFont('helvetica','bold');doc.setFontSize(9*SC);var hl=head.map(function(h,i){return doc.splitTextToSize(h,widths[i]-3);});var hh=0;hl.forEach(function(l){hh=Math.max(hh,l.length);});hh=hh*4*SC+2.6*SC;need(hh);doc.setFillColor(31,56,100);doc.rect(M,y,CW,hh,'F');doc.setDrawColor(255,255,255);var bx=M;head.forEach(function(h,i){doc.rect(bx,y,widths[i],hh);bx+=widths[i];});doc.setDrawColor(31,56,100);doc.setTextColor(255,255,255);var x=M;head.forEach(function(h,i){hl[i].forEach(function(ln,j){doc.text(ln,x+widths[i]/2,y+(4.1+j*4)*SC,{align:'center'});});x+=widths[i];});doc.setTextColor(22,32,43);y+=hh;}
+   function headerRow(){doc.setFont('helvetica','bold');doc.setFontSize(9*SC);var hl=head.map(function(h,i){return doc.splitTextToSize(h,widths[i]-3);});var hh=0;hl.forEach(function(l){hh=Math.max(hh,l.length);});hh=hh*4*SC+2.6*SC;need(hh);doc.setFillColor(31,56,100);doc.rect(M,y,CW,hh,'F');doc.setDrawColor(255,255,255);doc.setLineWidth(1.05*SC);var bx=M;head.forEach(function(h,i){doc.rect(bx,y,widths[i],hh);bx+=widths[i];});doc.setLineWidth(0.2);doc.setDrawColor(31,56,100);doc.setTextColor(255,255,255);var x=M;head.forEach(function(h,i){hl[i].forEach(function(ln,j){doc.text(ln,x+widths[i]/2,y+(4.1+j*4)*SC,{align:'center'});});x+=widths[i];});doc.setTextColor(22,32,43);y+=hh;}
    headerRow();
    rows.forEach(function(r){
     doc.setFont('times','normal');doc.setFontSize(9.5*SC);
