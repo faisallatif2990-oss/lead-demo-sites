@@ -170,6 +170,7 @@ input[type=range]{width:100%}
             <option value="nonprofit">Non-profit</option>
             <option value="owner">Owner-managed</option>
             <option value="dormant">Dormant — no operations</option>
+            <option value="public">Public sector</option>
           </select>
           <div class="hint" id="detectNote">No figures yet — the entity type is detected from the figures once they are loaded.</div>
         </div>
@@ -276,6 +277,7 @@ function dynamicWhy(){
   return 'Revenue of PKR '+fmt(S.rev)+' is the measure users focus on for this entity, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
  }
  if(S.bench==='assets'){
+  if(S.type==='public')return 'The entity is a public-sector body, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
   if(S.type==='nonprofit')return 'The entity is non-profit and its financial statements are for general use, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
   return 'There is no profit and no revenue in these figures, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
  }
@@ -286,11 +288,13 @@ function fmt(n){if(n===null||isNaN(n))return '—';var r=Math.round(n);return r<
 function benchAmount(b){return b==='pbt'?S.pbt:b==='rev'?S.rev:b==='assets'?S.assets:S.equity;}
 function benchLabel(b){return b==='pbt'?'Profit before tax':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
 function waterfallPick(){
+ if(S.type==='public')return{bench:'assets',pct:1,why:'Public sector \u2014 total assets benchmark (firm waterfall).'};
  if(S.type==='dormant')return{bench:'assets',pct:1,why:'No operations this year — assets benchmark (firm waterfall).'};
  if(S.type==='nonprofit')return S.npUse==='owners'?{bench:'equity',pct:1,why:'Non-profit, financials used by the owners — equity benchmark (firm waterfall).'}:{bench:'assets',pct:1,why:'Non-profit, general use — assets benchmark (firm waterfall).'};
  if(S.pbt<0||S.type==='loss')return{bench:'rev',pct:1,why:'Loss this year — PBT is not a usable benchmark; revenue applies (firm waterfall).'};
  if(!S.pbt&&!S.rev)return{bench:'assets',pct:1,why:'No profit/loss and no revenue — assets benchmark (firm waterfall).'};
- return{bench:'pbt',pct:5,why:'Profit-oriented — profit before tax is the primary benchmark (firm waterfall).'};
+ if(!S.pbt)return{bench:'rev',pct:1,why:'Profit before tax was not found in the figures \u2014 revenue benchmark applies until PBT is confirmed (firm waterfall).'};
+ return{bench:'pbt',pct:5,why:'Profit-oriented \u2014 profit before tax is the primary benchmark (firm waterfall).'};
 }
 function enforceBench(){
  // HARD INVARIANT — checked on every render and before every export, whatever path
@@ -309,6 +313,7 @@ function trivial(){return overall()*0.05;}
 // Input counts as: a file was uploaded and read (S.uploaded), OR at least one of the
 // four figures is non-zero, in the state or typed in the Dashboard figure boxes.
 function hasInput(){
+ if(S.noFaces)return false;
  if(S.uploaded)return true;
  if(S.pbt||S.rev||S.assets||S.equity)return true;
  var ids=['inPBT','inRev','inAssets','inEquity'];
@@ -330,7 +335,23 @@ function guardOutput(){
  if(m){m.style.display='block';m.scrollIntoView({behavior:'smooth',block:'center'});}
  return false;
 }
+var detectedKind=null;
+function analyzeKind(text){
+ // The entity KIND is read from the file's own statement language: IPSAS / public-sector
+ // faces (statement of financial performance, net assets) and non-profit faces
+ // (income and expenditure, surplus, funds) — so the waterfall can reach the public-sector
+ // and non-profit branches from the upload itself, not only from the manual dropdown.
+ if(/statement of financial performance|total net assets|\bnet assets\b/i.test(text))return 'public';
+ if(/statement of income and expenditure|total funds|accumulated fund|\bsurplus\b|non-?profit/i.test(text))return 'nonprofit';
+ return null;
+}
+function isTrialBalance(text){
+ if(/trial balance/i.test(text))return true;
+ return /\bdebit\b/i.test(text)&&/\bcredit\b/i.test(text)&&!/statement of (financial position|profit or loss|financial performance|income and expenditure)/i.test(text);
+}
 function detectType(){
+ if(detectedKind==='public')return{t:'public',note:'Detected from data: public sector (statement of financial performance / net assets) \u2014 total assets benchmark applies.'};
+ if(detectedKind==='nonprofit')return{t:'nonprofit',note:'Detected from data: non-profit (surplus and funds, not profit and equity) \u2014 the non-profit branch applies.'};
  if(S.pbt<0)return{t:'loss',note:'Detected from data: loss-making (PBT is negative) — revenue benchmark applies.'};
  if(!S.pbt&&!S.rev&&(S.assets>0))return{t:'dormant',note:'Detected from data: no profit and no revenue — dormant / no operations; assets benchmark applies.'};
  if(S.pbt>0)return{t:'profit',note:'Detected from data: profit-oriented (PBT is positive).'};
@@ -424,6 +445,7 @@ function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
 document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2&&S.uploaded)bcc2.style.display='block';};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
+document.getElementById('inNpUse').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
 ['inPBT','inRev','inAssets','inEquity'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){refreshOutputLock();});});
 function setFigDrop(open){var b=document.getElementById('figDropBody');if(b)b.style.display=open?'block':'none';var db=document.getElementById('figDropBtn');if(db){db.textContent=open?'Hide figures by hand ▴':'Show figures by hand ▾';db.setAttribute('aria-expanded',open?'true':'false');}}
@@ -432,7 +454,7 @@ var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBt
 
 // File parsing helpers
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var neg=/^\(.*\)$/.test(t)||/^-/.test(t);var v=parseFloat(t.replace(/[(),\s]/g,''));if(isNaN(v))return null;return neg?-v:v;}
+function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var bracket=/^\(.*\)$/.test(t);var v=parseFloat(t.replace(/[(),\s]/g,''));if(isNaN(v))return null;return bracket?-Math.abs(v):v;}
 function firstNum(str){
  // Comma-formatted numbers FIRST: in a two-column (two-year) file a line carries “X Y” and the
  // current-year figure is the FIRST number — the space-thousands pattern must never be allowed
@@ -441,18 +463,32 @@ function firstNum(str){
  // A match that starts or ends in the MIDDLE of a longer digit run is rejected: on the merged
  // column-header line “2026 2025 2026 2025” the space pattern would otherwise stitch “026 202”
  // out of two years and invent the figure 26,202 — a year header is not a figure.
+ // The FIRST number in the string wins — whichever format (comma-grouped, space-grouped
+ // or plain) STARTS earliest. The current-year column always comes before the comparative
+ // column, so the earliest token is the current-year figure: a plain current-year number
+ // is never beaten by a comma-formatted comparative later in the string, and two adjacent
+ // numeric cells are never stitched into one number.
+ var best=null;
+ function consider(idx,raw){
+  var digits=raw.replace(/\D/g,'');if(digits.length<3)return;
+  var v=parseNum(raw);if(v===null)return;
+  if(!/[(),]/.test(raw)&&digits.length===4&&v>=1900&&v<=2099)return;
+  if(!best||idx<best.idx||(idx===best.idx&&raw.length>best.raw.length))best={idx:idx,raw:raw,v:v};
+ }
  var cm,re=/\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?/g;
- while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;var cv=parseNum(cm[0]);if(cv!==null)return cv;}
+ while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;consider(cm.index,cm[0]);}
  var gm,re2=/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?/g;
- while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;var gv=parseNum(gm[0]);if(gv!==null)return gv;}
- var re=/\(?-?[\d,]+(?:\.\d+)?\)?/g,m;while((m=re.exec(str))!==null){var digits=m[0].replace(/\D/g,'');if(digits.length<3)continue;var v=parseNum(m[0]);if(v===null)continue;if(!/[(),]/.test(m[0])&&digits.length===4&&v>=1900&&v<=2099)continue;return v;}return null;}
+ while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;consider(gm.index,gm[0]);}
+ var pm,re3=/\(?-?\d+(?:\.\d+)?\)?/g;
+ while((pm=re3.exec(str))!==null){var pp=str[pm.index-1];if(pp&&/\d/.test(pp))continue;if(pp===','&&/\d/.test(str[pm.index-2]||'')&&pm[0].replace(/\D/g,'').length===3)continue;consider(pm.index,pm[0]);}
+ return best?best.v:null;}
 var FIGLABELS={
- pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/earnings before tax/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i],
- rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i],
+ pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/earnings before tax/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}tax/i,/surplus before taxation/i,/surplus before tax/i,/deficit before taxation/i,/deficit before tax/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}tax/i],
+ rev:[/total revenue/i,/total income/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i],
  assets:[/total assets/i,/^\s*assets\b/i],
- equity:[/total equity and reserves/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/^\s*equity\b/i]
+ equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
-var LABELWORDS=/assets|equity|liabilit|revenue|sales|profit|loss|capital|reserve|income|expense|tax/i;
+var LABELWORDS=/assets|equity|liabilit|revenue|sales|profit|loss|capital|reserve|income|expense|tax|surplus|deficit|funds/i;
 var SEGCUT=[/total\s+assets/i,/total\s+equity/i,/total\s+liabilities/i,/intangible\s+assets/i,/property,?\s+plant\s+and\s+equipment/i,/non-current\s+(assets|liabilities)/i,/current\s+(assets|liabilities)/i,/share\s+capital/i];
 function numOnlyLine(s){
  // A figure line is ONE number alone OR a PAIR “X Y” — in a real two-column, two-year file every
@@ -508,11 +544,11 @@ function twoColBS(lines){
  // SAME row (24,172,732,638 … 24,172,732,638) — it is the balancing total, never a subtotal.
  var lists={nca:[],ca:[],eq:[],ncl:[],cl:[]};
  var curL=null,curR=null,bal=null,seen=false;
- var LHDR=[[/non[-\s]?current\s+liabilit/i,'ncl'],[/current\s+liabilit/i,'cl'],[/share\s+capital\s+and\s+reserves/i,'eq'],[/total\s+equity/i,'eq'],[/equity\s+and\s+liabilit/i,'eq'],[/^equity\b/i,'eq']];
+ var LHDR=[[/non[-\s]?current\s+liabilit/i,'ncl'],[/current\s+liabilit/i,'cl'],[/share\s+capital\s+and\s+reserves/i,'eq'],[/total\s+equity/i,'eq'],[/equity\s+and\s+liabilit/i,'eq'],[/^\s*equity\b/i,'eq']];
  var RHDR=[[/non[-\s]?current\s+assets/i,'nca'],[/current\s+assets/i,'ca']];
  for(var i=0;i<lines.length;i++){
   var l=lines[i];
-  if(/statement of (profit or loss|cash flows|changes in equity)|notes to the/i.test(l)){curL=null;curR=null;continue;}
+  if(/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)|notes to the/i.test(l)){curL=null;curR=null;continue;}
   var sp=splitCols(l);
   if(sp){seen=true;
    if(sp.left===sp.right&&sp.leftPrev===sp.rightPrev){bal=sp.left;continue;}
@@ -538,19 +574,25 @@ function sectionSubs(lines){
  // printed at the foot of both sides) — such lines are never a section subtotal.
  var figs=lines.map(figLineVal);
  var counts={};figs.forEach(function(v){if(v!==null)counts[v]=(counts[v]||0)+1;});
- var bal=null;figs.forEach(function(v){if(v!==null&&counts[v]>=2&&(bal===null||v>bal))bal=v;});
+ // The balancing total is printed at the foot of BOTH sides — for BOTH years. The
+ // current-year total is met FIRST (the current-year column is always printed before
+ // the comparative), so the balancing total is the first twice-printed value, never
+ // the largest (the largest would hand back the comparative year's total whenever
+ // the prior year was bigger).
+ var bal=null;figs.forEach(function(v){if(v!==null&&counts[v]>=2&&bal===null)bal=v;});
  var lists={nca:[],ca:[],eq:[],ncl:[],cl:[]};var cur=null;
  var HDRS=[
   [/non[-\s]?current\s+assets/i,'nca'],[/current\s+assets/i,'ca'],
   [/non[-\s]?current\s+liabilit/i,'ncl'],[/current\s+liabilit/i,'cl'],
-  [/share\s+capital\s+and\s+reserves/i,'eq'],[/total\s+equity/i,'eq'],[/^equity\s+and\s+liabilit/i,'eq'],[/^equity\b/i,'eq']];
+  [/share\s+capital\s+and\s+reserves/i,'eq'],[/total\s+equity/i,'eq'],[/^\s*equity\s+and\s+liabilit/i,'eq'],[/^\s*equity\b/i,'eq']];
  for(var i=0;i<lines.length;i++){
   var l=lines[i];
-  if(/statement of (profit or loss|cash flows|changes in equity)|notes to the/i.test(l)){cur=null;continue;}
+  if(/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)|notes to the/i.test(l)){cur=null;continue;}
   var hit=null,hm=null;
   for(var q=0;q<HDRS.length;q++){var mm2=l.match(HDRS[q][0]);if(mm2){hit=HDRS[q][1];hm=mm2;break;}}
   if(hit){cur=hit;var hv=firstNum(l.slice(hm.index+hm[0].length));if(hv!==null&&hv!==bal)lists[cur].push(hv);continue;}
   if(cur&&figs[i]!==null&&figs[i]!==bal)lists[cur].push(figs[i]);
+  else if(cur&&!/total/i.test(l)){var lv=firstNum(l);if(lv!==null&&lv!==bal)lists[cur].push(lv);}
  }
  var subs={};Object.keys(lists).forEach(function(k){subs[k]=lists[k].length?lists[k][lists[k].length-1]:null;});
  return{subs:subs,lists:lists,bal:bal,figs:figs};
@@ -572,6 +614,7 @@ function pickFooting(sec){
 function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
  for(var li=0;li<lines.length;li++){var line=lines[li];
+  if(/^\s*(assets|equity)\s*$/i.test(line))continue;
   for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
    if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
    var rest=line.slice(m.index+m[0].length);
@@ -623,6 +666,22 @@ function sectionLast(lines,startPred,endPred){
  }
  return last;
 }
+function bsDerive(lines){
+ // Footing-only statements (no subtotal or total labels at all): the bare footing row
+ // printed at the foot of each side is the balancing total. Equity is never printed —
+ // it is DERIVED, and the derivation is only accepted when it cross-checks both ways:
+ // footing \u2212 (non-current liabilities section) \u2212 (current liabilities section)
+ // must equal the sum of the equity section's own lines. Where a section carries a
+ // printed subtotal the item-sum double-counts and the check fails, so this can never
+ // override a labelled or subtotalled statement.
+ var sec=sectionSubs(lines);if(sec.bal===null)return null;
+ function sum(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s;}
+ if(!sec.lists.eq.length||!sec.lists.ncl.length||!sec.lists.cl.length)return null;
+ var eqS=sum(sec.lists.eq),nclS=sum(sec.lists.ncl),clS=sum(sec.lists.cl);
+ var derived=sec.bal-nclS-clS;
+ if(derived>0&&derived===eqS)return{bal:sec.bal,equity:derived,ncl:nclS,cl:clS};
+ return null;
+}
 function bsFallback(text,key){
  var lines=text.split(/\n/);var i,j,m,h,n;
  if(key==='assets'){
@@ -637,6 +696,7 @@ function bsFallback(text,key){
   var tcA=twoColBS(lines);
   if(tcA.seen&&tcA.bal!==null){
    var pkA=pickFooting({lists:tcA.lists,bal:tcA.bal,figs:[]});
+   if(!pkA){var secTc=sectionSubs(lines);var mgTc={nca:tcA.lists.nca.concat(secTc.lists.nca),ca:tcA.lists.ca.concat(secTc.lists.ca),eq:[],ncl:[],cl:[]};var pkT=pickFooting({lists:mgTc,bal:tcA.bal,figs:secTc.figs});if(pkT&&pkT.agree==='twice')pkA=pkT;}
    if(pkA&&pkA.agree==='twice')return{value:pkA.sum,context:'Merged two-column balance sheet — every figure line carries FOUR numbers (numbers 1–2 = the equity & liabilities column, numbers 3–4 = the assets column, current year first in each pair). Total assets is footed from the RIGHT-hand pairs only: non-current assets '+fmt(pkA.a)+' + current assets '+fmt(pkA.b)+' = '+fmt(pkA.sum)+', agreeing to the bottom row, whose left pair and right pair are both '+fmt(tcA.bal)+' (the file has no “Total assets” label)',confident:true};
   }
   // Two-column footing, section-aware (the real Hunza layout): every figure line carries a
@@ -669,7 +729,8 @@ function bsFallback(text,key){
   // (assets total = equity-and-liabilities total), so it is the largest standalone
   // number that appears at least twice in the file.
   var counts={};nums.forEach(function(o){counts[o.v]=(counts[o.v]||0)+1;});
-  var balTotal=null;nums.forEach(function(o){if(counts[o.v]>=2&&(balTotal===null||o.v>balTotal))balTotal=o.v;});
+  var balCands=[];nums.forEach(function(o){if(counts[o.v]>=2&&balCands.indexOf(o.v)<0)balCands.push(o.v);});
+  var balTotal=balCands.length?balCands[0]:null;
   // Candidate assets-side figures: standalone numbers plus any subtotal printed on an
   // assets header line — with every liabilities-side / equity subtotal barred, so a
   // liabilities subtotal can never be summed into the assets footing.
@@ -684,7 +745,9 @@ function bsFallback(text,key){
    return null;
   }
   if(balTotal!==null){
-   var pr1=pairTo(balTotal);
+   var pr1=null;
+   for(var bc=0;bc<balCands.length;bc++){var prTry=pairTo(balCands[bc]);if(prTry){pr1=prTry;balTotal=balCands[bc];break;}}
+   if(!pr1){var drvA=bsDerive(lines);if(drvA)return{value:drvA.bal,context:'The bare footing printed at the foot of both sides of the statement IS total assets (the file has no \u201cTotal assets\u201d label) \u2014 it balances: equity '+fmt(drvA.equity)+' + non-current liabilities '+fmt(drvA.ncl)+' + current liabilities '+fmt(drvA.cl)+' = '+fmt(drvA.bal),confident:true};}
    if(pr1)return{value:balTotal,context:'Non-current assets '+fmt(pr1.a)+' + Current assets '+fmt(pr1.b)+' — agrees to the bare balancing total '+fmt(balTotal)+' printed at the foot of the statement on both sides (the file has no “Total assets” label)',confident:true};
   } else {
    var totals=[];nums.forEach(function(o){if(totals.indexOf(o.v)<0)totals.push(o.v);});
@@ -725,6 +788,8 @@ function bsFallback(text,key){
   // candidates, and let the equity section's footing replace the first-figure-line guess when
   // the accounting equation confirms the footing (or there was no guess).
   var secE=sectionSubs(lines);
+  var drvE=bsDerive(lines);
+  if(drvE)return{value:drvE.equity,context:'Derived \u2014 equity is never printed in this file (no subtotal or total labels): balancing total '+fmt(drvE.bal)+' \u2212 non-current liabilities '+fmt(drvE.ncl)+' \u2212 current liabilities '+fmt(drvE.cl)+' = '+fmt(drvE.equity)+', agreeing with the sum of the equity section lines (share capital + reserves \u2212 accumulated losses)',confident:true};
   if(secE.subs.ncl!==null&&ncl.indexOf(secE.subs.ncl)<0)ncl.push(secE.subs.ncl);
   if(secE.subs.cl!==null&&cl.indexOf(secE.subs.cl)<0)cl.push(secE.subs.cl);
   if(secE.subs.eq!==null&&secE.subs.eq!==S){
@@ -755,7 +820,7 @@ function cfPbt(text){
  var lines=text.split(/\n/);var start=-1;
  for(var i=0;i<lines.length;i++){if(/statement of cash flows|cash flow statement/i.test(lines[i])){start=i;break;}}
  if(start<0)return null;
- var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i];
+ var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}tax/i];
  for(var j=start+1;j<Math.min(start+16,lines.length);j++){
   if(/cash flows from investing/i.test(lines[j]))break;
   for(var r=0;r<res.length;r++){var m=lines[j].match(res[r]);if(!m)continue;
@@ -827,7 +892,7 @@ function applyFound(found,src,scaleNote){
    rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" placeholder="Type figure" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
   }});
  readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;
- if(d.t==='loss'||d.t==='dormant'){S.type=d.t;document.getElementById('inType').value=d.t;}
+ S.type=d.t;document.getElementById('inType').value=d.t;readInputs();
  S.uploaded=true;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
@@ -847,7 +912,7 @@ function showBenchPrompt(){
  var w=waterfallPick();pendingSuggest=w;
  S.bench=w.bench;S.pct=w.pct;render();
  document.getElementById('promptBench').value=w.bench;document.getElementById('promptPct').value=w.pct;
- var why=S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as a benchmark — the revenue default applies instead, and overall materiality is never left negative.':(!S.pbt&&!S.rev?'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'The entity is profit-making and profit before tax is positive, so the profit default applies.'));
+ var why=w.bench==='pbt'?'The entity is profit-making and profit before tax is positive, so the profit default applies.':(w.bench==='rev'?(S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as a benchmark \u2014 the revenue default applies instead, and overall materiality is never left negative.':'Profit before tax was not found in these figures, so the revenue default applies until it is confirmed.'):(S.type==='public'?'The entity is public sector, so the balance-sheet (total assets) default applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.')));
  document.getElementById('benchSuggest').innerHTML='Applied automatically: <b>'+benchLabel(w.bench)+' × '+w.pct+'%</b> &rarr; overall materiality <b>PKR '+fmt(overall())+'</b>, performance materiality <b>PKR '+fmt(perf())+'</b>, clearly trivial <b>PKR '+fmt(trivial())+'</b>. '+why+' No action is needed — the figures are already updated. Only if you want a different benchmark, use the Other option below (ISA 320 A4).';
  document.getElementById('benchDone').textContent='';
  var bp=document.getElementById('benchPrompt');bp.style.display='block';bp.classList.add('done');
@@ -876,11 +941,50 @@ function extractPeriod(text){
   return null;}
  return dmY('year ended')||dmY('as at')||null;
 }
+function resetEngagement(){
+ // FULL STATE RESET on every new upload: nothing from the previous file \u2014 entity,
+ // period, figures, entity type, benchmark, rationale, comparison table, materiality
+ // levels \u2014 may leak into the next engagement. The whole state is cleared first;
+ // only what the new file provides is filled in afterwards.
+ S.entity='';S.period='';S.type='profit';S.npUse='other';S.pbt=0;S.rev=0;S.assets=0;S.equity=0;S.bench='pbt';S.pct=5;S.pmPct=60;S.uploaded=false;S.noFaces=false;S.revisions=[];S.ledger=[];
+ S.src={pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}};
+ detectedKind=null;whyAuto=true;pendingSuggest=null;
+ document.getElementById('inEntity').value='';document.getElementById('inPeriod').value='';
+ document.getElementById('inType').value='profit';document.getElementById('inNpUse').value='other';
+ document.getElementById('inPBT').value=0;document.getElementById('inRev').value=0;document.getElementById('inAssets').value=0;document.getElementById('inEquity').value=0;
+ document.getElementById('wReason').value='';
+ document.getElementById('pmRange').value=60;
+ document.getElementById('promptBench').value='pbt';document.getElementById('promptPct').value=5;
+ document.getElementById('benchDone').textContent='';
+ document.getElementById('detectNote').textContent='No figures yet \u2014 the entity type is detected from the figures once they are loaded.';
+ var es=document.getElementById('extractStatus');if(es)es.innerHTML='';
+ var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='none';
+ var bp=document.getElementById('benchPrompt');if(bp){bp.style.display='none';bp.classList.remove('done');}
+ var rc=document.getElementById('runCard');if(rc)rc.style.display='none';
+ var fb=document.getElementById('figFilledBar');if(fb)fb.style.display='none';
+ var mw=document.getElementById('manualFigWrap');if(mw)mw.style.display='';
+ render();
+}
+function applyNoFaces(src){
+ // A trial balance is not a set of financial statements: NO figure is determined from
+ // it (its "Sales" credit is never revenue), and the outputs stay locked.
+ S.noFaces=true;S.uploaded=false;
+ readInputs();render();
+ document.getElementById('fsMsg').textContent='No statement faces found in '+src+' \u2014 this looks like a trial balance, not financial statements, so no figures have been determined.';
+ document.getElementById('extractStatus').innerHTML='<h3>No statement faces found</h3><p>This file looks like a <b>trial balance</b> (accounts listed with debit and credit columns). A trial balance is not a set of financial statements, so revenue, profit before tax, total assets and equity have <b>not</b> been determined from it. Attach the client\u2019s financial statements instead \u2014 the statement of profit or loss and the statement of financial position.</p>';
+ var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='none';
+}
 function processText(text,src){
- var ex=extractAll(text);var found=ex.found;
+ detectedKind=analyzeKind(text);
  var lines=text.split(/\n/);
- for(var i=0;i<lines.length;i++){var L=lines[i].trim().replace(/\s+/g,' ');if(L.length>4&&L.length<90&&/(limited|ltd)/i.test(L)){document.getElementById('inEntity').value=L;break;}}
+ var ent='';
+ for(var i=0;i<lines.length;i++){var L=lines[i].trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L.length>4&&L.length<90&&!/^---/.test(L)&&/(limited|ltd|foundation|authority)/i.test(L)){ent=L;break;}}
+ if(!ent){for(var j=0;j<Math.min(6,lines.length);j++){var L2=lines[j].trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L2.length>4&&L2.length<90&&!/^---/.test(L2)&&!/\d/.test(L2)&&!/statement|for the year|as at/i.test(L2)&&/\s/.test(L2)){ent=L2;break;}}}
+ if(ent)document.getElementById('inEntity').value=ent;
  var per=extractPeriod(text);if(per)document.getElementById('inPeriod').value=per;
+ if(isTrialBalance(text)){applyNoFaces(src);return;}
+ if(detectedKind==='nonprofit')document.getElementById('inNpUse').value='owners';
+ var ex=extractAll(text);var found=ex.found;
  applyFound(found,src,ex.scale.note);
 }
 function rawScan(buf){var txt=new Uint8Array(buf);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\n';}return s;}
@@ -902,6 +1006,7 @@ function pdfText(buf){
 }
 function runExtract(f){
  if(!f){document.getElementById('fsMsg').textContent='Attach the financial statements file first, then press the button.';return;}
+ resetEngagement();
  document.getElementById('extractStatus').innerHTML='<p class="hint">Reading '+esc(f.name)+' — searching the whole file by label for revenue, profit before tax, total assets and equity…</p>';
  if(/\.pdf$/i.test(f.name)){
   var rd=new FileReader();rd.onload=function(){
@@ -911,7 +1016,17 @@ function runExtract(f){
  } else {
   var rd2=new FileReader();rd2.onload=function(){
    try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});var all='';
-    wb.SheetNames.forEach(function(sn){all+=XLSX.utils.sheet_to_csv(wb.Sheets[sn])+'\n';});
+    // Cell-by-cell read (never sheet_to_csv): each row's cells are joined with a control
+    // separator, so the current-year and comparative-year columns stay two separate
+    // values and the extractor takes the FIRST numeric cell \u2014 the current year. CSV
+    // text let a plain current-year number and a comma-formatted comparative merge into
+    // one giant concatenated number, and let the comparative win when it was stored as
+    // comma-formatted text.
+    wb.SheetNames.forEach(function(sn){
+     all+='--- Sheet: '+sn+' ---\n';
+     var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+     rows.forEach(function(r){var cells=[];(r||[]).forEach(function(c){if(c===null||c===undefined)return;var s=(typeof c==='number')?String(c):String(c).trim();if(s!=='')cells.push(s);});if(cells.length)all+=cells.join(' \u0001 ')+'\n';});
+    });
     processText(all,f.name);
    }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser — type the figures below instead.';}
   };rd2.readAsArrayBuffer(f);
