@@ -239,7 +239,7 @@ input[type=range]{width:100%}
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
-var S={entity:'',period:'',type:'profit',npUse:'other',pbt:0,rev:0,assets:0,equity:0,bench:'pbt',pct:5,pmPct:60,revisions:[],ledger:[],flags:[],src:{pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}}};
+var S={entity:'',period:'',type:'profit',npUse:'other',pbt:0,rev:0,assets:0,equity:0,bench:'pbt',pct:5,pmPct:60,revisions:[],ledger:[],flags:[],eqBuild:null,src:{pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}}};
 var FLAGDEFS=[
  ['Non-compliance with laws or regulations (NOCLAR)','ISA 250 — qualitatively material at any amount, even if trivial.'],
  ['Related-party transactions','ISA 550 — significance may not depend solely on the recorded amount (A46).'],
@@ -304,7 +304,7 @@ function enforceBench(){
  if(S.bench==='pbt'&&S.pbt<0){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
  if(overall()<0){if(S.rev>0){S.bench='rev';S.pct=1;}else if(S.assets>0){S.bench='assets';S.pct=1;}}
 }
-function overall(){return benchAmount(S.bench)*S.pct/100;}
+function overall(){return Math.round(benchAmount(S.bench)*S.pct/100);}
 function perf(){return overall()*S.pmPct/100;}
 function trivial(){return overall()*0.05;}
 // OUTPUT LOCK RULE: no input, no output. On a fresh load every figure is zero and
@@ -443,11 +443,11 @@ function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 
 // Tabs
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
-document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2&&S.uploaded)bcc2.style.display='block';};
+document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){S.eqBuild=null;var eb2=document.getElementById('eqBuildBlock');if(eb2)eb2.innerHTML='';['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2&&S.uploaded)bcc2.style.display='block';};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('inNpUse').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
-['inPBT','inRev','inAssets','inEquity'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){refreshOutputLock();});});
+['inPBT','inRev','inAssets','inEquity'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){if(id==='inEquity'&&S.eqBuild){S.eqBuild=null;var eb=document.getElementById('eqBuildBlock');if(eb)eb.innerHTML='';}refreshOutputLock();});});
 function setFigDrop(open){var b=document.getElementById('figDropBody');if(b)b.style.display=open?'block':'none';var db=document.getElementById('figDropBtn');if(db){db.textContent=open?'Hide figures by hand ▴':'Show figures by hand ▾';db.setAttribute('aria-expanded',open?'true':'false');}}
 var figDropBtn=document.getElementById('figDropBtn');if(figDropBtn){figDropBtn.onclick=function(){var b=document.getElementById('figDropBody');setFigDrop(!b||b.style.display==='none');};}
 var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBtn.onclick=function(){setFigDrop(true);document.getElementById('manualFigWrap').style.display='block';document.getElementById('figFilledBar').style.display='none';};}
@@ -736,10 +736,37 @@ function bsDerive(lines){
  // override a labelled or subtotalled statement.
  var sec=sectionSubs(lines);if(sec.bal===null)return null;
  function sum(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s;}
- if(!sec.lists.eq.length||!sec.lists.ncl.length||!sec.lists.cl.length)return null;
+ if(!sec.lists.eq.length||!sec.lists.ncl.length||!sec.lists.cl.length)return bsDeriveByLabels(lines);
  var eqS=sum(sec.lists.eq),nclS=sum(sec.lists.ncl),clS=sum(sec.lists.cl);
  var derived=sec.bal-nclS-clS;
  if(derived>0&&derived===eqS)return{bal:sec.bal,equity:derived,ncl:nclS,cl:clS};
+ return bsDeriveByLabels(lines);
+}
+function bsDeriveByLabels(lines){
+ // Header-less classified statement: NO section headers at all — only the two side
+ // headings and item lines. Classify each balance-sheet item by its own label
+ // (capital / reserves / profit → equity; long-term loans → non-current liabilities;
+ // payables / borrowings / accruals → current liabilities) and derive equity from
+ // the twice-printed footing, accepted only when it agrees BOTH ways, exactly as
+ // bsDerive requires. Asset-side items match none of the three classes.
+ var counts={},bal=null;
+ var figs=lines.map(figLineVal);
+ figs.forEach(function(v){if(v!==null)counts[v]=(counts[v]||0)+1;});
+ figs.forEach(function(v){if(v!==null&&counts[v]>=2&&bal===null)bal=v;});
+ if(bal===null)return null;
+ var eqS=0,nclS=0,clS=0,seen=false;
+ for(var i=0;i<lines.length;i++){
+  var l=lines[i];
+  if(/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)|notes to the/i.test(l))break;
+  if(!/[a-z]/i.test(l))continue;
+  var v=firstNum(l);if(v===null||v===bal)continue;
+  if(/long[-\s]?term|non[-\s]?current/i.test(l)&&/loan|liabilit|borrow/i.test(l)){nclS+=v;seen=true;}
+  else if(/payable|borrow|accrued|provision|creditor/i.test(l)){clS+=v;seen=true;}
+  else if(/capital|reserve|un-appropriated|retained|accumulated/i.test(l)){eqS+=v;seen=true;}
+ }
+ if(!seen)return null;
+ var derived=bal-nclS-clS;
+ if(derived>0&&derived===eqS)return{bal:bal,equity:derived,ncl:nclS,cl:clS};
  return null;
 }
 function bsFallback(text,key){
@@ -915,6 +942,22 @@ function extractAll(text){
   }
   found[k]=f;
  });
+ // EQUITY BUILD-UP (standing rule): Total equity = share capital + ALL reserves
+ // (revenue or capital nature) + equity-classified long-term loans from related
+ // parties / directors / associated companies / shareholders. Such a loan is NEVER
+ // left in liabilities for this tool: when the balance-sheet face carries the loan
+ // line under non-current liabilities AND the equity figure is the share capital
+ // and reserves footing (so the loan is not already inside it), the loan is added
+ // to equity and the build-up is recorded in eqBuild for the Dashboard and reports.
+ var soe=socieEquity(text);
+ var eqB=null;
+ if(found.equity&&found.equity.confident){
+  var loanT=findEqLoanText(text.split(/\n/));
+  if(loanT&&/share capital and reserves/i.test(found.equity.context||'')){
+   eqB={base:found.equity.value,loan:{amount:loanT.amount,party:loanT.party,relation:loanT.relation,source:'face',included:true},soce:null,baseContext:found.equity.context};
+   found.equity={value:found.equity.value+loanT.amount,context:found.equity.context,confident:true};
+  }
+ }
  // Cross-check 1 — PBT against the first figure of an indirect-method cash-flow statement.
  var cfp=cfPbt(text);
  if(cfp){
@@ -926,21 +969,455 @@ function extractAll(text){
   }
  }
  // Cross-check 2 — equity against the closing total of the statement of changes in equity.
- var soe=socieEquity(text);
  if(soe){
-  if(found.equity){
+  if(eqB){eqB.soce=soe.value;}
+  else if(found.equity){
    if(soe.value===found.equity.value){found.equity.confident=true;found.equity.context+=' — cross-checked: agrees with the closing total of the statement of changes in equity: “'+soe.context+'”';}
    else{found.equity.context+=' — note: the statement of changes in equity closes at '+fmt(soe.value)+', which differs from the balance-sheet face; the face figure is used — please check';}
+   eqB={base:found.equity.value,loan:null,soce:soe.value,baseContext:found.equity.context};
   } else {
    found.equity={value:soe.value,context:'Taken from the statement of changes in equity — its closing total: “'+soe.context+'” (no equity total was found on the balance-sheet face; the closing total there must equal the equity on the face)',confident:true};
+   eqB={base:soe.value,loan:null,soce:soe.value,baseContext:found.equity.context};
   }
  }
  ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];if(f)found[k]={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};});
- return{found:found,scale:sc};
+ if(eqB){
+  eqB.base=Math.round(eqB.base*sc.mult);
+  if(eqB.loan)eqB.loan.amount=Math.round(eqB.loan.amount*sc.mult);
+  if(eqB.soce!==null&&eqB.soce!==undefined)eqB.soce=Math.round(eqB.soce*sc.mult);
+  if(found.equity)found.equity.context=eqContext(eqB,found.equity.value);
+ }
+ return{found:found,scale:sc,eqBuild:eqB};
+}
+// ---- Equity build-up helpers (shared by the text and Excel extractors) ----
+function titleCaseName(s){
+ var t=String(s||'').trim().replace(/\s+/g,' ');
+ if(!t)return t;
+ if(t===t.toUpperCase()||t===t.toLowerCase())t=t.toLowerCase().replace(/(^|[\s(\-])([a-z])/g,function(m,p,c){return p+c.toUpperCase();});
+ return t;
+}
+function loanPartyRel(label){
+ // From a “Long term loans from …” label: the party (a company name when the label
+ // names one, otherwise the generic class) and the relationship class.
+ var rel=/associated/i.test(label)?'associated company':/director/i.test(label)?'directors':/shareholder/i.test(label)?'shareholders':'related parties';
+ var m=String(label).match(/from\s+(.+)$/i);
+ var after=m?m[1].trim().replace(/\s+/g,' '):'';
+ if(!after||(/^(related part|directors?|associated|shareholders?)/i.test(after)&&after.length<26))return{party:titleCaseName(after||rel),relation:rel};
+ return{party:titleCaseName(after.split(/\s[-–—]\s/)[0].trim()),relation:rel};
+}
+var LOAN_LABEL_RE=/long[-\s]?term\s+loans?\s+from\s+/i;
+function findEqLoanText(lines){
+ // The equity-classified long-term loan line on the balance-sheet face (text files):
+ // “Long term loans from related parties / directors / associated companies …” under
+ // non-current liabilities. Bank loans are never this loan. Only the balance-sheet
+ // region is searched (the scan stops at the next statement's heading).
+ for(var i=0;i<lines.length;i++){
+  var l=lines[i];
+  if(i>0&&/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)/i.test(l))break;
+  var m=l.match(LOAN_LABEL_RE);if(!m)continue;
+  if(/bank/i.test(l))continue;
+  var v=firstNum(l.slice(m.index+m[0].length));
+  if(v===null){for(var n=i+1;n<Math.min(i+3,lines.length);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}if(LABELWORDS.test(lines[n]))break;}}
+  if(v===null||v<=0)continue;
+  var pr=loanPartyRel(l);
+  return{amount:v,party:pr.party,relation:pr.relation,source:'face'};
+ }
+ return null;
+}
+function soceMsg(b,total){
+ // The SOCE cross-check, in plain words — the difference is SHOWN, never forced:
+ // if it is exactly the equity-classified loan, say so; if it is anything else,
+ // flag it for the auditor to confirm.
+ if(!b||b.soce===null||b.soce===undefined)return '';
+ var diff=total-b.soce;
+ if(diff===0)return 'SOCE cross-check: Total equity agrees with the closing total of the statement of changes in equity ('+fmt(b.soce)+').';
+ if(b.loan&&b.loan.included&&diff===b.loan.amount)return 'SOCE cross-check: the statement of changes in equity closes at '+fmt(b.soce)+', which is '+fmt(diff)+' less than Total equity — the difference is exactly the equity-classified long-term loan, so the statement of changes in equity as presented excludes the equity-classified loan.';
+ return 'SOCE cross-check — AUDITOR TO CONFIRM: Total equity '+fmt(total)+' differs from the closing total of the statement of changes in equity '+fmt(b.soce)+' by '+fmt(diff)+', which is not explained by the equity-classified loan. The difference has NOT been forced to agree and the loan has NOT been dropped to make the totals match — please confirm.';
+}
+function eqContext(b,total){
+ if(!b)return '';
+ var s;
+ if(b.loan){
+  s='Equity build-up: share capital and reserves '+fmt(b.base)+' + equity-classified long-term loan from '+b.loan.party+(b.loan.relation?' ('+b.loan.relation+')':'')+' '+fmt(b.loan.amount);
+  s+=b.loan.included?' — included in Total equity under the standing determination that long-term loans from related parties / directors / associated companies are equity-classified':' — REMOVED from equity by the auditor (not equity-classified for this client)';
+  s+=b.loan.source==='face'?' (the loan was read from the statement of financial position face)':(b.loan.source==='tb'?' (the loan line on the statement of financial position face is unreadable in the file, so the amount is taken from the trial balance for the same loan)':' (the loan line on the statement of financial position face is unreadable in the file, so the amount is taken from the notes schedule for the same loan)');
+  s+=' = Total equity '+fmt(total)+'.';
+ } else s=b.baseContext||'';
+ var sm=soceMsg(b,total);
+ if(sm)s+=(s?' ':'')+sm;
+ return s;
+}
+// ================= EXCEL — GRID EXTRACTION =================
+// A workbook is read SHEET BY SHEET as a grid of cells, never as joined text:
+// the faces (BS, P&L, EQUITY, CF) are read in their own sheets, each figure from
+// the CURRENT-YEAR column identified by the year header row (2025, not 2024);
+// the statement of financial position is a TWO-COLUMN layout (equity & liabilities
+// on the left, assets on the right) and each side is read in its OWN columns —
+// numbers are never concatenated across columns or across years. Error cells
+// (#REF! and friends) are unreadable: they yield no figure, and for the
+// equity-classified loan line they trigger the trial-balance / notes fallback.
+// Face figures are NEVER taken from a trial-balance sheet.
+function gIsErr(s){return typeof s==='string'&&/^#(REF!|VALUE!|NAME\?|DIV\/0!|N\/A|NUM!)/i.test(s);}
+function wbToGrids(wb){
+ var out=[];
+ wb.SheetNames.forEach(function(sn){
+  var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null,raw:true});
+  var grid=rows.map(function(r){return (r||[]).map(function(c){
+   if(c===null||c===undefined)return null;
+   if(typeof c==='number')return isFinite(c)?c:null;
+   var s=String(c).trim();
+   if(!s||gIsErr(s))return null;
+   return s;
+  });});
+  out.push({name:sn,rows:grid});
+ });
+ out.forEach(function(g){g.text=gridText(g.rows);g.kind=classifySheet(g.name,g.text);});
+ return out;
+}
+function gridText(rows){return rows.map(function(r){return r.map(function(c){return c===null?'':String(c);}).join(' \u0001 ');}).join('\n');}
+function rowText(r){return r.map(function(c){return c===null?'':String(c);}).join(' ');}
+function classifySheet(name,text){
+ var head=text.slice(0,4000);
+ if(/trial/i.test(name)||/trial balance/i.test(head))return 'tb';
+ if(/statement of changes in equity/i.test(head)||/changes in equity/i.test(name))return 'eq';
+ if(/statement of cash flows/i.test(head)||/cash flow/i.test(name))return 'cf';
+ if(/statement of profit or loss|income statement|profit and loss/i.test(head)||/p\s*&\s*l|profit|income statement/i.test(name))return 'pl';
+ if(/statement of financial position|balance sheet/i.test(head)||/balance sheet/i.test(name)||/^bs$/i.test(name.trim()))return 'bs';
+ return 'other';
+}
+function splitRegions(g){
+ // One sheet can carry several statements stacked (P&L block on top, balance sheet
+ // below): split its rows into statement regions at the printed statement headings.
+ // Rows before the first heading belong to the sheet's own kind.
+ var regs=[];var cur={kind:(g.kind==='other'?'other':g.kind),rows:[],sheet:g.name};var seen=false;
+ g.rows.forEach(function(r){
+  var t=rowText(r);var k=null;
+  if(/statement of changes in equity/i.test(t))k='eq';
+  else if(/statement of cash flows/i.test(t))k='cf';
+  else if(/statement of profit or loss|profit or loss account|profit and loss|income statement|statement of financial performance|income and expenditure/i.test(t))k='pl';
+  else if(/statement of financial position|balance sheet/i.test(t))k='bs';
+  if(k&&k!==cur.kind){regs.push(cur);cur={kind:k,rows:[],sheet:g.name};seen=true;}
+  else if(k)seen=true;
+  cur.rows.push(r);
+ });
+ regs.push(cur);
+ return regs.filter(function(r){return r.rows.length;});
+}
+function yearInfo(rows){
+ // The year header row: cells that are pure years (2025 / 2024). The current year is
+ // the LATEST year on that row; its columns are the current-year columns (one for a
+ // single-column statement, two for the two-column balance sheet).
+ var best=null;
+ for(var i=0;i<Math.min(16,rows.length);i++){
+  var cols={},years=[];
+  rows[i].forEach(function(c,ci){
+   var y=null;
+   if(typeof c==='number'&&c>=1990&&c<=2099)y=c;
+   else if(typeof c==='string'&&/^(19|20)\d\d$/.test(c))y=+c;
+   if(y!==null){(cols[y]=cols[y]||[]).push(ci);if(years.indexOf(y)<0)years.push(y);}
+  });
+  if(years.length){var cur=Math.max.apply(null,years);if(!best||cols[cur].length>best.cols.length)best={row:i,curYear:cur,cols:cols[cur]};}
+ }
+ return best;
+}
+function gNum(c){
+ if(c===null||c===undefined)return null;
+ if(typeof c==='number')return isFinite(c)?c:null;
+ if(typeof c==='string')return parseNum(c);
+ return null;
+}
+function detectValueCol(rows){
+ // No year header: the value column is the column carrying the most substantial
+ // figures (≥ 1,000) on labelled rows — note columns (small numbers) never win.
+ var scores={};
+ rows.forEach(function(r){
+  if(!r.some(function(c){return typeof c==='string'&&/[A-Za-z]{3,}/.test(c);}))return;
+  r.forEach(function(c,ci){var v=gNum(c);if(v!==null&&Math.abs(v)>=1000)scores[ci]=(scores[ci]||0)+1;});
+ });
+ var best=-1,bs=0;Object.keys(scores).forEach(function(k){if(scores[k]>bs){bs=scores[k];best=+k;}});
+ return best;
+}
+function sideLabel(row,from,to){
+ var parts=[];
+ for(var c=from;c<to;c++){var cell=row[c];
+  if(typeof cell==='string'&&/[A-Za-z]/.test(cell)&&!/^#/.test(cell)&&!/^[\d.\s&\/()'-]+$/.test(cell))parts.push(cell);
+ }
+ return parts.join(' ').replace(/\s+/g,' ').trim();
+}
+var BS_HDRS_L=[[/non[-\s]?current\s+liabilit/i,'ncl'],[/current\s+liabilit/i,'cl'],[/share\s+capital\s+and\s+reserves|capital\s+and\s+reserves/i,'eq'],[/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds|total\s+net\s+assets/i,'eq'],[/^equity\b/i,'eq']];
+var BS_HDRS_R=[[/non[-\s]?current\s+assets/i,'nca'],[/current\s+assets/i,'ca']];
+function trackSecs(items,hdrs){var cur=null;items.forEach(function(it){var hit=null;for(var q=0;q<hdrs.length;q++){if(hdrs[q][0].test(it.label)){hit=hdrs[q][1];break;}}if(hit)cur=hit;it.sec=cur;});}
+function subOf(items,sec){
+ // A section's subtotal: the last BARE figure row inside it (a figure with no label —
+ // the printed subtotal row); failing that, a valued row labelled as a total; failing
+ // that, the section's only valued row (a one-line section carries its amount on the
+ // header row itself). A section's last LINE ITEM is never its subtotal — returning
+ // it would corrupt every footing built on subtotals.
+ var bare=null,tot=null,valued=[];
+ items.forEach(function(it){if(it.sec!==sec||it.value===null)return;valued.push(it);if(!it.label)bare=it.value;if(/total|subtotal/i.test(it.label))tot=it.value;});
+ if(!valued.length)return null;
+ if(bare!==null)return bare;
+ if(tot!==null)return tot;
+ return valued.length===1?valued[0].value:null;
+}
+function sumSec(items,sec){var s=0,any=false;items.forEach(function(it){if(it.sec===sec&&it.value!==null&&it.label){s+=it.value;any=true;}});return any?s:null;}
+function bsGridRegion(rows,sheet){
+ var yi=yearInfo(rows);
+ var valCols=yi?yi.cols.slice().sort(function(a,b){return a-b;}):[];
+ if(!valCols.length){var dv=detectValueCol(rows);if(dv>=0)valCols=[dv];}
+ if(!valCols.length)return null;
+ var curYear=yi?yi.curYear:null;
+ var starts=[0];
+ for(var s=1;s<valCols.length;s++){
+  var st=valCols[s];
+  for(var c=valCols[s-1]+1;c<valCols[s];c++){
+   var cnt=0;rows.forEach(function(r){if(typeof r[c]==='string'&&/[A-Za-z]{3,}/.test(r[c]))cnt++;});
+   if(cnt>=2){st=c;break;}
+  }
+  starts.push(st);
+ }
+ var sides=valCols.map(function(vc,si){
+  return{vc:vc,items:rows.map(function(r){return{label:sideLabel(r,starts[si],vc),value:gNum(r[vc])};})};
+ });
+ // Sections are tracked ONCE per side with the combined header list (the liability
+ // and asset patterns never overlap) — tracking twice would overwrite the first pass.
+ var eqSide=null,asSide=null;
+ sides.forEach(function(sd){trackSecs(sd.items,BS_HDRS_L.concat(BS_HDRS_R));});
+ if(sides.length===1){eqSide=sides[0];asSide=sides[0];}
+ else{
+  sides.forEach(function(sd){if(!eqSide&&sd.items.some(function(it){return it.sec==='eq';}))eqSide=sd;});
+  sides.forEach(function(sd){if(!asSide&&sd.items.some(function(it){return it.sec==='nca'||it.sec==='ca';}))asSide=sd;});
+  if(!eqSide)eqSide=sides[0];
+  if(!asSide)asSide=sides[sides.length-1];
+ }
+ // Balancing total: the row whose left value EQUALS its right value (printed on both
+ // sides of the two-column face); single-column: the “Total equity and liabilities” row.
+ var bal=null;
+ if(sides.length>1){for(var i=rows.length-1;i>=0;i--){var a=sides[0].items[i].value,b=asSide.items[i].value;if(a!==null&&b!==null&&a===b&&a>0){bal=a;break;}}}
+ if(bal===null)eqSide.items.forEach(function(it){if(/total\s+equity\s+and\s+liabilit/i.test(it.label)&&it.value!==null)bal=it.value;});
+ // Total assets — labelled row first, then the balancing total, then the footing of
+ // the assets side (non-current + current subtotals).
+ var assets=null,assetsHow='';
+ asSide.items.forEach(function(it){if(assets===null&&/^\s*total\s+assets/i.test(it.label)&&it.value!==null){assets=it.value;assetsHow='the “Total assets” row';}});
+ var ncaSub=subOf(asSide.items,'nca'),caSub=subOf(asSide.items,'ca');
+ if(assets===null&&bal!==null){assets=bal;assetsHow='the balancing total printed on both sides of the face';}
+ // No subtotal rows at all (line items only): the bare footing row is total assets
+ // when it agrees to the sum of the asset line items — a section's LAST line item
+ // must never be mistaken for its subtotal.
+ var ncaSum=sumSec(asSide.items,'nca'),caSum=sumSec(asSide.items,'ca');
+ var lastBareA=null;asSide.items.forEach(function(it){if(it.value!==null&&!it.label)lastBareA=it.value;});
+ if(assets===null&&lastBareA!==null&&ncaSum!==null&&caSum!==null&&lastBareA===ncaSum+caSum){assets=lastBareA;assetsHow='the bare footing row at the foot of the assets side (agrees to the sum of the asset line items)';}
+ if(assets===null&&ncaSub!==null&&caSub!==null){assets=ncaSub+caSub;assetsHow='the footing of the assets side';}
+ if(assets===null&&lastBareA!==null){assets=lastBareA;assetsHow='the bare footing row at the foot of the assets side';}
+ // Equity base = share capital + all reserves: labelled total first, then the equity
+ // section's subtotal row, then the accounting equation, then the component sum.
+ var eqBase=null;
+ eqSide.items.forEach(function(it){if(eqBase===null&&/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds|total\s+net\s+assets/i.test(it.label)&&it.value!==null&&!/and\s+liabilit/i.test(it.label))eqBase=it.value;});
+ if(eqBase===null)eqBase=subOf(eqSide.items,'eq');
+ var nclSub=subOf(eqSide.items,'ncl'),clSub=subOf(eqSide.items,'cl');
+ if(eqBase===null&&bal!==null&&nclSub!==null&&clSub!==null){var e2=bal-nclSub-clSub;if(e2>0)eqBase=e2;}
+ if(eqBase===null){
+  // Line-items-only face (no subtotal rows anywhere): equity = statement total −
+  // liability line items, accepted only when it agrees to the equity line items.
+  var totE=bal!==null?bal:(eqSide===asSide?lastBareA:null),nclSum=sumSec(eqSide.items,'ncl'),clSum=sumSec(eqSide.items,'cl'),eqSum=sumSec(eqSide.items,'eq');
+  if(totE!==null&&nclSum!==null&&clSum!==null){var e3=totE-nclSum-clSum;if(e3>0&&(eqSum===null||e3===eqSum))eqBase=e3;}
+ }
+ if(eqBase===null)eqBase=sumSec(eqSide.items,'eq');
+ // The equity-classified loan line on the face, under non-current liabilities.
+ var loanFace=null;
+ eqSide.items.forEach(function(it){
+  if(it.sec!=='ncl'||!LOAN_LABEL_RE.test(it.label)||/bank/i.test(it.label))return;
+  var pr=loanPartyRel(it.label);
+  if(it.value!==null&&it.value>0)loanFace={amount:it.value,party:pr.party,relation:pr.relation,source:'face',included:true};
+  else if(!loanFace)loanFace={unreadable:true,party:pr.party,relation:pr.relation};
+ });
+ return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,loanFace:loanFace,curYear:curYear,sheet:sheet};
+}
+function plGridRegion(rows,sheet){
+ var yi=yearInfo(rows);
+ var vc=yi?yi.cols[0]:detectValueCol(rows);
+ if(vc===null||vc<0)return{rev:null,pbt:null};
+ var curYear=yi?yi.curYear:null;
+ var items=rows.map(function(r){return{label:sideLabel(r,0,vc),value:gNum(r[vc])};});
+ var rev=null;
+ for(var i=0;i<items.length&&!rev;i++){var it=items[i];if(it.value===null)continue;
+  if(/^revenue\s+reserve/i.test(it.label))continue;
+  for(var p=0;p<FIGLABELS.rev.length;p++){if(FIGLABELS.rev[p].test(it.label)){rev={value:it.value,context:'Revenue — “'+it.label+'” on the profit-or-loss face (sheet “'+sheet+'”)'+(curYear?', '+curYear+' column':''),confident:true};break;}}
+ }
+ // PBT — the before-ALL-taxes-and-levies rule, on the grid: the first profit line
+ // stated BEFORE the first tax/levy CHARGE line (a charge line must carry an amount;
+ // an empty WPPF/WWF heading line is not a charge).
+ var taxIdx=-1;
+ for(var t2=0;t2<items.length;t2++){var ti=items[t2];if(ti.value!==null&&ti.value!==0&&TAXLEVYSTART.test(ti.label)&&!/(profit|loss|surplus|deficit)/i.test(ti.label)){taxIdx=t2;break;}}
+ var pbt=null,pbtIdx=-1;
+ for(var j=0;j<items.length;j++){var pj=items[j];if(pj.value===null)continue;
+  if(/after\s+(tax|taxation|levies|levy|income tax)/i.test(pj.label))continue;
+  for(var r2=0;r2<FIGLABELS.pbt.length;r2++){if(FIGLABELS.pbt[r2].test(pj.label)){pbtIdx=j;pbt={value:pj.value,context:'Profit before tax and levies — “'+pj.label+'” on the profit-or-loss face (sheet “'+sheet+'”)'+(curYear?', '+curYear+' column':'')+' — the first profit line stated BEFORE all taxes and levies (deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies); no tax or levy line has been deducted from it',confident:true};break;}}
+  if(pbt)break;
+ }
+ if(pbt&&taxIdx>=0&&pbtIdx>taxIdx){pbt.confident=false;pbt.context+=' — CAUTION (PBT rule): this “before tax” line is stated AFTER a tax/levy charge line in the profit or loss, so it is after levies in substance and has NOT been taken automatically; no tax or levy has been added back — confirm the profit before ALL taxes and levies by hand';}
+ return{rev:rev,pbt:pbt,curYear:curYear};
+}
+function eqGridRegion(rows){
+ var totalCol=-1;
+ for(var i=0;i<Math.min(10,rows.length)&&totalCol<0;i++)rows[i].forEach(function(c,ci){if(typeof c==='string'&&/^total$/i.test(c.trim()))totalCol=ci;});
+ var closing=null;
+ rows.forEach(function(r){
+  var lab=sideLabel(r,0,totalCol>=0?totalCol:r.length);
+  if(!/balance\s+(as on|as at|at)|closing balance/i.test(lab))return;
+  var v=totalCol>=0?gNum(r[totalCol]):null;
+  if(v===null)for(var c=r.length-1;c>=0;c--){var vv=gNum(r[c]);if(vv!==null){v=vv;break;}}
+  if(v!==null)closing={value:v,context:lab};
+ });
+ return closing;
+}
+function cfGridRegion(rows){
+ var yi=yearInfo(rows);
+ var vc=yi?yi.cols[0]:detectValueCol(rows);
+ if(vc===null||vc<0)return null;
+ for(var i=0;i<rows.length;i++){
+  var lab=sideLabel(rows[i],0,vc),v=gNum(rows[i][vc]);
+  if(v===null)continue;
+  for(var r=0;r<FIGLABELS.pbt.length;r++)if(FIGLABELS.pbt[r].test(lab))return v;
+ }
+ return null;
+}
+function loanFallback(grids,curYear){
+ // The face loan line is unreadable (or missing): take the SAME loan from the trial
+ // balance — or, failing that, from a notes schedule. The row must be a LONG-TERM
+ // loan FROM a related party / associated company / director / shareholder: never a
+ // short-term borrowing (repayable on demand), never a loan TO a related party (an
+ // asset), never markup, interest, finance cost or a receivable, and the amount is
+ // never invented — it is the balance on that row. Only the CURRENT-year trial
+ // balance is used when the workbook carries several years of trial balances.
+ var cands=[];
+ function scan(g,srcKind){
+  g.rows.forEach(function(r){
+   var txt=rowText(r);
+   if(!/long[-\s]?term/i.test(txt)||!/loan/i.test(txt))return;
+   if(/short[-\s]?term/i.test(txt))return;
+   if(!/loans?\s+from|-\s*from\b/i.test(txt))return;
+   if(/markup|interest|unwinding|receivable|finance (cost|income)/i.test(txt))return;
+   var rel=/associated/i.test(txt)?'associated company':/related part/i.test(txt)?'related party':/director/i.test(txt)?'director':/shareholder/i.test(txt)?'shareholder':null;
+   if(!rel)return;
+   var amt=null;
+   r.forEach(function(c,ci){if(ci<2)return;var v=gNum(c);if(v!==null&&v!==0&&(amt===null||Math.abs(v)>Math.abs(amt)))amt=v;});
+   if(amt===null||amt<=0)return;
+   var party=null;
+   r.forEach(function(c){if(party===null&&typeof c==='string'&&/(limited|ltd)\b/i.test(c)){var mm=c.match(/from\s*-?\s*(.+)/i);party=titleCaseName((mm?mm[1]:c).split(/\s[-–—]\s/)[0].trim());}});
+   cands.push({amount:amt,party:party||titleCaseName(rel==='related party'?'Related parties':rel),relation:rel,source:srcKind});
+  });
+ }
+ var tbs=grids.filter(function(g){return g.kind==='tb';});
+ if(curYear){var yt=tbs.filter(function(g){return g.name.indexOf(String(curYear))>=0;});if(yt.length)tbs=yt;}
+ tbs.forEach(function(g){scan(g,'tb');});
+ if(!cands.length)grids.filter(function(g){return g.kind==='other';}).forEach(function(g){scan(g,'notes');});
+ if(!cands.length)return null;
+ if(cands.length===1)return{amount:cands[0].amount,party:cands[0].party,relation:cands[0].relation,source:cands[0].source,included:true};
+ var tot=0;cands.forEach(function(c){tot+=c.amount;});
+ return{amount:tot,party:cands.map(function(c){return c.party;}).join(' + '),relation:cands[0].relation,source:cands[0].source,included:true};
+}
+function extractGrids(grids){
+ var allText=grids.map(function(g){return g.text;}).join('\n');
+ var sc=docScale(allText);
+ var regions=[];grids.forEach(function(g){if(g.kind!=='tb')splitRegions(g).forEach(function(r){regions.push(r);});});
+ var found={pbt:null,rev:null,assets:null,equity:null};
+ var bs=null,soce=null,cfv=null,eqB=null,plYear=null;
+ regions.forEach(function(r){
+  if(r.kind==='pl'){var p=plGridRegion(r.rows,r.sheet);if(p.rev&&!found.rev)found.rev=p.rev;if(p.pbt&&!found.pbt)found.pbt=p.pbt;if(p.curYear)plYear=p.curYear;}
+  else if(r.kind==='bs'){var b=bsGridRegion(r.rows,r.sheet);if(b&&!bs)bs=b;}
+  else if(r.kind==='eq'){var e=eqGridRegion(r.rows);if(e&&!soce)soce=e;}
+  else if(r.kind==='cf'){var c=cfGridRegion(r.rows);if(c!==null&&cfv===null)cfv=c;}
+ });
+ if(bs){
+  if(bs.assets!==null)found.assets={value:bs.assets,context:'Total assets — '+bs.assetsHow+' of the statement of financial position (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+(bs.nca!==null&&bs.ca!==null?' — footing of the assets side: non-current assets '+fmt(bs.nca)+' + current assets '+fmt(bs.ca):'')+' (the two-column face was read side by side, each side in its own columns and its own year column — never concatenated across columns or years)',confident:true};
+  var loan=null;
+  if(bs.loanFace&&bs.loanFace.amount)loan={amount:bs.loanFace.amount,party:bs.loanFace.party,relation:bs.loanFace.relation,source:'face',included:true};
+  else{var fb=loanFallback(grids,bs.curYear||plYear);if(fb)loan=fb;}
+  if(bs.eqBase!==null){
+   eqB={base:bs.eqBase,loan:loan,soce:soce?soce.value:null,baseContext:'Share capital and reserves '+fmt(bs.eqBase)+' — the footing of the equity section of the statement of financial position face (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+': share capital + all reserves (revenue and capital nature)'};
+   found.equity={value:bs.eqBase+(loan?loan.amount:0),context:'',confident:true};
+  }
+ }
+ if(!found.equity&&soce){
+  found.equity={value:soce.value,context:'Taken from the statement of changes in equity — its closing total: “'+soce.context+'” (no equity total was found on the balance-sheet face; the closing total there must equal the equity on the face)',confident:true};
+  eqB={base:soce.value,loan:null,soce:soce.value,baseContext:found.equity.context};
+ }
+ if(cfv!==null&&found.pbt){
+  if(cfv===found.pbt.value)found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method)';
+  else if(found.pbt.confident)found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfv)+', which differs; the profit-or-loss figure is used';
+ }
+ ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];if(f)found[k]={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};});
+ if(eqB){
+  eqB.base=Math.round(eqB.base*sc.mult);
+  if(eqB.loan)eqB.loan.amount=Math.round(eqB.loan.amount*sc.mult);
+  if(eqB.soce!==null&&eqB.soce!==undefined)eqB.soce=Math.round(eqB.soce*sc.mult);
+  if(found.equity)found.equity.context=eqContext(eqB,found.equity.value);
+ }
+ return{found:found,eqBuild:eqB,scaleNote:sc.note};
+}
+function fillEntityPeriod(text){
+ var lines=text.split(/\n/);
+ var ent='';
+ for(var i=0;i<lines.length;i++){var L=lines[i].replace(/\u0001/g,' ').trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L.length>4&&L.length<90&&!/^---/.test(L)&&/(limited|ltd|foundation|authority)/i.test(L)){ent=L;break;}}
+ if(!ent){for(var j=0;j<Math.min(6,lines.length);j++){var L2=lines[j].replace(/\u0001/g,' ').trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L2.length>4&&L2.length<90&&!/^---/.test(L2)&&!/\d/.test(L2)&&!/statement|for the year|as at/i.test(L2)&&/\s/.test(L2)){ent=L2;break;}}}
+ if(ent)document.getElementById('inEntity').value=ent;
+ var per=extractPeriod(text);if(per)document.getElementById('inPeriod').value=per;
+}
+function handleWorkbook(grids,src){
+ // Kind detection, entity/period and the text retry all run on the FACE sheets only
+ // (BS / P&L / EQUITY / CF) — a notes or policy sheet must never flip the entity kind
+ // (a policy note mentioning “net assets” is not a public-sector face).
+ var faceText=grids.filter(function(g){return g.kind==='bs'||g.kind==='pl'||g.kind==='eq'||g.kind==='cf';}).map(function(g){return g.text;}).join('\n');
+ detectedKind=analyzeKind(faceText);
+ var hasFaces=grids.some(function(g){return g.kind==='bs'||g.kind==='pl';})||/statement of (financial position|profit or loss)/i.test(faceText);
+ if(!hasFaces){applyNoFaces(src);return;}
+ fillEntityPeriod(faceText);
+ if(detectedKind==='nonprofit')document.getElementById('inNpUse').value='owners';
+ var ex=extractGrids(grids);
+ // Any figure the grid pass could not read is retried on the FACE sheets only,
+ // through the text extractor — never on a trial-balance sheet.
+ var missing=['pbt','rev','assets','equity'].filter(function(k){return !ex.found[k];});
+ if(missing.length){
+  var tex=extractAll(faceText);
+  missing.forEach(function(k){if(tex.found[k])ex.found[k]=tex.found[k];});
+  if(!ex.eqBuild&&tex.eqBuild)ex.eqBuild=tex.eqBuild;
+ }
+ applyFound(ex.found,src,ex.scaleNote,ex.eqBuild);
 }
 var pendingSuggest=null;
 function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
-function applyFound(found,src,scaleNote){
+function eqBuildHTML(){
+ // The equity build-up, line by line: share capital + reserves + the equity-classified
+ // long-term loan (party named) = Total equity, then the SOCE cross-check in plain
+ // words. The loan carries its one-click removal: if it is not equity-classified for
+ // this client the auditor takes it out here; by default it is IN, under the standing
+ // determination that these related-party long-term loans are equity-classified.
+ var b=S.eqBuild;if(!b)return '';
+ var h='<h3>Equity build-up</h3>';
+ h+='<div class="xrow"><div><b>Share capital and reserves</b></div><b>PKR '+fmt(b.base)+'</b></div>';
+ if(b.loan){
+  h+='<div class="xrow"><div><b>Equity-classified long-term loan — '+esc(b.loan.party)+(b.loan.relation?' ('+esc(b.loan.relation)+')':'')+'</b></div><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>PKR '+(b.loan.included?fmt(b.loan.amount):'0 — removed')+'</b><button class="btn alt" id="eqLoanToggle">'+(b.loan.included?'Remove loan from equity':'Include loan in equity')+'</button></span></div>';
+ }
+ h+='<div class="xrow"><div><b>Total equity</b></div><b>PKR '+fmt(S.equity)+'</b></div>';
+ var sm=soceMsg(b,S.equity);
+ if(sm)h+='<p style="margin-top:8px">'+esc(sm)+'</p>';
+ return h;
+}
+function bindEqToggle(){
+ var t=document.getElementById('eqLoanToggle');if(!t)return;
+ t.onclick=function(){
+  var b=S.eqBuild;if(!b||!b.loan)return;
+  b.loan.included=!b.loan.included;
+  var tot=b.base+(b.loan.included?b.loan.amount:0);
+  document.getElementById('inEquity').value=tot;
+  S.src.equity={f:S.src.equity.f,l:eqContext(b,tot)};
+  readInputs();render();showBenchPrompt();
+  var blk=document.getElementById('eqBuildBlock');if(blk){blk.innerHTML=eqBuildHTML();bindEqToggle();}
+ };
+}
+function applyFound(found,src,scaleNote,eqBuild){
+ S.eqBuild=eqBuild||null;
  var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=0,pending=0,rows='';
  ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
   if(f)S.src[k]={f:src,l:f.context||''};
@@ -956,7 +1433,9 @@ function applyFound(found,src,scaleNote){
  S.uploaded=true;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
+ if(S.eqBuild&&(S.eqBuild.loan||S.eqBuild.soce!==null&&S.eqBuild.soce!==undefined))rows+='<div id="eqBuildBlock">'+eqBuildHTML()+'</div>';
  document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
+ bindEqToggle();
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated — the benchmark has been applied automatically below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
  var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='block';
@@ -1006,7 +1485,7 @@ function resetEngagement(){
  // period, figures, entity type, benchmark, rationale, comparison table, materiality
  // levels \u2014 may leak into the next engagement. The whole state is cleared first;
  // only what the new file provides is filled in afterwards.
- S.entity='';S.period='';S.type='profit';S.npUse='other';S.pbt=0;S.rev=0;S.assets=0;S.equity=0;S.bench='pbt';S.pct=5;S.pmPct=60;S.uploaded=false;S.noFaces=false;S.revisions=[];S.ledger=[];
+ S.entity='';S.period='';S.type='profit';S.npUse='other';S.pbt=0;S.rev=0;S.assets=0;S.equity=0;S.bench='pbt';S.pct=5;S.pmPct=60;S.uploaded=false;S.noFaces=false;S.revisions=[];S.ledger=[];S.eqBuild=null;
  S.src={pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}};
  detectedKind=null;whyAuto=true;pendingSuggest=null;
  document.getElementById('inEntity').value='';document.getElementById('inPeriod').value='';
@@ -1036,16 +1515,11 @@ function applyNoFaces(src){
 }
 function processText(text,src){
  detectedKind=analyzeKind(text);
- var lines=text.split(/\n/);
- var ent='';
- for(var i=0;i<lines.length;i++){var L=lines[i].trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L.length>4&&L.length<90&&!/^---/.test(L)&&/(limited|ltd|foundation|authority)/i.test(L)){ent=L;break;}}
- if(!ent){for(var j=0;j<Math.min(6,lines.length);j++){var L2=lines[j].trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L2.length>4&&L2.length<90&&!/^---/.test(L2)&&!/\d/.test(L2)&&!/statement|for the year|as at/i.test(L2)&&/\s/.test(L2)){ent=L2;break;}}}
- if(ent)document.getElementById('inEntity').value=ent;
- var per=extractPeriod(text);if(per)document.getElementById('inPeriod').value=per;
+ fillEntityPeriod(text);
  if(isTrialBalance(text)){applyNoFaces(src);return;}
  if(detectedKind==='nonprofit')document.getElementById('inNpUse').value='owners';
  var ex=extractAll(text);var found=ex.found;
- applyFound(found,src,ex.scale.note);
+ applyFound(found,src,ex.scale.note,ex.eqBuild);
 }
 function rawScan(buf){var txt=new Uint8Array(buf);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\n';}return s;}
 function pdfText(buf){
@@ -1075,20 +1549,13 @@ function runExtract(f){
   };rd.readAsArrayBuffer(f);
  } else {
   var rd2=new FileReader();rd2.onload=function(){
-   try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});var all='';
-    // Cell-by-cell read (never sheet_to_csv): each row's cells are joined with a control
-    // separator, so the current-year and comparative-year columns stay two separate
-    // values and the extractor takes the FIRST numeric cell \u2014 the current year. CSV
-    // text let a plain current-year number and a comma-formatted comparative merge into
-    // one giant concatenated number, and let the comparative win when it was stored as
-    // comma-formatted text.
-    wb.SheetNames.forEach(function(sn){
-     all+='--- Sheet: '+sn+' ---\n';
-     var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
-     rows.forEach(function(r){var cells=[];(r||[]).forEach(function(c){if(c===null||c===undefined)return;var s=(typeof c==='number')?String(c):String(c).trim();if(s!=='')cells.push(s);});if(cells.length)all+=cells.join(' \u0001 ')+'\n';});
-    });
-    processText(all,f.name);
-   }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser — type the figures below instead.';}
+   try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});
+    // GRID READ (never joined text): the workbook becomes one grid of cells per
+    // sheet and the faces are read sheet by sheet, each figure from the current-year
+    // column \u2014 the old text join let a plain current-year number and a comma-formatted
+    // comparative merge into one giant concatenated number.
+    handleWorkbook(wbToGrids(wb),f.name);
+   }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser \u2014 type the figures below instead.';}
   };rd2.readAsArrayBuffer(f);
  }
 }
@@ -1118,7 +1585,7 @@ document.getElementById('runAll').onclick=function(){
 };
 
 // Exports
-function figSrcText(k){var s=S.src&&S.src[k];if(!s||!s.l)return 'Typed by the auditor on the Dashboard';var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
+function figSrcText(k){var s=S.src&&S.src[k];if(!s||!s.l)return 'Typed by the auditor on the Dashboard';if(k==='equity'&&S.eqBuild&&S.eqBuild.loan)return s.l;var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
 function headerRows(){return [[S.entity],[S.period],['Subject: Materiality Computation / Calculation'],['Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)'],[]];}
 // Excel working paper — ONE sheet carrying all four parts, in the locked theme
 // (navy #1F3864 headings on white), with live formulas and print setup fitted to
@@ -1231,7 +1698,7 @@ function buildXlsxBytes(){
    {c:0,s:sel?11:7,v:benchLabel(k)},
    {c:1,s:sel?12:8,t:'n',v:amt},
    {c:2,s:sel?13:10,t:'n',v:pct},
-   {c:3,s:sel?12:8,f:'B'+(R+1)+'*C'+(R+1)+'/100',v:amt*pct/100},
+   {c:3,s:sel?12:8,f:'ROUND(B'+(R+1)+'*C'+(R+1)+'/100,0)',v:Math.round(amt*pct/100)},
    {c:4,s:sel?13:10,v:sel?'Yes':'—'},
    {c:5,s:sel?11:6,v:figSrcText(k)}]);
   benchRow[k]=r;
@@ -1536,6 +2003,126 @@ var TESTCASES=[
   'Total assets 1,500,000,000',
   'Total equity 800,000,000'].join('\n')}
 ];
+// Excel GRID cases — case 1 is the owner's real Hunza 2025 workbook reduced to its
+// decisive rows: a two-column balance sheet with 2025/2024 year headers on BOTH sides,
+// the “Long term loans from related parties” line UNREADABLE on the face (an error
+// cell — null here), the same loan readable in the trial balance, and the statement
+// of changes in equity closing BELOW total equity by exactly the loan. Case 2 has NO
+// equity-classified loan (a bank long-term loan and a short-term related-party
+// borrowing only) — equity must stay share capital + reserves and the SOCE must agree.
+var GRIDCASES=[
+ {name:'Excel grid — Hunza 2025 workbook layout (two-column BS, #REF! loan line on the face, trial-balance fallback, SOCE excludes the loan)',exp:{pbt:568214013,rev:22747532088,assets:22979405359,equity:9477390871},expBase:9058729820,expLoan:418661051,expParty:'Hunza Ghee Industries Pvt Limited',expSoce:9058729820,expSoceMsg:'exactly the equity-classified long-term loan',grids:[
+  {name:'BS',rows:[
+   [null,null,null,null,'HUNZA SUGAR MILLS (PVT.) LIMITED'],
+   [null,null,null,null,'STATEMENT OF FINANCIAL POSITION'],
+   [null,null,null,null,'AS AT SEPTEMBER 30, 2025'],
+   [null,null,null,null,null,null,null,'2025',null,'2024',null,null,null,null,'2025',null,'2024'],
+   [null,null,null,null,null,null,'Note','Rupees',null,'Rupees',null,null,null,'Note','Rupees',null,'Rupees'],
+   [null,null,null,null,'EQUITY AND LIABILITIES',null,null,null,null,null,null,'ASSETS'],
+   [null,null,null,null,'SHARE CAPITAL AND RESERVES',null,null,null,null,null,null,'NON CURRENT ASSETS'],
+   [null,null,null,null,'Share Capital'],
+   [null,null,null,null,'Authorized',null,5,2513560000,null,2513560000,null,'Property, plant and equipment',null,17,4520147861,null,4596668434],
+   [null,null,null,null,'Issued, subscribed and paid up',null,6,2513560000,null,2513560000,null,'Long term security deposits',null,19,41321006,null,26442104],
+   [null,null,null,null,'Revenue Reserve',null,null,null,null,null,null,'Long term investments',null,20,7678411850,null,7678411850],
+   [null,null,null,null,'Un-appropriated profit/(accumulated loss)',null,null,496997150,null,-109631601,null,'Deferred taxation',null,21,424543336,null,0],
+   [null,null,null,null,'Capital Reserve'],
+   [null,null,null,null,'Demerger reserve',null,7,6048172670,null,6048172670],
+   [null,null,null,null,null,null,null,9058729820,null,8452101069,null,null,null,null,12734801888,null,12379722357],
+   [null,null,null,null,'NON-CURRENT LIABILITIES'],
+   [null,null,null,null,null,'Long term loans from related parties'],
+   [null,null,null,null,null,'Long term loans from banks'],
+   [null,null,null,null,'Lease liabilities',null,8,0,null,0],
+   [null,null,null,null,'Retirement benefits',null,9,55514190,null,43461488],
+   [null,null,null,null,null,null,null,55514190,null,43461488],
+   [null,null,null,null,'CURRENT LIABILITIES',null,null,null,null,null,null,'CURRENT ASSETS'],
+   [null,null,null,null,'Trade and other payables',null,10,1357224179,null,1482345951,null,'Stock in trade',null,22,1507342648,null,3937575969],
+   [null,null,null,null,'Short term borrowings from banking companies',null,13,10662078872,null,9455043108,null,'Cash and bank balances',null,32,26968026,null,60500597],
+   [null,null,null,null,'Short term borrowings from related parties',null,14,98200000,null,235970904],
+   [null,null,null,null,null,null,null,13865161349,null,12018369858,null,null,null,null,10244603471,null,8134210058],
+   [null,null,null,null,null,null,null,22979405359,null,20513932415,null,null,null,null,22979405359,null,20513932415]]},
+  {name:'P & L ',rows:[
+   [null,'HUNZA SUGAR MILLS (PVT.) LIMITED'],
+   [null,'STATEMENT OF PROFIT OR LOSS'],
+   [null,'FOR THE YEAR ENDED SEPTEMBER 30, 2025'],
+   [null,null,null,null,null,null,null,'2025',null,'2024'],
+   [null,null,null,null,null,null,'Note','Rupees',null,'Rupees'],
+   [null,'Sales - net',null,null,null,null,33,22747532088,null,23581300939],
+   [null,'Cost of sales',null,null,null,null,34,-19057111445,null,-21066125811],
+   [null,'Gross Profit',null,null,null,null,null,3690420643,null,2515175128],
+   [null,'Operating Profit',null,null,null,null,null,2103581458,null,903984366],
+   [null,'Profit/(Loss) Before Levies and Income Tax',null,null,null,null,null,568214013,null,-2144424311],
+   [null,'Levies',null,null,null,null,40,-284444078,null,-287448592],
+   [null,'Profit/(Loss) Before Income Tax',null,null,null,null,null,283769935,null,-2431872903],
+   [null,'Income tax',null,null,null,null,41,321125617,null,-229290886],
+   [null,'Profit/(Loss) After Taxation',null,null,null,null,null,604895552,null,-2661163789]]},
+  {name:'EQUITY',rows:[
+   [null,'HUNZA SUGAR MILLS (PVT.) LIMITED'],
+   [null,'STATEMENT OF CHANGES IN EQUITY'],
+   [null,'FOR THE YEAR ENDED SEPTEMBER 30, 2025'],
+   [null,null,null,null,null,null,null,'Issued, subscribed and paid-up capital','Revenue reserves','Capital reserve','Total'],
+   [null,'Balance as on September 30, 2024',null,null,null,null,null,2513560000,-109631601,6048172670,8452101069],
+   [null,'Profit for the year',null,null,null,null,null,0,604895552,0,604895552],
+   [null,'Balance as on September 30, 2025',null,null,null,null,null,2513560000,496997150,6048172670,9058729820]]},
+  {name:'CF.',rows:[
+   [null,'HUNZA SUGAR MILLS (PVT.) LIMITED'],
+   [null,'STATEMENT OF CASH FLOWS'],
+   [null,'FOR THE YEAR ENDED SEPTEMBER 30, 2025'],
+   [null,null,null,null,'2025',null,'2024'],
+   [null,null,null,'Note','Rupees',null,'Rupees'],
+   [null,'CASH FLOWS FROM OPERATING ACTIVITIES'],
+   [null,'Profit/(loss) before taxation and levies',null,null,568214013,null,-2144424311]]},
+  {name:'Trial 2025',rows:[
+   ['Old Codes','Account Code','Particulars','Main Head','Sub Head','Division Clasification','Sub-Classification','Opening Balance',null,'Movement during the year'],
+   [null,2010020001,'LTL - FROM - HUNZA GHEE INDUSTRIES PVT LIMITED','Non-current liabilities','Long Term Loans Payables','Long Term Loan From Related Parties','Loan From Associated Company',0.43,0,418661051,418661051],
+   [null,2021110001,'STB - FROM - HUNZA GHEE INDUSTRIES PVT LIMITED','Current Liabilities','Short Term Borrowings From Related Parties','Short Term Borrowings From Related Parties','Associated Companies',0,98200000,1795900000,1795900000]]}
+ ]},
+ {name:'Excel grid — no equity-classified loan (bank long-term loan + short-term related-party borrowing only): Total equity is share capital + reserves, SOCE agrees',exp:{pbt:210000000,rev:3000000000,assets:1450000000,equity:700000000},expBase:700000000,expLoan:null,expSoce:700000000,expSoceMsg:'agrees with the closing total',grids:[
+  {name:'Balance Sheet',rows:[
+   ['Sialkot Agro (Pvt) Limited'],
+   ['Statement of Financial Position'],
+   ['As at 30 June 2026'],
+   [null,null,'2026','2025'],
+   ['Non-Current Assets'],
+   ['Property, plant and equipment',null,900000000,880000000],
+   [null,null,900000000,880000000],
+   ['Current Assets'],
+   ['Stock in trade',null,300000000,280000000],
+   ['Cash and bank balances',null,250000000,245000000],
+   [null,null,550000000,525000000],
+   ['Total assets',null,1450000000,1405000000],
+   ['Share Capital and Reserves'],
+   ['Issued, subscribed and paid-up share capital',null,500000000,500000000],
+   ['Revenue reserve',null,120000000,100000000],
+   ['Un-appropriated profit',null,80000000,60000000],
+   [null,null,700000000,660000000],
+   ['Non-Current Liabilities'],
+   ['Long term loans from banks',null,300000000,320000000],
+   [null,null,300000000,320000000],
+   ['Current Liabilities'],
+   ['Trade and other payables',null,400000000,380000000],
+   ['Short term borrowings from related parties',null,50000000,45000000],
+   [null,null,450000000,425000000],
+   ['Total equity and liabilities',null,1450000000,1405000000]]},
+  {name:'Profit and Loss',rows:[
+   ['Sialkot Agro (Pvt) Limited'],
+   ['Statement of Profit or Loss'],
+   ['For the year ended 30 June 2026'],
+   [null,null,'2026','2025'],
+   ['Sales - net',null,3000000000,2800000000],
+   ['Cost of sales',null,-2400000000,-2300000000],
+   ['Profit before taxation',null,210000000,180000000],
+   ['Taxation',null,-60000000,-50000000],
+   ['Profit after taxation',null,150000000,130000000]]},
+  {name:'Changes in Equity',rows:[
+   ['Sialkot Agro (Pvt) Limited'],
+   ['Statement of Changes in Equity'],
+   ['For the year ended 30 June 2026'],
+   ['Share capital','Reserves',null,'Total'],
+   ['Balance as at 1 July 2025',500000000,50000000,550000000],
+   ['Profit for the year',0,150000000,150000000],
+   ['Balance as at 30 June 2026',500000000,200000000,700000000]]}
+ ]}
+];
 function runSelfTest(){
  var total=0,passed=0,html='';
  TESTCASES.forEach(function(tc,idx){
@@ -1568,7 +2155,28 @@ function runSelfTest(){
  ];
  var urows='';uchk.forEach(function(u){total++;if(u[1])passed++;urows+='<tr><td>'+u[0]+'</td><td style="text-align:center">'+(u[1]?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';});
  html+='<h3>Unit checks — the four-number column split (case 16\u2019s exact lines)</h3><div style="overflow-x:auto"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>'+urows+'</tbody></table></div>';
- document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks and the four-number column-split unit checks. Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
+ // Excel GRID cases — the workbook extractor (sheet-by-sheet grids, year columns,
+ // two-column balance sheet, equity build-up, SOCE cross-check) on the Hunza 2025
+ // layout and on a no-loan workbook.
+ GRIDCASES.forEach(function(gc,gi){
+  var gs=gc.grids.map(function(g){var t=gridText(g.rows);return{name:g.name,rows:g.rows,text:t,kind:classifySheet(g.name,t)};});
+  var ex=extractGrids(gs);var grows='';
+  [['pbt','Profit before tax'],['rev','Revenue'],['assets','Total assets'],['equity','Total equity']].forEach(function(pr){
+   var k=pr[0];var exp=gc.exp[k];var got=ex.found[k]?ex.found[k].value:null;
+   var ok=(exp===got);total++;if(ok)passed++;
+   grows+='<tr><td>'+pr[1]+'</td><td class="num">'+fmt(exp)+'</td><td class="num">'+(got===null?'Not found':fmt(got))+'</td><td style="text-align:center">'+(ok?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';
+  });
+  var eb=ex.eqBuild;
+  var chk=[
+   ['Equity base — share capital + reserves = '+fmt(gc.expBase),!!eb&&eb.base===gc.expBase],
+   gc.expLoan===null?['No equity-classified loan — equity stays share capital + reserves',!!eb&&!eb.loan]:['Equity-classified loan = '+fmt(gc.expLoan)+' from '+gc.expParty,!!eb&&!!eb.loan&&eb.loan.amount===gc.expLoan&&eb.loan.party===gc.expParty],
+   ['SOCE closing total = '+fmt(gc.expSoce),!!eb&&eb.soce===gc.expSoce],
+   ['SOCE cross-check wording — “'+gc.expSoceMsg+'”',!!eb&&soceMsg(eb,ex.found.equity?ex.found.equity.value:0).indexOf(gc.expSoceMsg)>=0]
+  ];
+  chk.forEach(function(u){total++;if(u[1])passed++;grows+='<tr><td>'+u[0]+'</td><td class="num">—</td><td class="num">—</td><td style="text-align:center">'+(u[1]?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';});
+  html+='<h3>Grid case '+(gi+1)+' — '+esc(gc.name)+' <span class="badge b-navy">Excel grids</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Figure</th><th>Expected (PKR)</th><th>Picked (PKR)</th><th>Result</th></tr></thead><tbody>'+grows+'</tbody></table></div>';
+ });
+ document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks, the four-number column-split unit checks and '+GRIDCASES.length+' Excel grid cases (the Hunza 2025 workbook layout — two-column balance sheet, unreadable loan line, trial-balance fallback, SOCE cross-check). Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
 }
 S._lastOverall=overall();
 renderFlags();render();showBenchPrompt();
