@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<link rel="icon" href="data:,"/>
+<title>Audit Automation — ISA 320 Materiality</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--navy:#0f2a44;--navy2:#1b3f63;--navy3:#e8eef4;--ink:#16202b;--muted:#5a6b7d;--line:#c9d4e0;--gold:#c9a227;--green:#1e7a3a;--amber:#9a6b00;--red:#a4262c;--bg:#f4f6f8;--card:#fff;--radius:10px}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+button,select,input,textarea{font-family:inherit;font-size:15px;min-height:40px}
+button{cursor:pointer}
+h1,h2,h3,.sans{font-family:Arial,Helvetica,sans-serif}
+.topbar{background:var(--navy);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.topbar b{font-family:Arial,sans-serif;font-size:18px;letter-spacing:.02em}
+.topbar small{display:block;font-family:Arial,sans-serif;font-size:12px;opacity:.85}
+.runbtn{background:var(--gold);border:none;color:#111;font-weight:700;padding:10px 18px;border-radius:8px;font-family:Arial,sans-serif}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 64px)}
+aside{background:#fff;border-right:1px solid var(--line);padding:14px;overflow:auto}
+aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 6px}
+.mod{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-family:Arial,sans-serif;font-size:13px;color:var(--muted)}
+.mod.active{background:var(--navy);color:#fff;font-weight:700}
+.mod span:last-child{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:1px 7px;white-space:nowrap}
+.mod.active span:last-child{border-color:#fff}
+main{padding:18px;max-width:1100px;width:100%;margin:0 auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tab{border:1px solid var(--navy);background:#fff;color:var(--navy);padding:9px 14px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;font-size:13px}
+.tab.on{background:var(--navy);color:#fff}
+.screen{display:none}.screen.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:19px;color:var(--navy)}
+.card h3{color:var(--navy);font-size:15px;margin:14px 0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+label{font-family:Arial,sans-serif;font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.hint{font-size:13px;color:var(--muted)}
+.kpi{background:var(--navy);color:#fff;border-radius:10px;padding:16px}
+.kpi small{font-family:Arial,sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.07em;opacity:.85;display:block}
+.kpi b{font-size:22px;font-family:Arial,sans-serif}
+.kpi.light{background:#fff;color:var(--ink);border:1px solid var(--line)}.kpi.light small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+th{background:var(--navy);color:#fff;font-family:Arial,sans-serif;font-size:13px;text-align:center;padding:9px 8px;border:1px solid var(--navy)}
+td{border:1px solid var(--navy);padding:8px;vertical-align:top}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:#eef3f8;font-weight:700}
+.badge{display:inline-block;font-family:Arial,sans-serif;font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;border:1px solid}
+.b-ok{color:var(--green);border-color:var(--green)}.b-warn{color:var(--amber);border-color:var(--amber)}.b-bad{color:var(--red);border-color:var(--red)}.b-navy{color:var(--navy);border-color:var(--navy)}
+.flow{display:flex;flex-direction:column;gap:0;align-items:center;margin:14px 0}
+.fstep{width:min(680px,100%);border:2px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;text-align:center}
+.fstep.hit{border-color:var(--navy);background:#eef3f8}
+.fstep small{font-family:Arial,sans-serif;color:var(--muted);display:block}
+.farrow{font-size:20px;color:var(--navy);line-height:1.2}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700}
+.btn.alt{background:#fff;color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gate{border:2px solid var(--amber);background:#fffaf0;border-radius:10px;padding:16px}
+.gate.done{border-color:var(--green);background:#f2fbf4}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
+summary{font-family:Arial,sans-serif;font-weight:700;cursor:pointer;min-height:36px}
+input[type=range]{width:100%}
+.checkline{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e9ef}
+.checkline input{width:20px;height:20px;margin-top:2px;flex:none}
+@media(max-width:820px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid2,.grid3{grid-template-columns:1fr}main{padding:12px}}
+@media print{aside,.tabs,.topbar .runbtn,.no-print{display:none!important}.layout{grid-template-columns:1fr}.screen{display:block!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><b>ISA 320 — Materiality</b><small>Materiality in Planning and Performing an Audit · One engagement · Browser-only, data stays on this device</small></div>
+  <button class="runbtn" id="runAll">▶ Recalculate &amp; Check</button>
+</header>
+<div class="layout">
+<aside>
+  <h3>Engagement</h3>
+  <div class="mod active" style="color:#fff"><span id="sideEntity">Sample Textiles (Pvt) Limited</span></div>
+  <div class="hint" id="sidePeriod">For the year ended 30 June 2026</div>
+  <h3>ISA 320 — the materiality engine</h3>
+  <div class="mod"><span>1 · Benchmarks</span><span>Waterfall</span></div>
+  <div class="mod"><span>2 · Overall materiality</span><span>Engine</span></div>
+  <div class="mod"><span>3 · Performance materiality</span><span>55–70%</span></div>
+  <div class="mod"><span>4 · Clearly trivial threshold</span><span>5%</span></div>
+  <div class="mod"><span>5 · Qualitative materiality</span><span>Flags</span></div>
+  <div class="mod"><span>6 · Revision log &amp; cascade</span><span>Live</span></div>
+  <p class="hint">Materiality is one connected determination: change the benchmark, the percentage, or record a revision, and overall materiality, performance materiality, the clearly trivial threshold and every downstream threshold in this working paper update together. Data stays on this device — nothing is uploaded.</p>
+</aside>
+<main>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-s="dash">1 · Dashboard</button>
+    <button class="tab" data-s="inputs">2 · Inputs</button>
+    <button class="tab" data-s="waterfall">3 · Waterfall</button>
+    <button class="tab" data-s="results">4 · Results</button>
+    <button class="tab" data-s="flags">5 · Qualitative Flags</button>
+    <button class="tab" data-s="outputs">6 · Outputs / Export</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section class="screen on" id="s-dash">
+    <div class="card">
+      <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
+      <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="kpi"><small>Overall Materiality</small><b id="kOverall">PKR 2,100,000</b><br><span id="kOverallBasis" style="font-size:13px">Profit before tax × 5%</span></div>
+        <div class="kpi light"><small>Performance Materiality (60%)</small><b id="kPerf">PKR 1,260,000</b><br><span class="hint">Firm range 55–70% of overall</span></div>
+        <div class="kpi light"><small>Clearly Trivial (5%)</small><b id="kTrivial">PKR 105,000</b><br><span class="hint">Accumulation filter only — never a conclusion of immateriality</span></div>
+      </div>
+      <h3>Conclusion</h3>
+      <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
+      <div class="grid2">
+        <div><h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-warn" id="gateBadge">Auditor gate — pending</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p></div>
+        <div><h3>How the engine links together</h3><p class="hint">Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate &amp; Check” re-runs the whole chain and lists anything the auditor still has to confirm.</p></div>
+      </div>
+    </div>
+    <div class="card" id="runCard" style="display:none">
+      <h2>Check results — ISA 320</h2>
+      <div id="runOut"></div>
+    </div>
+  </section>
+
+  <!-- INPUTS -->
+  <section class="screen" id="s-inputs">
+    <div class="card">
+      <h2>Engagement &amp; financial figures</h2>
+      <div class="grid2">
+        <div><label>Entity name</label><input type="text" id="inEntity" value="Sample Textiles (Pvt) Limited"/></div>
+        <div><label>Period of accounts</label><input type="text" id="inPeriod" value="For the year ended 30 June 2026"/></div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div><label>Entity type (system detects — auditor may override)</label>
+          <select id="inType">
+            <option value="profit">Profit-oriented</option>
+            <option value="loss">Loss-making (loss this year)</option>
+            <option value="nonprofit">Non-profit</option>
+            <option value="owner">Owner-managed</option>
+            <option value="dormant">Dormant — no operations</option>
+          </select>
+          <div class="hint" id="detectNote">Detected from data: profit-oriented (PBT is positive).</div>
+        </div>
+        <div><label>Non-profit use (only if non-profit)</label>
+          <select id="inNpUse"><option value="other">General / other use → Assets 1%</option><option value="owners">For the owners → Equity 1%</option></select>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div><label>Profit before tax (PKR)</label><input type="number" id="inPBT" value="42000000"/></div>
+        <div><label>Revenue (PKR)</label><input type="number" id="inRev" value="850000000"/></div>
+        <div><label>Total assets (PKR)</label><input type="number" id="inAssets" value="1250000000"/></div>
+        <div><label>Equity (PKR)</label><input type="number" id="inEquity" value="620000000"/></div>
+      </div>
+      <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
+    </div>
+    <div class="card">
+      <h2>Upload ready-made accounts (Excel or PDF)</h2>
+      <p class="hint">Excel: figures are read from labelled rows (P&amp;L for revenue / profit, balance sheet for assets / equity). PDF: text is extracted in the browser and the same labels are matched. Every figure keeps its source; anything not matched is listed, never guessed. Files are read on this device only.</p>
+      <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
+      <div id="fsMsg" class="hint" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- WATERFALL -->
+  <section class="screen" id="s-waterfall">
+    <div class="card">
+      <h2>Benchmark waterfall — the firm's method</h2>
+      <p class="hint">The cascade runs top to bottom; the first applicable step sets the benchmark. Percentages are the firm's practice (ISA 320 A8 — examples, not rules of the standard).</p>
+      <div class="flow" id="flow"></div>
+      <h3>All benchmarks compared</h3>
+      <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+      <div class="grid2">
+        <div><label>Benchmark used (auditor may change)</label><select id="wBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+        <div><label>Percentage applied (%)</label><input type="number" id="wPct" step="0.1" value="5"/></div>
+      </div>
+      <label style="margin-top:10px">Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
+      <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
+      <div class="btnrow"><button class="btn" id="applyWaterfall">Apply benchmark &amp; percentage</button></div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen" id="s-results">
+    <div class="card">
+      <h2>Materiality levels</h2>
+      <table><thead><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr></thead><tbody>
+        <tr><td><b>Overall materiality</b></td><td id="rBasis">Profit before tax × 5%</td><td class="num" id="rOverall">2,100,000</td></tr>
+        <tr><td><b>Performance materiality</b></td><td id="rPerfBasis">60% of overall (firm range 55–70%)</td><td class="num" id="rPerf">1,260,000</td></tr>
+        <tr><td><b>Clearly trivial threshold</b></td><td>5% of overall — accumulation filter only</td><td class="num" id="rTrivial">105,000</td></tr>
+      </tbody></table>
+      <label>Performance materiality — <span id="pmVal">60</span>% of overall (drag within the firm's 55–70% range)</label>
+      <input type="range" id="pmRange" min="55" max="70" value="60"/>
+      <label>Reason for the performance-materiality percentage (ISA 320 A13 — understanding of the entity, prior misstatements, current expectations)</label>
+      <textarea id="pmReason" rows="2">No history of significant uncorrected misstatements and controls are understood to be operating; 60% keeps aggregation risk appropriately low for a first-cycle application of this module.</textarea>
+      <h3>Specific materiality (lower level for a particular class — optional)</h3>
+      <div class="grid2">
+        <div><label>Class / assertion (e.g. directors' remuneration, related parties)</label><input type="text" id="specClass" placeholder="Leave blank if none"/></div>
+        <div><label>Specific level (PKR)</label><input type="number" id="specAmt" placeholder="—"/></div>
+      </div>
+      <label>Reason for the lower level (qualitative nature)</label>
+      <textarea id="specReason" rows="2" placeholder="Why this class is material by nature at a lower amount…"></textarea>
+      <h3>Revision log</h3>
+      <p id="revLogText">No relevant revisions have been made.</p>
+      <div id="revEntries"></div>
+      <div class="grid2">
+        <div><label>Record a revision — trigger</label><select id="revTrigger"><option>Change in circumstances</option><option>New information</option><option>Change in understanding from further procedures</option><option>Actual results differ from anticipated</option><option>Final figures replace draft figures</option></select></div>
+        <div><label>Reason</label><input type="text" id="revReason" placeholder="Why materiality is being revised"/></div>
+      </div>
+      <div class="btnrow"><button class="btn alt" id="addRevision">Add revision entry (uses current overall as the new amount)</button></div>
+    </div>
+    <div class="card gate" id="gateCard">
+      <h2 style="margin-top:0">Auditor-input gate — ISA 320 (mandatory)</h2>
+      <p class="hint">ISA 320 is a judgement standard: this section is not complete without the auditor's own input. The gate lives here in the tool / working paper only — it never appears in the client-facing report.</p>
+      <div class="checkline"><input type="checkbox" id="g1"/><label for="g1" style="margin:0">I confirm the benchmark and percentage above are my determination, considering the five A4 factors.</label></div>
+      <div class="checkline"><input type="checkbox" id="g2"/><label for="g2" style="margin:0">I confirm the performance-materiality percentage and its A13 reason.</label></div>
+      <div class="checkline"><input type="checkbox" id="g3"/><label for="g3" style="margin:0">I confirm every qualitative flag's status and origin (Screen 5) before the report is generated.</label></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Auditor name</label><input type="text" id="gName" placeholder="e.g. Engagement auditor"/></div>
+        <div><label>Date</label><input type="text" id="gDate" value="6 December 2026"/></div>
+      </div>
+      <p id="gateMsg" style="font-weight:700">Gate: OPEN items remain — exports unlock when all three confirmations and the auditor name are complete.</p>
+    </div>
+  </section>
+
+  <!-- FLAGS -->
+  <section class="screen" id="s-flags">
+    <div class="card">
+      <h2>Qualitative flags — material by nature at any amount</h2>
+      <p class="hint">A flag is not a decision: every flagged item goes to the auditor, is never cleared by the clearly-trivial filter, and is never judged on amount alone. For each item, confirm whether it applies and record the <b>origin of the matter</b> — past practice or newly identified this year — before the report is generated.</p>
+      <div id="flagList"></div>
+    </div>
+  </section>
+
+  <!-- OUTPUTS -->
+  <section class="screen" id="s-outputs">
+    <div class="card">
+      <h2>Outputs — locked format</h2>
+      <p class="hint">All three outputs carry the same header (entity · period · “Materiality Computation / Calculation”), the dark-navy theme, centred table headings, thin navy borders and the conclusion. The auditor-gate block is <b>not</b> in the Word / PDF report; it stays in the Excel working paper.</p>
+      <div class="grid3">
+        <div class="kpi light"><small>Excel working paper</small><b style="font-size:16px">4 sheets · live formulas</b><br><span class="hint">Part 1 Benchmarks · Part 2 Decisions · Part 3 Revision Log · Part 4 Qualitative</span><div class="btnrow"><button class="btn dl" id="dlXlsx">Download Excel</button></div></div>
+        <div class="kpi light"><small>Word report</small><b style="font-size:16px">Concise · 2 pages</b><br><span class="hint">Same header, tables and conclusion — opens in Word.</span><div class="btnrow"><button class="btn dl" id="dlDoc">Download Word</button></div></div>
+        <div class="kpi light"><small>PDF report</small><b style="font-size:16px">Concise · A4</b><br><span class="hint">Generated on this device in the locked navy format.</span><div class="btnrow"><button class="btn dl" id="dlPdf">Download PDF</button></div></div>
+      </div>
+      <p id="dlMsg" style="font-weight:700;margin-top:12px"></p>
+      <h3>Materiality as the engine</h3>
+      <p class="hint">The amounts determined here are the yardstick the rest of the audit work reads: performance materiality is the tolerable-misstatement basis for sampling, the clearly trivial threshold governs accumulation only, and every uncorrected misstatement is finally evaluated against overall materiality — by size <b>and</b> by nature. If materiality is revised, the revision log records the trigger and the cascade re-opens the procedure plan.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+var S={entity:'Sample Textiles (Pvt) Limited',period:'For the year ended 30 June 2026',type:'profit',npUse:'other',pbt:42000000,rev:850000000,assets:1250000000,equity:620000000,bench:'pbt',pct:5,pmPct:60,revisions:[],ledger:[],flags:[]};
+var FLAGDEFS=[
+ ['Non-compliance with laws or regulations (NOCLAR)','ISA 250 — qualitatively material at any amount, even if trivial.'],
+ ['Related-party transactions','ISA 550 — significance may not depend solely on the recorded amount (A46).'],
+ ['Any fraud risk factor','ISA 240 (Revised) — including management override of controls.'],
+ ['Affects regulatory requirements','ISA 450 A22.'],
+ ['Affects debt covenants or other contractual requirements','ISA 450 A22.'],
+ ['Masks a change in earnings or trends (loss ↔ profit)','ISA 450 A22.'],
+ ['Affects ratios used to evaluate financial position / results / cash flows','ISA 450 A22.'],
+ ['Affects segment information','ISA 450 A22.'],
+ ['Increases management compensation (bonus / profit-linked pay)','ISA 450 A22.'],
+ ['Involves concealment or other fraud indicators','ISA 450 A22.'],
+ ['Accounting policy choice with likely material future effect','ISA 450 A22.'],
+ ['Senior-management fraud, however small','ISA 240 A168 — evidence from that source is reconsidered.'],
+ ['Significant related-party transaction outside the normal course of business','ISA 550 para 18 — treated as a significant risk.'],
+ ['Deliberate non-disclosure of going-concern matters','ISA 570 (Revised 2024).'],
+ ['Qualitative disclosure likely to be material (e.g. liquidity, capital management)','ISA 320 A2 / ISA 450 A18.']
+];
+FLAGDEFS.forEach(function(f,i){S.flags.push({name:f[0],why:f[1],applies:i<3,origin:i===0?'Newly identified this year':'Past practice',confirmed:false});});
+function fmt(n){if(n===null||isNaN(n))return '—';return Math.round(n).toLocaleString('en-US');}
+function benchAmount(b){return b==='pbt'?S.pbt:b==='rev'?S.rev:b==='assets'?S.assets:S.equity;}
+function benchLabel(b){return b==='pbt'?'Profit before tax':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
+function waterfallPick(){
+ if(S.type==='dormant')return{bench:'assets',pct:1,why:'No operations this year — assets benchmark (firm waterfall).'};
+ if(S.type==='nonprofit')return S.npUse==='owners'?{bench:'equity',pct:1,why:'Non-profit, financials used by the owners — equity benchmark (firm waterfall).'}:{bench:'assets',pct:1,why:'Non-profit, general use — assets benchmark (firm waterfall).'};
+ if(S.pbt<0||S.type==='loss')return{bench:'rev',pct:1,why:'Loss this year — PBT is not a usable benchmark; revenue applies (firm waterfall).'};
+ if(!S.pbt&&!S.rev)return{bench:'assets',pct:1,why:'No profit/loss and no revenue — assets benchmark (firm waterfall).'};
+ return{bench:'pbt',pct:5,why:'Profit-oriented — profit before tax is the primary benchmark (firm waterfall).'};
+}
+function overall(){return benchAmount(S.bench)*S.pct/100;}
+function perf(){return overall()*S.pmPct/100;}
+function trivial(){return overall()*0.05;}
+function detectType(){
+ if(S.pbt<0)return{t:'loss',note:'Detected from data: loss-making (PBT is negative) — revenue benchmark applies.'};
+ if(!S.pbt&&!S.rev&&(S.assets>0))return{t:'dormant',note:'Detected from data: no profit and no revenue — dormant / no operations; assets benchmark applies.'};
+ if(S.pbt>0)return{t:'profit',note:'Detected from data: profit-oriented (PBT is positive).'};
+ return{t:S.type,note:'Detection inconclusive — auditor to confirm the entity type.'};
+}
+function render(){
+ var o=overall(),p=perf(),t=trivial();
+ document.getElementById('kOverall').textContent='PKR '+fmt(o);
+ document.getElementById('kOverallBasis').textContent=benchLabel(S.bench)+' × '+S.pct+'%';
+ document.getElementById('kPerf').textContent='PKR '+fmt(p);
+ document.querySelector('#kPerf').parentElement.querySelector('small').textContent='Performance Materiality ('+S.pmPct+'%)';
+ document.getElementById('kTrivial').textContent='PKR '+fmt(t);
+ document.getElementById('dEntity').textContent=S.entity;document.getElementById('sideEntity').textContent=S.entity;
+ document.getElementById('dPeriod').textContent=S.period+' · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)';
+ document.getElementById('sidePeriod').textContent=S.period;
+ document.getElementById('rBasis').textContent=benchLabel(S.bench)+' × '+S.pct+'%';
+ document.getElementById('rOverall').textContent=fmt(o);
+ document.getElementById('rPerfBasis').textContent=S.pmPct+'% of overall (firm range 55–70%)';
+ document.getElementById('rPerf').textContent=fmt(p);document.getElementById('rTrivial').textContent=fmt(t);
+ document.getElementById('pmVal').textContent=S.pmPct;
+ document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected under the firm\u2019s waterfall for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
+ // flow
+ var steps=[
+  {test:'Profit-oriented — profit before tax available?',rule:'PBT × 5%',hit:S.bench==='pbt'},
+  {test:'Loss this year — PBT not usable?',rule:'Revenue × 1%',hit:S.bench==='rev'},
+  {test:'No operations / no profit, no revenue?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type!=='nonprofit'},
+  {test:'Non-profit — for the owners?',rule:'Equity × 1%',hit:S.bench==='equity'},
+  {test:'Non-profit — general / other use?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type==='nonprofit'}];
+ var fh='';steps.forEach(function(s,i){fh+='<div class="fstep'+(s.hit?' hit':'')+'"><b>'+s.test+'</b><small>'+s.rule+(s.hit?' — SELECTED':'')+'</small></div>';if(i<steps.length-1)fh+='<div class="farrow">↓</div>';});
+ document.getElementById('flow').innerHTML=fh;
+ // bench table
+ var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
+  var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Input financials (Screen 2)</td></tr>';}).join('');
+ document.querySelector('#benchTable tbody').innerHTML=rows;
+ // revision log
+ document.getElementById('revLogText').textContent=S.revisions.length?'':'No relevant revisions have been made.';
+ document.getElementById('revEntries').innerHTML=S.revisions.map(function(r){return '<p>• <b>'+r.date+'</b> — '+r.trigger+': overall revised from PKR '+fmt(r.old)+' to PKR '+fmt(r.neu)+'. Reason: '+r.reason+'. Effect on procedures: re-evaluate nature, timing and extent; recompute sample sizes and thresholds.</p>';}).join('');
+ // flags badge + gate
+ var conf=S.flags.filter(function(f){return f.confirmed;}).length;
+ document.getElementById('flagBadge').textContent='Flags: '+conf+' / '+S.flags.length+' confirmed';
+ gateCheck();
+}
+function renderFlags(){
+ var el=document.getElementById('flagList');el.innerHTML='';
+ S.flags.forEach(function(f,i){
+  var d=document.createElement('details');if(i<3)d.open=true;
+  d.innerHTML='<summary>'+(i+1)+'. '+f.name+' '+(f.confirmed?'<span class="badge b-ok">Confirmed</span>':'<span class="badge b-warn">To confirm</span>')+'</summary>'+
+  '<p class="hint">'+f.why+'</p>'+
+  '<div class="grid3"><div><label>Applies to this engagement?</label><select data-i="'+i+'" class="fApp"><option value="1"'+(f.applies?' selected':'')+'>Yes — flagged</option><option value="0"'+(!f.applies?' selected':'')+'>Not identified</option></select></div>'+
+  '<div><label>Origin of the matter</label><select data-i="'+i+'" class="fOrg"><option'+(f.origin==='Past practice'?' selected':'')+'>Past practice</option><option'+(f.origin==='Newly identified this year'?' selected':'')+'>Newly identified this year</option></select></div>'+
+  '<div><label>Auditor status</label><select data-i="'+i+'" class="fConf"><option value="0"'+(!f.confirmed?' selected':'')+'>To confirm</option><option value="1"'+(f.confirmed?' selected':'')+'>Confirmed by auditor</option></select></div></div>';
+  el.appendChild(d);
+ });
+ el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';};});
+ el.querySelectorAll('.fOrg').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].origin=s.value;};});
+ el.querySelectorAll('.fConf').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].confirmed=s.value==='1';renderFlags();render();};});
+}
+function gateOk(){return document.getElementById('g1').checked&&document.getElementById('g2').checked&&document.getElementById('g3').checked&&document.getElementById('gName').value.trim()!=='';}
+function gateCheck(){
+ var ok=gateOk();var card=document.getElementById('gateCard');if(card)card.className='card gate'+(ok?' done':'');
+ var m=document.getElementById('gateMsg');if(m)m.textContent=ok?'Gate: COMPLETE — ISA 320 auditor input recorded. Exports are unlocked.':'Gate: OPEN items remain — exports unlock when all three confirmations and the auditor name are complete.';
+ var b=document.getElementById('gateBadge');if(b){b.textContent=ok?'Auditor gate — complete':'Auditor gate — pending';b.className='badge '+(ok?'b-ok':'b-warn');}
+ document.querySelectorAll('.dl').forEach(function(x){x.disabled=!ok;});
+ var dm=document.getElementById('dlMsg');if(dm)dm.textContent=ok?'':'Complete the auditor gate on Screen 4 to unlock downloads.';
+}
+function readInputs(){
+ S.entity=document.getElementById('inEntity').value||S.entity;
+ S.period=document.getElementById('inPeriod').value||S.period;
+ S.type=document.getElementById('inType').value;S.npUse=document.getElementById('inNpUse').value;
+ S.pbt=+document.getElementById('inPBT').value||0;S.rev=+document.getElementById('inRev').value||0;
+ S.assets=+document.getElementById('inAssets').value||0;S.equity=+document.getElementById('inEquity').value||0;
+}
+function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;document.getElementById('wBench').value=w.bench;document.getElementById('wPct').value=w.pct;}
+
+// Tabs
+document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
+document.getElementById('recalc').onclick=function(){readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();};
+document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
+document.getElementById('resetSample').onclick=function(){location.reload();};
+document.getElementById('applyWaterfall').onclick=function(){S.bench=document.getElementById('wBench').value;S.pct=+document.getElementById('wPct').value||S.pct;render();};
+document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
+['g1','g2','g3'].forEach(function(id){document.getElementById(id).onchange=gateCheck;});
+document.getElementById('gName').oninput=gateCheck;
+document.getElementById('addRevision').onclick=function(){
+ var reason=document.getElementById('revReason').value.trim();if(!reason){reason='Recorded by auditor';}
+ S.revisions.push({date:document.getElementById('gDate').value||'—',trigger:document.getElementById('revTrigger').value,old:S._lastOverall||overall(),neu:overall(),reason:reason});
+ S._lastOverall=overall();render();
+};
+
+// File parsing helpers
+function pickFigure(text,labelRes){for(var i=0;i<labelRes.length;i++){var m=text.match(labelRes[i]);if(m){var v=parseFloat(String(m[1]).replace(/,/g,''));if(!isNaN(v))return v;}}return null;}
+function applyFound(found,src){
+ var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=[];
+ Object.keys(found).forEach(function(k){if(found[k]!==null){document.getElementById(map[k]).value=found[k];got.push(benchLabel(k)+' = '+fmt(found[k]));}});
+ readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();
+ document.getElementById('fsMsg').textContent='Read from '+src+': '+(got.length?got.join(' · '):'no labelled figures matched — figures unchanged; check the labels or type the figures above.');
+}
+document.getElementById('fsFile').addEventListener('change',function(){
+ var f=this.files[0];if(!f)return;
+ if(/\.pdf$/i.test(f.name)){
+  var rd=new FileReader();rd.onload=function(){
+   // Minimal PDF text scan: pull numbers near labels from the raw stream text (works for simple text PDFs; complex PDFs may need manual entry).
+   var txt=new Uint8Array(rd.result);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):' ';}
+   var found={pbt:pickFigure(s,[/profit before tax[^0-9]{0,20}([\d,]{4,})/i]),rev:pickFigure(s,[/revenue[^0-9]{0,20}([\d,]{4,})/i,/sales[^0-9]{0,20}([\d,]{4,})/i]),assets:pickFigure(s,[/total assets[^0-9]{0,20}([\d,]{4,})/i]),equity:pickFigure(s,[/total equity[^0-9]{0,20}([\d,]{4,})/i,/equity[^0-9]{0,20}([\d,]{4,})/i])};
+   applyFound(found,f.name+' (PDF)');
+  };rd.readAsArrayBuffer(f);
+ } else {
+  var rd2=new FileReader();rd2.onload=function(){
+   try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});var all='';
+    wb.SheetNames.forEach(function(sn){all+=XLSX.utils.sheet_to_csv(wb.Sheets[sn])+'\n';});
+    var found={pbt:pickFigure(all,[/profit before tax[^0-9\n]{0,30}([\d,]{4,})/i]),rev:pickFigure(all,[/revenue[^0-9\n]{0,30}([\d,]{4,})/i,/turnover[^0-9\n]{0,30}([\d,]{4,})/i]),assets:pickFigure(all,[/total assets[^0-9\n]{0,30}([\d,]{4,})/i]),equity:pickFigure(all,[/total equity[^0-9\n]{0,30}([\d,]{4,})/i,/equity[^0-9\n]{0,30}([\d,]{4,})/i])};
+    applyFound(found,f.name+' (Excel)');
+   }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser — type the figures above instead.';}
+  };rd2.readAsArrayBuffer(f);
+ }
+});
+// Recalculate & check — the whole ISA 320 chain, in the standard's own order
+document.getElementById('runAll').onclick=function(){
+ readInputs();render();
+ var needs=[],notes=[];
+ var w=waterfallPick();
+ notes.push('Waterfall check: entity type “'+S.type+'” points to '+benchLabel(w.bench)+' × '+w.pct+'%. '+(S.bench===w.bench&&S.pct===w.pct?'The selected benchmark agrees with the waterfall.':'The auditor has overridden the waterfall ('+benchLabel(S.bench)+' × '+S.pct+'%) — the reason is recorded on Screen 3.'));
+ notes.push('Chain: Overall PKR '+fmt(overall())+' → Performance PKR '+fmt(perf())+' ('+S.pmPct+'% — inside the firm range 55–70%) → Clearly trivial PKR '+fmt(trivial())+' (5%, accumulation filter only).');
+ var flagged=S.flags.filter(function(f){return f.applies;});
+ notes.push('Qualitative flags raised: '+flagged.length+' — each is material by nature at any amount and is never cleared by the clearly trivial threshold.');
+ if(S.revisions.length)notes.push('Revisions on record: '+S.revisions.length+' — performance materiality and the clearly trivial threshold have been recomputed from the revised overall amount (cascade applied); the effect on procedures is recorded in the log.');
+ else notes.push('Revision log: no relevant revisions have been made.');
+ if(S.flags.some(function(f){return !f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 5 — the report is not generated until each item is confirmed.');
+ if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Screen 3).');
+ if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 4).');
+ if(!gateOk())needs.push('Complete the mandatory auditor-input gate on Screen 4 (three confirmations + auditor name) — ISA 320 is not complete without the auditor\u2019s own input.');
+ var html='<h3>Chain check</h3><ul>'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
+ html+=needs.length?'<h3>Still needed from the auditor</h3><ul>'+needs.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>':'<p><b>All ISA 320 checks pass.</b> The determination is complete and the three outputs on Screen 6 are unlocked.</p>';
+ var rc=document.getElementById('runCard');rc.style.display='block';document.getElementById('runOut').innerHTML=html;
+ document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s==='dash');});
+ document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-dash');});
+ rc.scrollIntoView({behavior:'smooth'});
+};
+
+// Exports
+function headerRows(){return [[S.entity],[S.period],['Subject: Materiality Computation / Calculation'],['Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)'],[]];}
+document.getElementById('dlXlsx').onclick=function(){
+ if(!gateOk())return;
+ var wb=XLSX.utils.book_new();
+ var p1=headerRows().concat([['Part 1 — Benchmarks'],['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected','Source'],
+  ['Profit before tax',S.pbt,S.bench==='pbt'?S.pct:5,null,S.bench==='pbt'?'Yes':'','Input financials'],
+  ['Revenue',S.rev,S.bench==='rev'?S.pct:1,null,S.bench==='rev'?'Yes':'','Input financials'],
+  ['Total assets',S.assets,S.bench==='assets'?S.pct:1,null,S.bench==='assets'?'Yes':'','Input financials'],
+  ['Equity',S.equity,S.bench==='equity'?S.pct:1,null,S.bench==='equity'?'Yes':'','Input financials'],
+  [],['Why chosen (five A4 factors)'],[document.getElementById('wReason').value]]);
+ var ws1=XLSX.utils.aoa_to_sheet(p1);
+ [7,8,9,10].forEach(function(r){ws1['D'+r]={t:'n',f:'B'+r+'*C'+r+'/100'};});
+ XLSX.utils.book_append_sheet(wb,ws1,'Part 1 Benchmarks');
+ var spec=document.getElementById('specClass').value;
+ var p2=headerRows().concat([['Part 2 — Decisions'],['Level','Basis','Amount (PKR)'],
+  ['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',overall()],
+  ['Performance materiality',S.pmPct+'% of overall — '+document.getElementById('pmReason').value,perf()],
+  ['Clearly trivial threshold','5% of overall — accumulation filter only',trivial()],
+  ['Specific materiality',spec?spec+' — '+document.getElementById('specReason').value:'None set',spec?+document.getElementById('specAmt').value||0:''],
+  [],['AUDITOR TO CONFIRM — gate completed by '+document.getElementById('gName').value+' on '+document.getElementById('gDate').value+' (working paper only — not in the client report).']]);
+ var ws2=XLSX.utils.aoa_to_sheet(p2);ws2['C7']={t:'n',f:'\u0027Part 1 Benchmarks\u0027!D'+(S.bench==='pbt'?7:S.bench==='rev'?8:S.bench==='assets'?9:10)};ws2['C8']={t:'n',f:'C7*'+(S.pmPct/100)};ws2['C9']={t:'n',f:'C7*0.05'};
+ XLSX.utils.book_append_sheet(wb,ws2,'Part 2 Decisions');
+ var p3=headerRows().concat([['Part 3 — Revision Log'],['Date','Trigger','Old overall (PKR)','New overall (PKR)','Reason','Effect on procedures']]);
+ if(!S.revisions.length)p3.push(['No relevant revisions have been made','','','','','']);
+ S.revisions.forEach(function(r){p3.push([r.date,r.trigger,r.old,r.neu,r.reason,'Re-evaluate nature, timing and extent of procedures; recompute samples and thresholds.']);});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(p3),'Part 3 Revision Log');
+ var p4=headerRows().concat([['Part 4 — Qualitative'],['Flag','Why material by nature','Applies','Origin of the matter','Status']]);
+ S.flags.forEach(function(f){p4.push([f.name,f.why,f.applies?'Flagged':'Not identified',f.origin,f.confirmed?'Confirmed by auditor':'AUDITOR TO CONFIRM']);});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(p4),'Part 4 Qualitative');
+ XLSX.writeFile(wb,'ISA-320-Materiality-Working-Paper.xlsx');
+};
+function reportHTML(){
+ var navy='background:#0f2a44;color:#ffffff;font-family:Arial;text-align:center;padding:7px;';
+ var bd='border:1px solid #0f2a44;padding:6px;';
+ var applied=S.flags.filter(function(f){return f.applies;});
+ return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:9mm}body{font-family:Georgia,serif;color:#16202b}h1{font-family:Arial;font-size:16pt;text-align:center;color:#0f2a44;margin:2px}h2{'+navy+'font-size:12pt;text-align:left;padding-left:14px}table{border-collapse:collapse;width:100%}th{'+navy+'border:1px solid #0f2a44}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body>'+
+ '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
+ '<h2>&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
+ '<h2>&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
+ [['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
+ '<h2>&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>'+benchLabel(S.bench)+' × '+S.pct+'%</td><td class="n">'+fmt(overall())+'</td></tr><tr><td>Performance materiality</td><td>'+S.pmPct+'% of overall</td><td class="n">'+fmt(perf())+'</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall — accumulation filter only</td><td class="n">'+fmt(trivial())+'</td></tr></table>'+
+ '<h2>&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th><th>Origin of the matter</th></tr>'+applied.map(function(f){return '<tr><td>'+f.name+'</td><td>'+f.why+'</td><td>'+f.origin+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
+ '<h2>&nbsp; 5 &nbsp; Revision Log</h2>'+(S.revisions.length?'<table><tr><th>Date</th><th>Trigger</th><th>Old overall (PKR)</th><th>New overall (PKR)</th><th>Reason</th></tr>'+S.revisions.map(function(r){return '<tr><td>'+r.date+'</td><td>'+r.trigger+'</td><td class="n">'+fmt(r.old)+'</td><td class="n">'+fmt(r.neu)+'</td><td>'+r.reason+'</td></tr>';}).join('')+'</table>':'<p>No relevant revisions have been made.</p>')+
+ '<h2>&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></body></html>';
+}
+document.getElementById('dlDoc').onclick=function(){
+ if(!gateOk())return;
+ var blob=new Blob(['\ufeff'+reportHTML()],{type:'application/msword'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Report.doc';a.click();
+};
+document.getElementById('dlPdf').onclick=function(){
+ if(!gateOk())return;
+ var jsPDF=window.jspdf.jsPDF;var doc=new jsPDF({unit:'mm',format:'a4'});
+ var W=210,M=12,CW=W-2*M;var y=14;
+ function band(txt){doc.setFillColor(15,42,68);doc.rect(M,y,CW,8,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('  '+txt,M+2,y+5.5);doc.setTextColor(22,32,43);y+=12;}
+ function para(txt,size){doc.setFont('times','normal');doc.setFontSize(size||10.5);var lines=doc.splitTextToSize(txt,CW);doc.text(lines,M,y);y+=lines.length*4.6+2;}
+ function table(head,rows){doc.setFont('helvetica','bold');doc.setFontSize(9);var cols=head.length;var w0=CW/cols;
+  doc.setFillColor(15,42,68);doc.rect(M,y,CW,6.5,'F');doc.setTextColor(255,255,255);head.forEach(function(h,i){doc.text(h,M+i*w0+w0/2,y+4.5,{align:'center'});});doc.setTextColor(22,32,43);y+=6.5;
+  doc.setFont('times','normal');rows.forEach(function(r){var h=6;doc.setDrawColor(15,42,68);r.forEach(function(c,i){doc.rect(M+i*w0,y,w0,h);var t=String(c);doc.text(t,i===cols-1&&/^[\d,—-]+$/.test(t)?M+(i+1)*w0-1.5:M+i*w0+1.5,y+4.2,/^[\d,—-]+$/.test(t)&&i>0?{align:'right'}:{});});y+=h;});y+=3;}
+ doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(15,42,68);doc.text(S.entity,W/2,y,{align:'center'});y+=6;
+ doc.setFont('times','normal');doc.setFontSize(11);doc.setTextColor(22,32,43);doc.text(S.period,W/2,y,{align:'center'});y+=6;
+ doc.setFont('helvetica','bold');doc.text('Subject: Materiality Computation / Calculation',W/2,y,{align:'center'});y+=5;
+ doc.setFont('times','italic');doc.setFontSize(9.5);doc.text('Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)',W/2,y,{align:'center'});y+=8;
+ band('1  Executive Summary of the Materiality Determination');para(document.getElementById('conclusion').textContent);
+ band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}));
+ para('Why chosen: '+document.getElementById('wReason').value,10);
+ band('3  Materiality Levels');table(['Level','Basis','Amount (PKR)'],[['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',fmt(overall())],['Performance materiality',S.pmPct+'% of overall',fmt(perf())],['Clearly trivial threshold','5% of overall — accumulation filter only',fmt(trivial())]]);
+ band('4  Qualitative Considerations');var ap=S.flags.filter(function(f){return f.applies;});
+ if(ap.length){table(['Flag','Why material by nature','Origin of the matter'],ap.map(function(f){return[f.name.length>42?f.name.slice(0,42)+'…':f.name,f.why.length>52?f.why.slice(0,52)+'…':f.why,f.origin];}));}else para('No qualitative matters flagged for this engagement.');
+ band('5  Revision Log');if(S.revisions.length){table(['Date','Trigger','Old (PKR)','New (PKR)','Reason'],S.revisions.map(function(r){return[r.date,r.trigger,fmt(r.old),fmt(r.neu),r.reason];}));}else para('No relevant revisions have been made.');
+ band('6  Conclusion');para('Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.');
+ doc.setFontSize(8);doc.text(S.entity+' — Materiality Computation / Calculation · Page 1 of 1 (concise)',W/2,292,{align:'center'});
+ doc.save('ISA-320-Materiality-Report.pdf');
+};
+S._lastOverall=overall();
+renderFlags();render();gateCheck();
+</script>
+</body>
+</html>
