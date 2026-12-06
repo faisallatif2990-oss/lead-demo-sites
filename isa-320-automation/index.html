@@ -1103,6 +1103,11 @@ function faceContentAfter(lines,start,kind){
   if(kind==='pl'){
    if(labelEarly(l,FIGLABELS.pbt)){
     if(isMultiFigRow(l))continue;
+    // ROUND 11 (MCB): a colon-terminated caption ("Profit before
+    // taxation:") is a SECTION header in a summary/analysis, not a face
+    // line — the table under it is an analysis table, so its figures must
+    // never prove the face. A face label never ends with a colon.
+    if(/:\s*$/.test(l))continue;
     if(figCount(l)>0)return true;
     for(var n=i+1;n<Math.min(i+3,lim);n++){
      if(/^\s*$/.test(lines[n]))continue;
@@ -1113,6 +1118,10 @@ function faceContentAfter(lines,start,kind){
   } else {
    if(labelEarly(l,[/total\s+(assets|equity)\b/i])){
     if(!isMultiFigRow(l)){
+     // ROUND 11 (MCB): same colon rule as the P&L branch — a bare
+     // "Total Assets:" caption is a summary section header; the table
+     // under it (a six-year / analysis table) must never prove the face.
+     if(/:\s*$/.test(l))continue;
      if(figCount(l)>0)return true;
      for(var n=i+1;n<Math.min(i+3,lim);n++){
       if(/^\s*$/.test(lines[n]))continue;
@@ -2291,7 +2300,7 @@ function faceHeadAt(lines,i){
  // date or unit at most), so it never carries one of these words.
  if(/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical|review|discussion/i.test(t))return null;
  if(/^balance sheet\b/i.test(t))return{kind:'sofp',qual:'none'};
- var m=t.match(/^(unconsolidated|consolidated|separate)?\s*statement of\s+(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
+ var m=t.match(/^(unconsolidated|consolidated|separate)?\s*statement of\s+(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s+for the year\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s*\([^)]*\)\s*|\s*)$/i);
  if(m)return{kind:faceKindOf(m[2]),qual:faceQualOf(m[1])};
  // A face heading split across lines: the kind line may sit TWO lines
  // down, not one — facing pages interleave, so "unconsolidated statement"
@@ -2303,7 +2312,7 @@ function faceHeadAt(lines,i){
  // the date line and the nearer one matches.
  function kindLineAt(k){
   var nk=(lines[k]||'').trim();
-  var mm=nk.match(/^(?:of\s+)?(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
+  var mm=nk.match(/^(?:of\s+)?(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s+for the year\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s*\([^)]*\)\s*|\s*)$/i);
   return mm?mm[1]:null;
  }
  var m2=t.match(/^(unconsolidated|consolidated|separate)?\s*statement of\s*$/i);
@@ -2322,7 +2331,7 @@ function faceHeadAt(lines,i){
  // G-8a: banks title the face "Profit and Loss Account" (Meezan) or
  // "Statement of Profit and Loss Account" — a face heading in its own
  // right, with the same qualifier handling as the "Statement of ..." form.
- var m4=t.match(/^(unconsolidated|consolidated|separate)?\s*(?:statement of\s+)?profit and loss account(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
+ var m4=t.match(/^(unconsolidated|consolidated|separate)?\s*(?:statement of\s+)?profit and loss account(?:\s+as at\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s+for the year\s+[^,]*,?\s*\d{4}\s*(?:\([^)]*\))?\s*|\s*\([^)]*\)\s*|\s*)$/i);
  if(m4)return{kind:'pl',qual:faceQualOf(m4[1])};
  return null;
 }
