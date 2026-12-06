@@ -998,11 +998,21 @@ function cfPbt(text){
 }
 function socieEquity(text){
  // Statement of changes in equity: its CLOSING total must equal the equity on the balance-sheet face — either statement can supply the equity figure.
+ // SOCE CLOSING STANDARD: the closing total is read ONLY from the statement of
+ // changes in equity's OWN closing row (“Balance as at …” / “Closing balance”,
+ // or that statement's own bare Total row) — NEVER from a balance-sheet face
+ // total. A face total line (“Total equity”, “Total assets”, “Total equity and
+ // liabilities”) is not a SOCE row: if one is met, the SOCE region has ended
+ // (its closing heading was split by the text layer) and the scan stops there,
+ // so the face equity subtotal can never be handed back as the SOCE closing —
+ // even when the two figures are close. Where the text layer splits a closing
+ // row into a label line and a figure line, the figures are taken from the
+ // figure line that immediately follows the label.
  var lines=text.split(/\n/);var start=-1;
  for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
  if(start<0)return null;
  var end=lines.length;
- for(var j=start+1;j<lines.length;j++){if(/statement of (financial position|profit or loss|cash flows)|notes to the/i.test(lines[j])){end=j;break;}}
+ for(var j=start+1;j<lines.length;j++){if(/statement of (financial position|profit or loss|cash flows)|notes to the|total\s+equity\s+and\s+liabilities/i.test(lines[j])){end=j;break;}}
  var bal=null,tot=null;
  // A closing row carries either COMPONENT columns (share capital | reserves |
  // … | TOTAL — the total is the last number and equals the sum of the rest)
@@ -1015,7 +1025,12 @@ function socieEquity(text){
   return firstNum(l);
  };
  for(var k=start;k<end;k++){var l=lines[k];
-  if(/balance (at|as at)|closing balance/i.test(l)){var v=pickClosing(l);if(v!==null)bal={value:v,context:l.trim().replace(/\s+/g,' ')};}
+  if(/total\s+(equity|assets|liabilities)\b/i.test(l))break;
+  if(/balance (at|as at)|closing balance/i.test(l)){
+   var v=pickClosing(l);
+   if(v===null){for(var n=k+1;n<Math.min(k+4,end);n++){if(numOnlyLine(lines[n])){v=pickClosing(lines[n]);break;}if(LABELWORDS.test(lines[n])||/balance (at|as at)|closing balance/i.test(lines[n]))break;}}
+   if(v!==null)bal={value:v,context:l.trim().replace(/\s+/g,' ')};
+  }
   else if(/^\s*total\b/i.test(l)){var v2=pickClosing(l);if(v2!==null)tot={value:v2,context:l.trim().replace(/\s+/g,' ')};}
  }
  return bal||tot;
@@ -1062,9 +1077,19 @@ function extractAll(text){
   var xlines=text.split(/\n/);
   var loanT=findEqLoanText(xlines);
   var loanAmt=loanT?loanT.amount:null,loanSrc='face';
-  if(loanT&&!loanAmt){var lf=findLoanElsewhere(xlines);if(lf){loanAmt=lf.amount;loanSrc=lf.source;loanT={amount:lf.amount,party:lf.party,relation:lf.relation,source:lf.source,sec:loanT.sec};}}
+  var secSums=sectionSums(xlines);
+  if(loanT&&!loanAmt){
+   // The face line is blank or unreadable: the amount comes from the trial
+   // balance or the notes schedule under the LOAN AMOUNT SELECTION STANDARD
+   // (see pickLoan) — every candidate is collected, the one tied to the
+   // named related party is preferred, and the accounting equation
+   // (component sum + loan + non-current + current liabilities = total
+   // assets, all read from this same face) arbitrates between candidates.
+   var lc=pickLoan(loanCandidates(xlines),loanT,{assets:found.assets?found.assets.value:null,compSum:secSums.eq,ncl:secSums.ncl,cl:secSums.cl});
+   if(lc){loanAmt=lc.amount;loanSrc=lc.source;loanT={amount:lc.amount,party:lc.party,relation:lc.relation,source:lc.source,sec:loanT.sec};}
+  }
   if(loanAmt){
-   var compSum=sectionSums(xlines).eq;
+   var compSum=secSums.eq;
    var E=found.equity.value;
    var mkLoan=function(){return{amount:loanAmt,party:loanT.party,relation:loanT.relation,source:loanSrc,included:true};};
    if(compSum!==null&&E===compSum+loanAmt){
@@ -1195,6 +1220,11 @@ function sectionSums(lines){
   else if(/non[-\s]?current\s+liabilit/i.test(l))hit='ncl';
   else if(/current\s+liabilit/i.test(l))hit='cl';
   else if(/non[-\s]?current\s+assets|current\s+assets/i.test(l))hit='assets';
+  // A bare “ASSETS” heading ends the liabilities side even where the assets
+  // side carries no “non-current / current assets” sub-headings of its own —
+  // the asset items that follow it (they precede their own total line) must
+  // never be summed into the last liabilities section still open.
+  else if(/^\s*assets\s*$/i.test(l))hit='assets';
   if(hit){cur=hit;continue;}
   if(!cur||!(cur in sums))continue;
   // A total/subtotal line is not an item — judged by the line's OWN label (the
@@ -1272,6 +1302,105 @@ function findLoanElsewhere(lines){
  }
  return null;
 }
+function loanCandidates(lines){
+ // EVERY candidate for the equity-classified loan when the face line is blank
+ // or unreadable — collected, never first-hit. A notes schedule for the loan
+ // commonly lists SEVERAL loan-like amounts side by side (a bank long-term
+ // loan, loans from other parties, the schedule's own total); only one of
+ // them is the equity-classified long-term loan from the related party, so
+ // all of them are gathered here and pickLoan (below) makes the choice by
+ // rule. The same exclusions as everywhere else apply: never a bank loan,
+ // never short-term, never a loan TO a related party, never interest or
+ // markup — and never a schedule TOTAL or subtotal line, which is a sum of
+ // loans, not a loan. A candidate must be tied to a related party: the tie
+ // is on its own line (own=true) or inherited from the loan schedule's
+ // heading line above it.
+ function amtOf(l){var ns=figNums(l);var mx=null;ns.forEach(function(v){if(v>0&&(mx===null||v>mx))mx=v;});return mx;}
+ function isTotalLine(l){return /total|subtotal/i.test(l.slice(0,l.search(/\d/)));}
+ var out=[];
+ var tbRegs=[],cur=null;
+ lines.forEach(function(l,idx){
+  if(/trial balance/i.test(l)){cur={start:idx,year:0,cands:[]};tbRegs.push(cur);}
+  else if(cur&&/statement of|notes to the/i.test(l))cur=null;
+  if(cur){
+   if(idx<=cur.start+5){var ym=l.match(/(?:19|20)\d\d/);if(ym)cur.year=Math.max(cur.year,+ym[0]);}
+   cur.cands.push(l);
+  }
+ });
+ tbRegs.sort(function(a,b){return b.year-a.year;});
+ tbRegs.forEach(function(reg){
+  reg.cands.forEach(function(l){
+   if(!/long[-\s]?term/i.test(l)||!/loan/i.test(l))return;
+   if(/short[-\s]?term|bank|markup|interest|unwinding|receivable|finance (cost|income)|loan\s+to\b|-\s*to\s+-/i.test(l))return;
+   if(!/associated|related part|director|shareholder|holding/i.test(l))return;
+   if(isTotalLine(l))return;
+   var amt=amtOf(l);if(amt===null)return;
+   var pr=loanPartyRel(l);
+   out.push({amount:amt,party:pr.party,relation:pr.relation,source:'tb',own:true});
+  });
+ });
+ var nStart=-1;
+ for(var j=0;j<lines.length;j++){if(/notes to the/i.test(lines[j])){nStart=j;break;}}
+ if(nStart>=0){
+  var sched=false,schedRel=null,schedLeft=0;
+  for(var k=nStart+1;k<lines.length;k++){var nl=lines[k];
+   var mm=nl.match(LOAN_LABEL_RE);
+   if(mm&&!/bank/i.test(nl)){
+    var v=firstNum(nl.slice(mm.index+mm[0].length));
+    if(v!==null&&v>0&&!isTotalLine(nl)){var prh=loanPartyRel(nl);out.push({amount:v,party:prh.party,relation:prh.relation,source:'notes',own:true});}
+    // A labelled loan line — heading or amount row — opens (or continues)
+    // the loan schedule: the party rows of the same schedule may follow it.
+    sched=true;schedRel=loanPartyRel(nl).relation;schedLeft=15;
+    continue;
+   }
+   if(!sched)continue;
+   if(--schedLeft<0){sched=false;continue;}
+   if(isTotalLine(nl)){sched=false;continue;}
+   var pv=firstNum(nl);
+   if(pv!==null&&pv>0&&/(limited|ltd|associated|related|director|shareholder|holding|mr\.|mrs\.)/i.test(nl)){
+    var party=nl.slice(0,nl.search(/\(?-?\d{1,3}(?:,\d{3})+/)).replace(/[:\-–—]\s*$/,'').trim();
+    var own=/associated|related|director|shareholder|holding/i.test(nl);
+    var rel=/associated/i.test(nl)?'associated company':/director/i.test(nl)?'directors':/shareholder/i.test(nl)?'shareholders':/holding/i.test(nl)?'holding company':(schedRel||'related parties');
+    out.push({amount:pv,party:titleCaseName(party||rel),relation:rel,source:'notes',own:own});
+   }
+  }
+ }
+ return out;
+}
+function pickLoan(cands,faceLoan,eq){
+ // LOAN AMOUNT SELECTION STANDARD. When the face loan line is blank or
+ // unreadable and the amount must come from a trial balance or a notes
+ // schedule holding several loan-like amounts, the loan is the amount that
+ // is (a) labelled long-term / equity-classified and (b) tied to the
+ // related party named for the loan — on the face line and in the equity
+ // section — not merely the first loan-like figure in the schedule. The
+ // choice is then VALIDATED by the accounting equation: Total assets must
+ // equal the equity component sum + the chosen loan + non-current
+ // liabilities + current liabilities. If the named-party choice breaks the
+ // equation and exactly one other candidate satisfies it exactly, the
+ // satisfying candidate is the loan. If no candidate can be proved by the
+ // equation, the named-party choice stands — the figure is never forced.
+ if(!cands||!cands.length)return null;
+ function score(c){
+  var s=0;
+  if(faceLoan){
+   if(faceLoan.party&&c.party&&faceLoan.party.length>3&&c.party.toLowerCase().indexOf(faceLoan.party.toLowerCase())>=0)s+=4;
+   if(c.own&&faceLoan.relation&&c.relation===faceLoan.relation)s+=2;
+  }
+  if(c.own)s+=1;
+  return s;
+ }
+ var ranked=cands.map(function(c,i){return{c:c,i:i,s:score(c)};}).sort(function(a,b){return (b.s-a.s)||(a.i-b.i);});
+ var top=ranked[0].c;
+ if(eq&&eq.assets!==null&&eq.assets!==undefined&&eq.compSum!==null&&eq.ncl!==null&&eq.cl!==null){
+  var sat=cands.filter(function(c){return eq.compSum+c.amount+eq.ncl+eq.cl===eq.assets;});
+  if(sat.length){
+   if(sat.indexOf(top)>=0)return top;
+   if(sat.length===1)return sat[0];
+  }
+ }
+ return top;
+}
 function soceMsg(b,total){
  // The SOCE cross-check, in plain words — the difference is SHOWN, never forced:
  // if it is exactly the equity-classified loan, say so; if it is anything else,
@@ -1280,6 +1409,7 @@ function soceMsg(b,total){
  var diff=total-b.soce;
  if(diff===0)return 'SOCE cross-check: Total equity agrees with the closing total of the statement of changes in equity ('+fmt(b.soce)+').';
  if(b.loan&&b.loan.included&&diff===b.loan.amount)return 'SOCE cross-check: the statement of changes in equity closes at '+fmt(b.soce)+', which is '+fmt(diff)+' less than Total equity — the difference is exactly the equity-classified long-term loan, so the statement of changes in equity as presented excludes the equity-classified loan.';
+ if(b.loan&&b.loan.included)return 'SOCE cross-check — AUDITOR TO CONFIRM: Total equity '+fmt(total)+' differs from the closing total of the statement of changes in equity '+fmt(b.soce)+' by '+fmt(diff)+'. The equity-classified long-term loan explains '+fmt(b.loan.amount)+' of that difference, leaving an unexplained difference of '+fmt(diff-b.loan.amount)+', which is NOT explained by the equity-classified loan. The difference has NOT been forced to agree and the loan has NOT been dropped to make the totals match — please confirm.';
  return 'SOCE cross-check — AUDITOR TO CONFIRM: Total equity '+fmt(total)+' differs from the closing total of the statement of changes in equity '+fmt(b.soce)+' by '+fmt(diff)+', which is not explained by the equity-classified loan. The difference has NOT been forced to agree and the loan has NOT been dropped to make the totals match — please confirm.';
 }
 function eqContext(b,total){
