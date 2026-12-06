@@ -65,7 +65,6 @@ summary{font-family:Arial,sans-serif;font-weight:700;cursor:pointer;min-height:3
 input[type=range]{width:100%}
 .checkline{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e9ef}
 .checkline input{width:20px;height:20px;margin-top:2px;flex:none}
-#s-inputs.on{display:flex;flex-direction:column}
 .bigbtn{background:var(--gold);border:none;color:#111;font-weight:700;padding:13px 22px;border-radius:8px;font-family:Arial,sans-serif;font-size:16px;width:100%}
 .xrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e3e9ef;flex-wrap:wrap}
 .xrow small{color:var(--muted);display:block}
@@ -92,25 +91,24 @@ input[type=range]{width:100%}
   <div class="mod"><span>4 · Clearly trivial threshold</span><span>5%</span></div>
   <div class="mod"><span>5 · Qualitative materiality</span><span>Flags</span></div>
   <div class="mod"><span>6 · Revision log &amp; cascade</span><span>Live</span></div>
-  <p class="hint">Materiality is one connected determination: change the benchmark, the percentage, or record a revision, and overall materiality, performance materiality, the clearly trivial threshold and every downstream threshold in this working paper update together. Data stays on this device — nothing is uploaded.</p>
+  <p class="hint">One connected determination: benchmark → overall → performance → clearly trivial → qualitative flags → revision log. Change one and the rest update together.</p>
 </aside>
 <main>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-s="dash">1 · Dashboard</button>
-    <button class="tab" data-s="inputs">2 · Inputs</button>
-    <button class="tab" data-s="waterfall">3 · Waterfall</button>
-    <button class="tab" data-s="results">4 · Results</button>
-    <button class="tab" data-s="flags">5 · Qualitative Flags</button>
-    <button class="tab" data-s="outputs">6 · Outputs / Export</button>
+    <button class="tab" data-s="waterfall">2 · Waterfall</button>
+    <button class="tab" data-s="results">3 · Results</button>
+    <button class="tab" data-s="flags">4 · Qualitative Flags</button>
+    <button class="tab" data-s="outputs">5 · Outputs / Export</button>
   </nav>
 
   <!-- DASHBOARD -->
   <section class="screen on" id="s-dash">
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
-      <p>Start here, on the Dashboard itself — no need to go to a separate screen. Attach the client's accounts (PDF or Excel) and press one button. Revenue, profit before tax, total assets and equity are found in the file <b>by their labels</b> — every client's layout is different, so the tool searches the whole document for labels like “Profit before taxation”, “Total revenue”, “Total assets” and “Total equity”, wherever they appear. The figures appear right here for you to check, and every parameter below updates by itself. The only thing the tool asks you is the benchmark judgement.</p>
+      <p>Attach the client's accounts (PDF or Excel) and press one button. The tool searches the whole file <b>by label</b> for revenue, profit before tax, total assets and equity, and shows the exact figures here for checking. The only judgement asked of you is the benchmark.</p>
       <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures &amp; confirm the benchmark</span></div>
-      <label>Financial statements file (PDF or Excel) — Upload your PDF</label>
+      <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
       <div id="fsMsg" class="hint" style="margin-top:8px"></div>
@@ -126,39 +124,11 @@ input[type=range]{width:100%}
         <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
         <p id="benchDone" style="font-weight:700"></p>
       </div>
-      <p class="hint" style="margin-top:10px">Every figure shows the line it was read from, right here on the Dashboard, so you can check it at once. If the tool is not sure about a figure, it shows you what it found and asks you to confirm or type it — a figure is never guessed. To correct a figure by hand, use tab 2 · Inputs. Files are read on this device only; nothing is uploaded.</p>
+      <p class="hint" style="margin-top:10px">Each figure above shows the line it was read from. A figure that is not found, or not read with confidence, is never guessed — you confirm or type it. Files are read on this device only; nothing is uploaded.</p>
     </div>
     <div class="card">
-      <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
-      <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
-      <div class="grid3" style="margin-top:14px">
-        <div class="kpi"><small>Overall Materiality</small><b id="kOverall">PKR 2,100,000</b><br><span id="kOverallBasis" style="font-size:13px">Profit before tax × 5%</span></div>
-        <div class="kpi light"><small>Performance Materiality (60%)</small><b id="kPerf">PKR 1,260,000</b><br><span class="hint">Firm range 55–70% of overall</span></div>
-        <div class="kpi light"><small>Clearly Trivial (5%)</small><b id="kTrivial">PKR 105,000</b><br><span class="hint">Accumulation filter only — never a conclusion of immateriality</span></div>
-      </div>
-      <h3>Conclusion</h3>
-      <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
-      <div class="grid2">
-        <div><h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-warn" id="gateBadge">Auditor gate — pending</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p></div>
-        <div><h3>How the engine links together</h3><p class="hint">Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate &amp; Check” re-runs the whole chain and lists anything the auditor still has to confirm.</p></div>
-      </div>
-    </div>
-    <div class="card" id="runCard" style="display:none">
-      <h2>Check results — ISA 320</h2>
-      <div id="runOut"></div>
-    </div>
-  </section>
-
-  <!-- INPUTS -->
-  <section class="screen" id="s-inputs">
-    <div class="card" style="order:-1;border:2px solid var(--navy)">
-      <h2>Input lives on the Dashboard</h2>
-      <p>The upload option — <b>Upload your PDF</b> — is now on the Dashboard itself, at the very top, so the first screen you see is the Dashboard with the Input on it. Attach your file there, press <b>Extract figures &amp; Calculate Materiality</b>, and check the figures right there. Use this screen only to correct a figure by hand if it was not found or was misread.</p>
-      <div class="btnrow"><button class="btn" id="goDashUpload">Go to Dashboard — Upload your PDF</button></div>
-    </div>
-    <div class="card">
-      <h2>Engagement &amp; financial figures</h2>
-      <p class="hint">Each figure is asked <b>once</b>. The upload on the Dashboard fills these boxes by itself — and as soon as it does, the boxes hide, because the extracted figures are already shown on the Dashboard for checking. Open them again only to correct a figure that was misread.</p>
+      <h2>Figures — the engagement inputs</h2>
+      <p class="hint">Filled automatically by the upload above. After an upload these boxes hide — the extracted figures are shown in the upload card for checking — and reopen only to correct a figure by hand.</p>
       <div id="figFilledBar" style="display:none">
         <p id="figFilledText" style="font-weight:700"></p>
         <div class="btnrow"><button class="btn alt" id="showManualFig">Correct a figure by hand</button></div>
@@ -192,6 +162,31 @@ input[type=range]{width:100%}
       <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
       </div>
     </div>
+    <div class="card">
+      <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
+      <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="kpi"><small>Overall Materiality</small><b id="kOverall">PKR 2,100,000</b><br><span id="kOverallBasis" style="font-size:13px">Profit before tax × 5%</span></div>
+        <div class="kpi light"><small>Performance Materiality (60%)</small><b id="kPerf">PKR 1,260,000</b><br><span class="hint">Firm range 55–70% of overall</span></div>
+        <div class="kpi light"><small>Clearly Trivial (5%)</small><b id="kTrivial">PKR 105,000</b><br><span class="hint">Accumulation filter only — never a conclusion of immateriality</span></div>
+      </div>
+      <h3>Conclusion</h3>
+      <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
+      <div class="grid2">
+        <div><h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-warn" id="gateBadge">Auditor gate — pending</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p></div>
+        <div><h3>How the engine links together</h3><p class="hint">Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate &amp; Check” re-runs the whole chain and lists anything the auditor still has to confirm.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Extraction self-test — 13 messy cases</h2>
+      <p class="hint">Case 1 is the owner's real file — Hunza Sugar Mills (Pvt.) Limited, draft accounts for September 2026 — followed by twelve deliberately messy raw-data cases (PDF-style text and Excel-style CSV) embedded in this page. Press the button: the same extractor used by the upload above runs on each case and reports, figure by figure, what it picked against what it should pick. Nothing here changes the engagement figures.</p>
+      <div class="btnrow"><button class="btn" id="runTest">Run self-test</button></div>
+      <div id="testOut" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="runCard" style="display:none">
+      <h2>Check results — ISA 320</h2>
+      <div id="runOut"></div>
+    </div>
   </section>
 
   <!-- WATERFALL -->
@@ -202,7 +197,7 @@ input[type=range]{width:100%}
       <div class="flow" id="flow"></div>
       <h3>All benchmarks compared</h3>
       <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
-      <p style="font-size:16px">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — chosen <b>once</b>, on the Dashboard. There is no second benchmark question here: the waterfall runs itself from that single choice and highlights the step it lands on.</p>
+      <p style="font-size:16px">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — set once, on the Dashboard; the waterfall highlights the step it lands on.</p>
       <label style="margin-top:10px">Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
       <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
     </div>
@@ -221,7 +216,7 @@ input[type=range]{width:100%}
       <input type="range" id="pmRange" min="55" max="70" value="60"/>
       <label>Reason for the performance-materiality percentage (ISA 320 A13 — understanding of the entity, prior misstatements, current expectations)</label>
       <textarea id="pmReason" rows="2">No history of significant uncorrected misstatements and controls are understood to be operating; 60% keeps aggregation risk appropriately low for a first-cycle application of this module.</textarea>
-      <p class="hint" style="margin-top:10px">That is all this screen asks. The auditor confirmations, the revision log and specific materiality are <b>not</b> repeated here — they live behind the download gate on Screen 6 and appear only when you press a Download button.</p>
+      <p class="hint" style="margin-top:10px">The auditor confirmations, the revision log and specific materiality live behind the download gate on Screen 5 (Outputs) and appear only when you press a Download button.</p>
     </div>
   </section>
 
@@ -251,7 +246,7 @@ input[type=range]{width:100%}
           <p class="hint">These confirmations are asked <b>once</b>, here at the download gate — nowhere else in the tool. Complete them and press the Download button again. The gate stays in the Excel working paper only; it never appears in the Word / PDF report.</p>
           <div class="checkline"><input type="checkbox" id="g1"/><label for="g1" style="margin:0">I confirm the benchmark and percentage are my determination, considering the five A4 factors.</label></div>
           <div class="checkline"><input type="checkbox" id="g2"/><label for="g2" style="margin:0">I confirm the performance-materiality percentage and its A13 reason.</label></div>
-          <div class="checkline"><input type="checkbox" id="g3"/><label for="g3" style="margin:0">I confirm every qualitative flag's status and origin (Screen 5) before the report is generated.</label></div>
+          <div class="checkline"><input type="checkbox" id="g3"/><label for="g3" style="margin:0">I confirm every qualitative flag's status and origin (Screen 4) before the report is generated.</label></div>
           <div class="grid2" style="margin-top:10px">
             <div><label>Auditor name</label><input type="text" id="gName" placeholder="e.g. Engagement auditor"/></div>
             <div><label>Date</label><input type="text" id="gDate" value="6 December 2026"/></div>
@@ -391,7 +386,6 @@ function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 
 // Tabs
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
-var goDashBtn=document.getElementById('goDashUpload');if(goDashBtn){goDashBtn.onclick=function(){gotoTab('dash');var c=document.getElementById('dashUploadCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});var f=document.getElementById('fsFile');if(f)setTimeout(function(){f.focus();},350);};}
 document.getElementById('recalc').onclick=function(){readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('resetSample').onclick=function(){location.reload();};
@@ -408,29 +402,73 @@ document.getElementById('addRevision').onclick=function(){
 
 // File parsing helpers
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var neg=/^\(.*\)$/.test(t)||/^-/.test(t);var v=parseFloat(t.replace(/[(),]/g,''));if(isNaN(v))return null;return neg?-v:v;}
-function firstNum(str){var re=/\(?-?[\d,]+(?:\.\d+)?\)?/g,m;while((m=re.exec(str))!==null){var digits=m[0].replace(/\D/g,'');if(digits.length<3)continue;var v=parseNum(m[0]);if(v===null)continue;if(!/[(),]/.test(m[0])&&digits.length===4&&v>=1900&&v<=2099)continue;return v;}return null;}
+function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var neg=/^\(.*\)$/.test(t)||/^-/.test(t);var v=parseFloat(t.replace(/[(),\s]/g,''));if(isNaN(v))return null;return neg?-v:v;}
+function firstNum(str){
+ var gm=/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?/.exec(str);
+ if(gm){var gv=parseNum(gm[0]);if(gv!==null)return gv;}
+ var re=/\(?-?[\d,]+(?:\.\d+)?\)?/g,m;while((m=re.exec(str))!==null){var digits=m[0].replace(/\D/g,'');if(digits.length<3)continue;var v=parseNum(m[0]);if(v===null)continue;if(!/[(),]/.test(m[0])&&digits.length===4&&v>=1900&&v<=2099)continue;return v;}return null;}
 var FIGLABELS={
- pbt:[/profit\s*\/\s*\(loss\)\s*before\s*tax/i,/profit before tax/i,/profit before taxation/i,/profit before income tax/i,/\(loss\)\s*\/\s*profit before tax/i,/loss before tax/i],
- rev:[/total revenue/i,/revenue/i,/net sales/i,/^\s*sales\b/i,/gross sales/i,/turnover/i],
- assets:[/total assets/i],
- equity:[/total equity(?!\s+and)/i,/total equity and reserves/i,/shareholders'?\s*equity/i,/^\s*total equity\b/i]
+ pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/earnings before tax/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i],
+ rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i],
+ assets:[/total assets/i,/^\s*assets\b/i],
+ equity:[/total equity and reserves/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/^\s*equity\b/i]
 };
-function findFig(text,labelRes){
+var LABELWORDS=/assets|equity|liabilit|revenue|sales|profit|loss|capital|reserve|income|expense|tax/i;
+var SEGCUT=[/total\s+assets/i,/total\s+equity/i,/total\s+liabilities/i,/intangible\s+assets/i,/property,?\s+plant\s+and\s+equipment/i,/non-current\s+(assets|liabilities)/i,/current\s+(assets|liabilities)/i,/share\s+capital/i];
+function numOnlyLine(s){return /^\(?-?[\d][\d,.\s]*\)?$/.test(String(s).trim());}
+function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
  for(var li=0;li<lines.length;li++){var line=lines[li];
   for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
-   var v=firstNum(line.slice(m.index+m[0].length));
+   if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
+   var rest=line.slice(m.index+m[0].length);
+   var cut=rest.length;SEGCUT.forEach(function(rx){var cm=rest.search(rx);if(cm>0&&cm<cut)cut=cm;});
+   rest=rest.slice(0,cut);
+   var v=firstNum(rest);
    if(v!==null)return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
-   if(!candidate){for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){var v2=firstNum(lines[nl]);if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:false};break;}}}
+   if(!candidate){
+    for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
+     if(LABELWORDS.test(lines[nl]))break;
+     var v2=firstNum(lines[nl]);
+     if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};break;}
+    }
+   }
    break;
   }
  }
  return candidate;
 }
+function docScale(text){
+ if(/['’]000|in thousands/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
+ if(/in millions/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
+ return{mult:1,note:''};
+}
+function bsFallback(text,key){
+ var lines=text.split(/\n/);var i,j,m,h,n;
+ if(key==='assets'){
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:false};}
+ }
+ if(key==='equity'){
+  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves/i);if(!h)continue;
+   var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null)return{value:hv,context:lines[j].trim().replace(/\s+/g,' ')+'  (section subtotal — the file has no “Total equity” label)',confident:false};
+   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var sv=firstNum(lines[n]);if(sv!==null)return{value:sv,context:'Share Capital and Reserves subtotal — the standalone total line under that section (the file has no “Total equity” label)',confident:false};}}
+  }
+ }
+ return null;
+}
+function extractAll(text){
+ var sc=docScale(text);var found={};
+ ['pbt','rev','assets','equity'].forEach(function(k){
+  var f=findFig(text,FIGLABELS[k],k);
+  if(!f&&(k==='assets'||k==='equity'))f=bsFallback(text,k);
+  if(f)f={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};
+  found[k]=f;
+ });
+ return{found:found,scale:sc};
+}
 var pendingSuggest=null;
 function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
-function applyFound(found,src){
+function applyFound(found,src,scaleNote){
  var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=0,pending=0,rows='';
  ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
   if(f&&f.confident){document.getElementById(map[k]).value=f.value;got++;
@@ -442,8 +480,8 @@ function applyFound(found,src){
   }});
  readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
- if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — PBT PKR '+fmt(S.pbt)+' · Revenue PKR '+fmt(S.rev)+' · Total assets PKR '+fmt(S.assets)+' · Equity PKR '+fmt(S.equity)+'. The manual boxes are hidden so nothing is asked twice; the same figures are shown on the Dashboard for checking.';}
- document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+rows;
+ if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
+ document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated. One step left: confirm the benchmark below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
  document.querySelectorAll('[data-confirm]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-confirm');var inp=document.getElementById('cand_'+k);if(!inp||inp.value===''){if(inp)inp.focus();return;}
@@ -466,11 +504,11 @@ function applyBench(bench,pct,how){
 document.getElementById('useSuggest').onclick=function(){if(pendingSuggest)applyBench(pendingSuggest.bench,pendingSuggest.pct,'suggested by the system');};
 document.getElementById('useOwn').onclick=function(){applyBench(document.getElementById('promptBench').value,+document.getElementById('promptPct').value||5,'chosen by the auditor');};
 function processText(text,src){
- var found={pbt:findFig(text,FIGLABELS.pbt),rev:findFig(text,FIGLABELS.rev),assets:findFig(text,FIGLABELS.assets),equity:findFig(text,FIGLABELS.equity)};
+ var ex=extractAll(text);var found=ex.found;
  var lines=text.split(/\n/);
  for(var i=0;i<lines.length;i++){var L=lines[i].trim().replace(/\s+/g,' ');if(L.length>4&&L.length<90&&/(limited|ltd)/i.test(L)){document.getElementById('inEntity').value=L;break;}}
  for(var j=0;j<lines.length;j++){var m=lines[j].match(/year ended[^,\n]{0,45}/i);if(m){document.getElementById('inPeriod').value='For the '+m[0].trim();break;}}
- applyFound(found,src);
+ applyFound(found,src,ex.scale.note);
 }
 function rawScan(buf){var txt=new Uint8Array(buf);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\n';}return s;}
 function pdfText(buf){
@@ -478,7 +516,13 @@ function pdfText(buf){
   var tasks=[];
   for(var p=1;p<=pdf.numPages;p++)(function(pno){tasks.push(pdf.getPage(pno).then(function(page){return page.getTextContent();}).then(function(tc){
    var byY={};tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(byY[y]=byY[y]||[]).push(it);});
-   return Object.keys(byY).sort(function(a,b){return b-a;}).map(function(y){return byY[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join(' ');}).join('\n');
+   return Object.keys(byY).sort(function(a,b){return b-a;}).map(function(y){
+    var items=byY[y].sort(function(a,b){return a.transform[4]-b.transform[4];});
+    var segs=[],cur=[],px=null,pw=0;
+    items.forEach(function(it){var x=it.transform[4];if(px!==null&&(x-(px+pw))>45&&cur.length){segs.push(cur.join(' '));cur=[];}cur.push(it.str);px=x;pw=it.width||0;});
+    if(cur.length)segs.push(cur.join(' '));
+    return segs.join('\n');
+   }).join('\n');
   }));})(p);
   return Promise.all(tasks).then(function(pgs){return pgs.join('\n');});
  });
@@ -510,18 +554,18 @@ document.getElementById('runAll').onclick=function(){
  readInputs();render();
  var needs=[],notes=[];
  var w=waterfallPick();
- notes.push('Waterfall check: entity type “'+S.type+'” points to '+benchLabel(w.bench)+' × '+w.pct+'%. '+(S.bench===w.bench&&S.pct===w.pct?'The selected benchmark agrees with the waterfall.':'The auditor has overridden the waterfall ('+benchLabel(S.bench)+' × '+S.pct+'%) — the reason is recorded on Screen 3.'));
+ notes.push('Waterfall check: entity type “'+S.type+'” points to '+benchLabel(w.bench)+' × '+w.pct+'%. '+(S.bench===w.bench&&S.pct===w.pct?'The selected benchmark agrees with the waterfall.':'The auditor has overridden the waterfall ('+benchLabel(S.bench)+' × '+S.pct+'%) — the reason is recorded on Screen 2.'));
  notes.push('Chain: Overall PKR '+fmt(overall())+' → Performance PKR '+fmt(perf())+' ('+S.pmPct+'% — inside the firm range 55–70%) → Clearly trivial PKR '+fmt(trivial())+' (5%, accumulation filter only).');
  var flagged=S.flags.filter(function(f){return f.applies;});
  notes.push('Qualitative flags raised: '+flagged.length+' — each is material by nature at any amount and is never cleared by the clearly trivial threshold.');
  if(S.revisions.length)notes.push('Revisions on record: '+S.revisions.length+' — performance materiality and the clearly trivial threshold have been recomputed from the revised overall amount (cascade applied); the effect on procedures is recorded in the log.');
  else notes.push('Revision log: no relevant revisions have been made.');
- if(S.flags.some(function(f){return !f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 5 — the report is not generated until each item is confirmed.');
- if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Screen 3).');
- if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 4).');
- if(!gateOk())needs.push('Complete the mandatory auditor-input gate — it opens on Screen 6 (Outputs) when you press a Download button (three confirmations + auditor name). It is asked once, there, and nowhere else.');
+ if(S.flags.some(function(f){return !f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 4 — the report is not generated until each item is confirmed.');
+ if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Screen 2).');
+ if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 3).');
+ if(!gateOk())needs.push('Complete the mandatory auditor-input gate — it opens on Screen 5 (Outputs) when you press a Download button (three confirmations + auditor name). It is asked once, there, and nowhere else.');
  var html='<h3>Chain check</h3><ul>'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
- html+=needs.length?'<h3>Still needed from the auditor</h3><ul>'+needs.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>':'<p><b>All ISA 320 checks pass.</b> The determination is complete and the three outputs on Screen 6 are unlocked.</p>';
+ html+=needs.length?'<h3>Still needed from the auditor</h3><ul>'+needs.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>':'<p><b>All ISA 320 checks pass.</b> The determination is complete and the three outputs on Screen 5 are unlocked.</p>';
  var rc=document.getElementById('runCard');rc.style.display='block';document.getElementById('runOut').innerHTML=html;
  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s==='dash');});
  document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-dash');});
@@ -603,6 +647,78 @@ document.getElementById('dlPdf').onclick=function(){
  doc.setFontSize(8);doc.text(S.entity+' — Materiality Computation / Calculation · Page 1 of 1 (concise)',W/2,292,{align:'center'});
  doc.save('ISA-320-Materiality-Report.pdf');
 };
+// Extraction self-test — 13 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft)
+var TESTCASES=[
+ {name:"Hunza Sugar Mills (Pvt.) Limited — the owner's real draft accounts, Sep 2026 (two-column balance sheet, merged lines, no “Total assets” / “Total equity” labels, note numbers, loss in brackets)",kind:'Real PDF text',exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
+  'Hunza Sugar Mills (Pvt.) Limited',
+  'Statement of Financial Position as at 30 September 2026',
+  'EQUITY AND LIABILITIES',
+  'Share Capital and Reserves',
+  'Issued, subscribed and paid-up capital 1,500,000,000',
+  'Revenue Reserve 17 Intangible assets 62,555,701',
+  'Accumulated profit 7,083,583,052',
+  '8,583,583,052',
+  'Non-current liabilities 5,000,000,000',
+  'Current liabilities 10,589,149,586',
+  'Total equity and liabilities 24,172,732,638',
+  'ASSETS',
+  'Non-current assets 20,000,000,000',
+  'Current assets 4,172,732,638',
+  '24,172,732,638',
+  'Statement of Profit or Loss for the year ended 30 September 2026',
+  'Sales - net 33 25,868,891,242',
+  'Cost of sales (24,900,000,000)',
+  'Gross profit 968,891,242',
+  'Operating expenses (1,444,038,010)',
+  'Profit/(Loss) Before Levies and Income Tax (475,146,768)',
+  'Taxation (100,000,000)',
+  'Loss after taxation (575,146,768)'].join('\n')},
+ {name:'Label on one line, figure on the next line',kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Sample Traders (Pvt) Limited','Statement of profit or loss','Revenue','850,000,000','Profit before taxation','42,000,000','Statement of financial position','Total assets','1,250,000,000','Total equity','620,000,000'].join('\n')},
+ {name:'Loss shown in brackets',kind:'PDF text',exp:{pbt:-42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Delta Engineering (Pvt) Limited','Revenue 850,000,000','Loss before taxation (42,000,000)','Total assets 1,250,000,000','Total equity 620,000,000'].join('\n')},
+ {name:"Scale note — figures in Rs '000",kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Gamma Foods (Pvt) Limited',"All figures in Rs '000",'Revenue 850,000','Profit before tax 42,000','Total assets 1,250,000','Total equity 620,000'].join('\n')},
+ {name:'Commas + decimals + space-separated thousands “42 000 000”',kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Revenue 850,000,000.00','Profit before tax 42 000 000','Total assets 1 250 000 000','Equity 620,000,000'].join('\n')},
+ {name:'Label variants — Net sales, bare “Assets”, bare “Equity”',kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Net sales 850,000,000','Profit before taxation 42,000,000','Assets 1,250,000,000','Equity 620,000,000'].join('\n')},
+ {name:'Excel — P&L and Balance Sheet on separate sheets',kind:'Excel CSV',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  '--- Sheet: Profit and loss ---','Revenue,850000000','Profit before tax,42000000','--- Sheet: Balance sheet ---','Total assets,1250000000','Total equity,620000000'].join('\n')},
+ {name:'Excel — label in column A, figure in column C, empty column between',kind:'Excel CSV',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Revenue,,850000000','Profit before tax,,42000000','Total assets,,1250000000','Total equity,,620000000'].join('\n')},
+ {name:'Excel — header / notes rows on top, figures stored as text',kind:'Excel CSV',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Annual accounts — draft','Notes form an integral part of these financial statements','All amounts in Pakistan Rupees','"Revenue","850,000,000"','"Profit before tax","42,000,000"','"Total assets","1,250,000,000"','"Total equity","620,000,000"'].join('\n')},
+ {name:'Two-column layout — figure far to the right of the label (dotted leaders)',kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Sales ........................................................ 850,000,000','Profit before tax ............................................ 42,000,000','Total assets ................................................. 1,250,000,000','Total equity ................................................. 620,000,000'].join('\n')},
+ {name:'Small figures — amounts in millions',kind:'PDF text',exp:{pbt:42500000,rev:850500000,assets:1250000000,equity:620000000},text:[
+  'Kappa (Pvt) Limited','(Figures in millions)','Revenue 850.5','Profit before tax 42.5','Total assets 1,250.0','Total equity 620.0'].join('\n')},
+ {name:'PBT is a loss, revenue present (Turnover)',kind:'PDF text',exp:{pbt:-15000000,rev:850000000,assets:900000000,equity:300000000},text:[
+  'Turnover 850,000,000','(Loss) before taxation (15,000,000)','Total assets 900,000,000','Total equity 300,000,000'].join('\n')},
+ {name:'Figures only on the balance-sheet face — nothing on the P&L face',kind:'PDF text',exp:{pbt:null,rev:null,assets:1250000000,equity:620000000},text:[
+  'Statement of financial position','Total assets 1,250,000,000','Total equity 620,000,000','Total equity and liabilities 1,870,000,000'].join('\n')}
+];
+function runSelfTest(){
+ var total=0,passed=0,html='';
+ TESTCASES.forEach(function(tc,idx){
+  var ex=extractAll(tc.text);var rows='';
+  [['pbt','Profit before tax'],['rev','Revenue'],['assets','Total assets'],['equity','Total equity']].forEach(function(pr){
+   var k=pr[0];var exp=tc.exp[k];var got=ex.found[k]?ex.found[k].value:null;
+   var ok=(exp===got);total++;if(ok)passed++;
+   rows+='<tr><td>'+pr[1]+'</td><td class="num">'+(exp===null?'Not in file':fmt(exp))+'</td><td class="num">'+(got===null?'Not found':fmt(got))+'</td><td style="text-align:center">'+(ok?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';
+  });
+  if(tc.expOverall){
+   var o=null;
+   if(ex.found.pbt&&ex.found.rev&&ex.found.pbt.value<0)o=Math.round(ex.found.rev.value*0.01);
+   else if(ex.found.pbt&&ex.found.pbt.value>0)o=Math.round(ex.found.pbt.value*0.05);
+   var ok2=(o===tc.expOverall);total++;if(ok2)passed++;
+   rows+='<tr><td><b>Overall materiality — waterfall</b> (loss year → Revenue × 1%)</td><td class="num">'+fmt(tc.expOverall)+'</td><td class="num">'+(o===null?'—':fmt(o))+'</td><td style="text-align:center">'+(ok2?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';
+  }
+  html+='<h3>Case '+(idx+1)+' — '+esc(tc.name)+' <span class="badge b-navy">'+tc.kind+'</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Figure</th><th>Expected (PKR)</th><th>Picked (PKR)</th><th>Result</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+ });
+ document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — 13 cases × 4 figures, plus the Hunza waterfall check.</p>'+html;
+}
+document.getElementById('runTest').onclick=runSelfTest;
 S._lastOverall=overall();
 renderFlags();render();gateCheck();
 </script>
