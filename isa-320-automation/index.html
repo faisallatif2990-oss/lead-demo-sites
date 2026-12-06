@@ -49,11 +49,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.sel td{background:#eef3f8;font-weight:700}
 .badge{display:inline-block;font-family:Arial,sans-serif;font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;border:1px solid}
 .b-ok{color:var(--green);border-color:var(--green)}.b-warn{color:var(--amber);border-color:var(--amber)}.b-bad{color:var(--red);border-color:var(--red)}.b-navy{color:var(--navy);border-color:var(--navy)}
-.flow{display:flex;flex-direction:column;gap:0;align-items:center;margin:14px 0}
-.fstep{width:min(680px,100%);border:2px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;text-align:center}
-.fstep.hit{border-color:var(--navy);background:#eef3f8}
-.fstep small{font-family:Arial,sans-serif;color:var(--muted);display:block}
-.farrow{font-size:20px;color:var(--navy);line-height:1.2}
 .btn{border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700}
 .btn.alt{background:#fff;color:var(--navy)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -63,13 +58,13 @@ tr.sel td{background:#eef3f8;font-weight:700}
 details{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fff}
 summary{font-family:Arial,sans-serif;font-weight:700;cursor:pointer;min-height:36px}
 input[type=range]{width:100%}
-.checkline{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e9ef}
-.checkline input{width:20px;height:20px;margin-top:2px;flex:none}
 .bigbtn{background:var(--gold);border:none;color:#111;font-weight:700;padding:13px 22px;border-radius:8px;font-family:Arial,sans-serif;font-size:16px;width:100%}
 .xrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e3e9ef;flex-wrap:wrap}
 .xrow small{color:var(--muted);display:block}
-.steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.steps span{font-family:Arial,sans-serif;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:20px;padding:4px 11px;color:var(--navy)}
+.xrow.mainfig{font-size:17px}
+.xrow.mainfig b{color:var(--navy)}
+.xrow.eqb-d{font-size:13px;color:var(--muted);padding:5px 0}
+.eqb-h{font-size:13px;color:var(--muted);margin:10px 0 2px}
 @media(max-width:820px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid2,.grid3{grid-template-columns:1fr}main{padding:12px}}
 @media print{aside,.tabs,.topbar .runbtn,.no-print{display:none!important}.layout{grid-template-columns:1fr}.screen{display:block!important}}
 </style>
@@ -118,9 +113,6 @@ input[type=range]{width:100%}
       </div>
     </div>
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
-      <h2>Input — Upload your PDF / financial statements</h2>
-      <p>Attach the client's accounts (PDF or Excel) — the four figures are read by label. Profit before tax is always the figure before <b>all</b> taxes and levies — deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies: the first profit line stated before any of them, never a profit-after-tax or after-levies figure.</p>
-      <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
       <div id="fsMsg" class="hint" style="margin-top:8px"></div>
@@ -239,7 +231,7 @@ input[type=range]{width:100%}
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
-var S={entity:'',period:'',type:'profit',npUse:'other',pbt:0,rev:0,assets:0,equity:0,bench:'pbt',pct:5,pmPct:60,revisions:[],ledger:[],flags:[],eqBuild:null,src:{pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}}};
+var S={entity:'',period:'',type:'profit',npUse:'other',pbt:0,rev:0,assets:0,equity:0,bench:'pbt',pct:5,pmPct:60,revisions:[],flags:[],eqBuild:null,src:{pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}}};
 var FLAGDEFS=[
  ['Non-compliance with laws or regulations (NOCLAR)','ISA 250 — qualitatively material at any amount, even if trivial.'],
  ['Related-party transactions','ISA 550 — significance may not depend solely on the recorded amount (A46).'],
@@ -386,15 +378,6 @@ function render(){
  var wbs=document.getElementById('wBenchShown');if(wbs)wbs.textContent=benchLabel(S.bench)+' × '+S.pct+'%';
  var wr=document.getElementById('wReason');if(wr&&whyAuto)wr.value=dynamicWhy();
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
- // flow
- var steps=[
-  {test:'Profit-oriented — profit before tax and levies available?',rule:'PBT × 5%',hit:S.bench==='pbt'},
-  {test:'Loss this year — PBT not usable?',rule:'Revenue × 1%',hit:S.bench==='rev'},
-  {test:'No operations / no profit, no revenue?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type!=='nonprofit'},
-  {test:'Non-profit — for the owners?',rule:'Equity × 1%',hit:S.bench==='equity'},
-  {test:'Non-profit — general / other use?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type==='nonprofit'}];
- var fh='';steps.forEach(function(s,i){fh+='<div class="fstep'+(s.hit?' hit':'')+'"><b>'+s.test+'</b><small>'+s.rule+(s.hit?' — SELECTED':'')+'</small></div>';if(i<steps.length-1)fh+='<div class="farrow">↓</div>';});
- var fl=document.getElementById('flow');if(fl)fl.innerHTML=fh;
  // bench table
  var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
   var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
@@ -716,15 +699,6 @@ function subtotalCands(lines,pred){
   }
  }
  return out;
-}
-function sectionLast(lines,startPred,endPred){
- var inSec=false,last=null;
- for(var i=0;i<lines.length;i++){
-  if(startPred(lines[i])){inSec=true;continue;}
-  if(inSec&&endPred(lines[i]))break;
-  if(inSec&&numOnlyLine(lines[i])){var v=firstNum(lines[i]);if(v!==null)last=v;}
- }
- return last;
 }
 function bsDerive(lines){
  // Footing-only statements (no subtotal or total labels at all): the bare footing row
@@ -1385,7 +1359,6 @@ function handleWorkbook(grids,src){
  }
  applyFound(ex.found,src,ex.scaleNote,ex.eqBuild);
 }
-var pendingSuggest=null;
 function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
 function eqBuildHTML(){
  // The equity build-up, line by line: share capital + reserves + the equity-classified
@@ -1394,12 +1367,12 @@ function eqBuildHTML(){
  // this client the auditor takes it out here; by default it is IN, under the standing
  // determination that these related-party long-term loans are equity-classified.
  var b=S.eqBuild;if(!b)return '';
- var h='<h3>Equity build-up</h3>';
- h+='<div class="xrow"><div><b>Share capital and reserves</b></div><b>PKR '+fmt(b.base)+'</b></div>';
+ var h='<h3 class="eqb-h">Equity build-up</h3>';
+ h+='<div class="xrow eqb-d"><div>Share capital and reserves</div><span>PKR '+fmt(b.base)+'</span></div>';
  if(b.loan){
-  h+='<div class="xrow"><div><b>Equity-classified long-term loan — '+esc(b.loan.party)+(b.loan.relation?' ('+esc(b.loan.relation)+')':'')+'</b></div><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>PKR '+(b.loan.included?fmt(b.loan.amount):'0 — removed')+'</b><button class="btn alt" id="eqLoanToggle">'+(b.loan.included?'Remove loan from equity':'Include loan in equity')+'</button></span></div>';
+  h+='<div class="xrow eqb-d"><div>Equity-classified long-term loan — '+esc(b.loan.party)+(b.loan.relation?' ('+esc(b.loan.relation)+')':'')+'</div><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>PKR '+(b.loan.included?fmt(b.loan.amount):'0 — removed')+'</span><button class="btn alt" id="eqLoanToggle">'+(b.loan.included?'Remove loan from equity':'Include loan in equity')+'</button></span></div>';
  }
- h+='<div class="xrow"><div><b>Total equity</b></div><b>PKR '+fmt(S.equity)+'</b></div>';
+ h+='<div class="xrow mainfig"><div><b>Total equity</b></div><b>PKR '+fmt(S.equity)+'</b></div>';
  var sm=soceMsg(b,S.equity);
  if(sm)h+='<p style="margin-top:8px">'+esc(sm)+'</p>';
  return h;
@@ -1422,11 +1395,15 @@ function applyFound(found,src,scaleNote,eqBuild){
  ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
   if(f)S.src[k]={f:src,l:f.context||''};
   if(f&&f.confident){document.getElementById(map[k]).value=f.value;got++;
-   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b></div><b>PKR '+fmt(f.value)+'</b></div>';
+   // SINGLE SOURCE OF TRUTH: the displayed figure is read back from the very input
+   // field that readInputs() copies into state S — the same state the KPIs, the
+   // benchmark table and all three report generators read — so the Dashboard can
+   // never show a figure the reports do not use.
+   rows+='<div class="xrow mainfig"><div><b>'+benchLabel(k)+'</b></div><b>PKR '+fmt(+document.getElementById(map[k]).value)+'</b></div>';
   } else if(f){pending++;
-   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" value="'+f.value+'" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
+   rows+='<div class="xrow mainfig"><div><b>'+benchLabel(k)+'</b></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" value="'+f.value+'" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
   } else {pending++;
-   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" placeholder="Type figure" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
+   rows+='<div class="xrow mainfig"><div><b>'+benchLabel(k)+'</b></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" placeholder="Type figure" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
   }});
  readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;
  S.type=d.t;document.getElementById('inType').value=d.t;readInputs();
@@ -1448,7 +1425,7 @@ function showBenchPrompt(){
  // → profit before tax × 5%. Loss-making → revenue × 1%, so overall materiality is
  // never left negative. The rest of the waterfall (no operations, non-profit) also
  // applies automatically. The auditor acts only if he wants the Other option below.
- var w=waterfallPick();pendingSuggest=w;
+ var w=waterfallPick();
  S.bench=w.bench;S.pct=w.pct;render();
  document.getElementById('promptBench').value=w.bench;document.getElementById('promptPct').value=w.pct;
  var why=w.bench==='pbt'?'The entity is profit-making and profit before tax and levies is positive, so the profit default applies.':(w.bench==='rev'?(S.pbt<0?'Profit before tax and levies is negative (a loss this year), so it cannot be used as a benchmark \u2014 the revenue default applies instead, and overall materiality is never left negative.':'Profit before tax and levies was not found in these figures, so the revenue default applies until it is confirmed.'):(S.type==='public'?'The entity is public sector, so the balance-sheet (total assets) default applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.')));
@@ -1485,9 +1462,9 @@ function resetEngagement(){
  // period, figures, entity type, benchmark, rationale, comparison table, materiality
  // levels \u2014 may leak into the next engagement. The whole state is cleared first;
  // only what the new file provides is filled in afterwards.
- S.entity='';S.period='';S.type='profit';S.npUse='other';S.pbt=0;S.rev=0;S.assets=0;S.equity=0;S.bench='pbt';S.pct=5;S.pmPct=60;S.uploaded=false;S.noFaces=false;S.revisions=[];S.ledger=[];S.eqBuild=null;
+ S.entity='';S.period='';S.type='profit';S.npUse='other';S.pbt=0;S.rev=0;S.assets=0;S.equity=0;S.bench='pbt';S.pct=5;S.pmPct=60;S.uploaded=false;S.noFaces=false;S.revisions=[];S.eqBuild=null;
  S.src={pbt:{f:'',l:'No file loaded yet'},rev:{f:'',l:'No file loaded yet'},assets:{f:'',l:'No file loaded yet'},equity:{f:'',l:'No file loaded yet'}};
- detectedKind=null;whyAuto=true;pendingSuggest=null;
+ detectedKind=null;whyAuto=true;
  document.getElementById('inEntity').value='';document.getElementById('inPeriod').value='';
  document.getElementById('inType').value='profit';document.getElementById('inNpUse').value='other';
  document.getElementById('inPBT').value=0;document.getElementById('inRev').value=0;document.getElementById('inAssets').value=0;document.getElementById('inEquity').value=0;
@@ -1538,17 +1515,33 @@ function pdfText(buf){
   return Promise.all(tasks).then(function(pgs){return pgs.join('\n');});
  });
 }
+// EXTRACTION RUN GUARD — the first-run instability fix. Uploading a file starts an
+// extraction automatically AND the Extract button starts another; file reading and
+// PDF parsing are asynchronous, so two runs can be in flight at once and can finish
+// OUT OF ORDER — a slower earlier run landing after a later one would silently
+// overwrite the Dashboard with the earlier run's figures (the “first wrong, later
+// right” defect: the screen and the downloads were generated from different states
+// at different moments). Every run now takes a sequence number, and an async
+// completion applies its result ONLY if it is still the latest run — a superseded
+// run is discarded whole, so the first completed extraction of the latest run is
+// the one and only result, and the Dashboard and the reports always render from
+// the same single state S.
+var extractRunSeq=0;
 function runExtract(f){
  if(!f){document.getElementById('fsMsg').textContent='Attach the financial statements file first, then press the button.';return;}
+ var myRun=++extractRunSeq;
+ function alive(){return myRun===extractRunSeq;}
  resetEngagement();
  document.getElementById('extractStatus').innerHTML='<p class="hint">Reading '+esc(f.name)+' — searching the whole file by label for revenue, profit before tax and levies (before ALL taxes and levies), total assets and equity…</p>';
  if(/\.pdf$/i.test(f.name)){
   var rd=new FileReader();rd.onload=function(){
-   if(window.pdfjsLib){pdfText(rd.result).then(function(t){processText(t,f.name);},function(){processText(rawScan(rd.result),f.name);});}
+   if(!alive())return;
+   if(window.pdfjsLib){pdfText(rd.result).then(function(t){if(alive())processText(t,f.name);},function(){if(alive())processText(rawScan(rd.result),f.name);});}
    else processText(rawScan(rd.result),f.name);
-  };rd.readAsArrayBuffer(f);
+  };rd.onerror=function(){if(alive())document.getElementById('fsMsg').textContent='Could not read that file in the browser \u2014 type the figures below instead.';};rd.readAsArrayBuffer(f);
  } else {
   var rd2=new FileReader();rd2.onload=function(){
+   if(!alive())return;
    try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});
     // GRID READ (never joined text): the workbook becomes one grid of cells per
     // sheet and the faces are read sheet by sheet, each figure from the current-year
@@ -1556,7 +1549,7 @@ function runExtract(f){
     // comparative merge into one giant concatenated number.
     handleWorkbook(wbToGrids(wb),f.name);
    }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser \u2014 type the figures below instead.';}
-  };rd2.readAsArrayBuffer(f);
+  };rd2.onerror=function(){if(alive())document.getElementById('fsMsg').textContent='Could not read that file in the browser \u2014 type the figures below instead.';};rd2.readAsArrayBuffer(f);
  }
 }
 var stagedFile=null;
@@ -1586,7 +1579,6 @@ document.getElementById('runAll').onclick=function(){
 
 // Exports
 function figSrcText(k){var s=S.src&&S.src[k];if(!s||!s.l)return 'Typed by the auditor on the Dashboard';if(k==='equity'&&S.eqBuild&&S.eqBuild.loan)return s.l;var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
-function headerRows(){return [[S.entity],[S.period],['Subject: Materiality Computation / Calculation'],['Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)'],[]];}
 // Excel working paper — ONE sheet carrying all four parts, in the locked theme
 // (navy #1F3864 headings on white), with live formulas and print setup fitted to
 // one page. The .xlsx package is assembled directly (stored-zip + OOXML) so the
@@ -2178,7 +2170,6 @@ function runSelfTest(){
  });
  document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks, the four-number column-split unit checks and '+GRIDCASES.length+' Excel grid cases (the Hunza 2025 workbook layout — two-column balance sheet, unreadable loan line, trial-balance fallback, SOCE cross-check). Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
 }
-S._lastOverall=overall();
 renderFlags();render();showBenchPrompt();
 </script>
 </body>
