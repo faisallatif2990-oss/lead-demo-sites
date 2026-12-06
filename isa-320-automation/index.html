@@ -114,7 +114,7 @@ input[type=range]{width:100%}
       <h3>Conclusion</h3>
       <p id="conclusion">No figures yet. Attach the client's financial statements in the Input section below — or type the figures by hand — and overall materiality, performance materiality and the clearly trivial threshold will be calculated here, with the benchmark applied automatically.</p>
       <div>
-        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p>
+        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 / 3 confirmed</span></p>
       </div>
     </div>
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
@@ -308,6 +308,13 @@ function detectType(){
  if(S.pbt>0)return{t:'profit',note:'Detected from data: profit-oriented (PBT is positive).'};
  return{t:S.type,note:'Detection inconclusive — auditor to confirm the entity type.'};
 }
+// FLAGS COUNTER RULE: only the THREE core qualitative flags count by default — the
+// counter reads “confirmed / 3”. The other twelve stay OPTIONAL: an optional flag joins
+// the count the moment the auditor selects it on Screen 3 (marks it “Yes — flagged”, or
+// confirms it), and leaves the count again if it is set back to “Not identified” while
+// unconfirmed. So 2 optionals selected → / 5; 3 optionals selected → / 6 — automatically.
+function flagCounted(f,i){return i<3||f.applies||f.confirmed;}
+function flagTotals(){var n=0,c=0;S.flags.forEach(function(f,i){if(flagCounted(f,i)){n++;if(f.confirmed)c++;}});return{c:c,n:n};}
 function render(){
  enforceBench();
  var o=overall(),p=perf(),t=trivial();
@@ -340,9 +347,9 @@ function render(){
  var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
   var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
  document.querySelector('#benchTable tbody').innerHTML=rows;
- // flags badge
- var conf=S.flags.filter(function(f){return f.confirmed;}).length;
- document.getElementById('flagBadge').textContent='Flags: '+conf+' / '+S.flags.length+' confirmed';
+ // flags badge — 3 core flags + any optional flags the auditor has selected
+ var ft=flagTotals();
+ document.getElementById('flagBadge').textContent='Flags: '+ft.c+' / '+ft.n+' confirmed';
 }
 function renderFlags(){
  var el=document.getElementById('flagList');
@@ -367,7 +374,7 @@ function renderFlags(){
    otherList.appendChild(d);
   }
  });
- el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';};});
+ el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';render();};});
  el.querySelectorAll('.fOrg').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].origin=s.value;};});
  el.querySelectorAll('.fConf').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].confirmed=s.value==='1';renderFlags();render();};});
 }
@@ -891,7 +898,7 @@ document.getElementById('runAll').onclick=function(){
  notes.push('Qualitative flags raised: '+flagged.length+' — each is material by nature at any amount and is never cleared by the clearly trivial threshold.');
  if(S.revisions.length)notes.push('Revisions on record: '+S.revisions.length+' — performance materiality and the clearly trivial threshold have been recomputed from the revised overall amount (cascade applied); the effect on procedures is recorded in the log.');
  else notes.push('Revision log: no relevant revisions have been made.');
- if(S.flags.some(function(f){return !f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 3 — the report is not generated until each item is confirmed.');
+ if(S.flags.some(function(f,i){return flagCounted(f,i)&&!f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 3 — the report is not generated until each item is confirmed.');
  if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Dashboard).');
  if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 2).');
  var html='<h3>Chain check</h3><ul>'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
