@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="INBLOOD — Kirill Inblood, tattoo artist in Da Nang. Lettering, calligraphy and blackwork. Book a session, and learn tattooing 1-on-1 online with the TATTOOARTIST START course." />
+<meta property="og:title" content="INBLOOD — Tattoo Artist Da Nang · TATTOOARTIST START" />
+<meta property="og:description" content="Lettering, calligraphy and blackwork in Da Nang. Tattoo bookings and the TATTOOARTIST START online course — 5 lessons, 1-on-1 on Google Meet." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="images/hero.webp" />
+<link rel="icon" href="data:," />
+<title>INBLOOD — Tattoo Artist Da Nang · TATTOOARTIST START Course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#070707; --bg2:#0e0e0e; --panel:#121212; --panel2:#171717;
+    --line:#262626; --line2:#333;
+    --ink:#f4f4ec; --ink-soft:#a9a99e; --ink-dim:#77776c;
+    --acid:#b6ff2e; --acid-ink:#0c1400; --acid-dim:rgba(182,255,46,.12);
+    --amber:#ffb02e; --amber-bg:rgba(255,176,46,.14); --amber-ink:#ffcf6b;
+    --red:#ff6b5e; --red-bg:rgba(255,107,94,.12);
+    --ok-bg:rgba(182,255,46,.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:var(--acid)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  .hidden{display:none !important}
+  .view{display:none}
+  .view.active{display:block}
+  h1,h2,h3{margin:0}
+  .display{font-family:'Anton',sans-serif;text-transform:uppercase;letter-spacing:.01em;font-weight:400}
+  .marker{font-family:'Permanent Marker',cursive;color:var(--acid)}
+
+  /* ---------- header ---------- */
+  header.site{position:sticky;top:0;z-index:60;background:rgba(7,7,7,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .header-in{display:flex;align-items:center;gap:18px;height:64px}
+  .brand{display:flex;align-items:baseline;gap:9px;text-decoration:none;color:var(--ink);white-space:nowrap}
+  .brand .word{font-family:'Anton',sans-serif;font-size:27px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+  .brand .word b{color:var(--acid);font-weight:400}
+  .brand .tag{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:12px;transform:rotate(-3deg)}
+  nav.main{display:flex;gap:22px;margin-left:14px}
+  nav.main a{color:var(--ink-soft);text-decoration:none;font-size:13.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  nav.main a:hover{color:var(--acid)}
+  .header-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .booking-link{display:none;color:var(--ink-soft);text-decoration:none;font-size:13.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;background:none;border:0;cursor:pointer;font-family:inherit;padding:0}
+  .booking-link.show{display:inline-block}
+  .booking-link:hover{color:var(--acid)}
+  .pill-bookings{display:none;align-items:center;gap:7px;background:var(--acid-dim);color:var(--acid);border:1px solid rgba(182,255,46,.45);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .pill-bookings .dot{width:8px;height:8px;border-radius:50%;background:var(--acid)}
+  .pill-bookings.show{display:inline-flex}
+
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:13px 24px;font-size:15px;font-weight:700;cursor:pointer;border:1px solid transparent;font-family:inherit;text-decoration:none;transition:transform .06s ease, background .15s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn-acid{background:var(--acid);color:var(--acid-ink)}
+  .btn-acid:hover{background:#c8ff57}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+  .btn-ghost:hover{border-color:var(--acid);color:var(--acid)}
+  .btn-small{padding:9px 16px;font-size:13.5px;border-radius:8px}
+  .btn-confirm{background:var(--acid);color:var(--acid-ink)}
+  .btn-decline{background:transparent;color:var(--red);border-color:rgba(255,107,94,.5)}
+  .btn-decline:hover{background:var(--red-bg)}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;min-height:94vh;display:flex;align-items:flex-end;overflow:hidden;background:#000}
+  .hero-media{position:absolute;inset:0}
+  .hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+  .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.05) 34%,rgba(0,0,0,.55) 68%,rgba(7,7,7,.96) 100%)}
+  .hero-in{position:relative;z-index:2;width:100%;padding:110px 0 34px}
+  .hero-kicker{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:clamp(15px,2.4vw,21px);transform:rotate(-2deg);display:inline-block;margin-bottom:6px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+  .hero h1{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(74px,17.5vw,218px);line-height:.92;letter-spacing:.005em;color:#fff;text-shadow:0 6px 44px rgba(0,0,0,.65)}
+  .hero h1 .acid{color:var(--acid)}
+  .hero-sub{max-width:560px;color:#e8e8dd;font-size:clamp(15px,2vw,18px);margin:14px 0 0;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .hero-stats{display:flex;justify-content:space-between;gap:18px;border-top:1px solid rgba(255,255,255,.22);margin-top:36px;padding-top:18px}
+  .hero-stats .stat{min-width:0}
+  .hero-stats .stat .big{font-family:'Anton',sans-serif;font-size:clamp(19px,2.6vw,30px);text-transform:uppercase;color:#fff;line-height:1.05}
+  .hero-stats .stat .small{color:#c9c9bc;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;margin-top:3px}
+
+  /* ---------- sections ---------- */
+  section.block{padding:84px 0 8px}
+  .sec-head{margin-bottom:30px}
+  .sec-kicker{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:17px;transform:rotate(-1.6deg);display:inline-block}
+  .sec-head h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(34px,5.4vw,56px);line-height:1.02;margin-top:6px}
+  .sec-head p{color:var(--ink-soft);max-width:640px;margin:12px 0 0}
+  .splash{position:relative}
+  .splash::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(182,255,46,.09) 0%,rgba(182,255,46,0) 62%);pointer-events:none}
+
+  .paths{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+  .path-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);width:100%}
+  .path-card:hover{border-color:var(--acid)}
+  .path-card .pk{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:14px}
+  .path-card h3{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:26px;margin:8px 0 6px}
+  .path-card p{color:var(--ink-soft);margin:0;font-size:14.5px}
+  .path-card .go{color:var(--acid);font-weight:700;font-size:14px;display:inline-block;margin-top:14px}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+  .split .photo{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+  .split .photo img{width:100%;height:100%;object-fit:cover}
+  .fact-list{list-style:none;margin:18px 0 0;padding:0}
+  .fact-list li{padding:11px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:baseline}
+  .fact-list li b{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.03em;color:#fff;white-space:nowrap}
+  .fact-list li span{color:var(--ink-soft)}
+  .timeline{list-style:none;margin:22px 0 0;padding:0}
+  .timeline li{display:flex;gap:14px;padding:9px 0;border-top:1px dashed var(--line2);color:var(--ink-soft)}
+  .timeline li b{color:var(--acid);font-family:'Anton',sans-serif;font-weight:400;min-width:118px;text-transform:uppercase;font-size:14px;letter-spacing:.04em}
+
+  /* course */
+  .course-hero{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .course-hero .photo img{width:100%;height:300px;object-fit:cover;object-position:center 30%}
+  .course-hero .body{padding:28px}
+  .course-title{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(32px,5vw,52px);line-height:1}
+  .course-title .acid{color:var(--acid)}
+  .tagline{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:clamp(16px,2.4vw,21px);margin-top:10px;transform:rotate(-1deg)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip-f{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink)}
+  .chip-f i{width:7px;height:7px;border-radius:50%;background:var(--acid);display:inline-block}
+  .lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin-top:22px}
+  .lesson{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .lesson .num{font-family:'Anton',sans-serif;font-size:34px;color:var(--acid);line-height:1}
+  .lesson .kind{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-top:6px}
+  .lesson h3{font-size:16.5px;margin:6px 0 6px;color:#fff}
+  .lesson p{color:var(--ink-soft);font-size:13.5px;margin:0}
+  .inside-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+  .inside-card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--acid);border-radius:10px;padding:16px 18px}
+  .inside-card h3{font-size:15.5px;color:#fff;margin-bottom:5px}
+  .inside-card p{color:var(--ink-soft);font-size:13.5px;margin:0}
+  .need-list{columns:2;column-gap:34px;margin:14px 0 0;padding-left:18px;color:var(--ink-soft);font-size:14.5px}
+  .need-list li{margin-bottom:7px;break-inside:avoid}
+
+  /* gallery */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .filter-btn{background:var(--panel);color:var(--ink-soft);border:1px solid var(--line2);border-radius:999px;padding:9px 17px;font-size:13.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;font-family:inherit}
+  .filter-btn:hover{color:var(--ink)}
+  .filter-btn.sel{background:var(--acid);color:var(--acid-ink);border-color:var(--acid)}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .piece{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#000}
+  .piece img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/4.6}
+  .piece .cap{position:absolute;left:0;right:0;bottom:0;padding:38px 18px 14px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.88));display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .piece .cap h3{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:19px;color:#fff;font-weight:400}
+  .piece .cap p{margin:2px 0 0;color:#cfcfc2;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+  .piece .cap .pl{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:14px;white-space:nowrap}
+  .gallery-note{color:var(--ink-dim);font-size:13px;margin-top:14px}
+
+  /* rules / aftercare / faq */
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .rule .n{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:15px}
+  .rule h3{color:#fff;font-size:16px;margin:7px 0 5px}
+  .rule p{color:var(--ink-soft);font-size:14px;margin:0}
+  .stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .stage .when{font-family:'Anton',sans-serif;color:var(--acid);text-transform:uppercase;font-size:14px;letter-spacing:.05em}
+  .stage h3{color:#fff;font-size:17px;margin:6px 0 6px}
+  .stage p{color:var(--ink-soft);font-size:14px;margin:0}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .info-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .info-card h3{color:#fff;font-size:17px;margin-bottom:10px}
+  .info-card ul{margin:0;padding-left:18px;color:var(--ink-soft);font-size:14.5px}
+  .info-card li{margin-bottom:7px}
+  .info-card li b{color:var(--ink)}
+  details.faq{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+  details.faq summary{cursor:pointer;padding:17px 20px;font-weight:700;color:#fff;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary .arr{color:var(--acid);font-size:18px;line-height:1}
+  details.faq .a{padding:0 20px 18px;color:var(--ink-soft);font-size:14.5px}
+  details.faq .a p{margin:0 0 8px}
+  details.faq .a ul{margin:0;padding-left:18px}
+  details.faq .a li{margin-bottom:5px}
+
+  .contact-strip{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+  .contact-strip h3{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:24px}
+  .contact-strip p{color:var(--ink-soft);margin:5px 0 0;font-size:14.5px}
+  .contact-links{display:flex;gap:10px;flex-wrap:wrap}
+
+  footer.site{border-top:1px solid var(--line);margin-top:84px}
+  .footer-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 0;flex-wrap:wrap}
+  .footer-in p{margin:0;color:var(--ink-dim);font-size:13px}
+  .footer-links{display:flex;gap:18px;align-items:center}
+  .footer-links button{background:none;border:0;color:var(--ink-soft);font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:0}
+  .footer-links button:hover,.footer-links a:hover{color:var(--acid)}
+  .footer-links a{color:var(--ink-soft);text-decoration:none;font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;display:none}
+  .footer-links a.show{display:inline-block}
+
+  /* ---------- forms / cards ---------- */
+  .page-head{padding:52px 0 0}
+  .page-head h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(32px,5vw,46px)}
+  .page-head p{color:var(--ink-soft);margin:8px 0 0}
+  .form-card,.confirm-card,.gate-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:30px;max-width:640px;margin:44px auto 0}
+  .gate-card{max-width:420px;text-align:center}
+  .form-card h2,.confirm-card h2,.gate-card h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:29px}
+  .form-card .sub,.gate-card p{color:var(--ink-soft)}
+  label.f{display:block;margin-bottom:15px}
+  label.f span{display:block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+  label.f em{color:var(--ink-dim);font-style:normal;text-transform:none;letter-spacing:0;font-weight:500}
+  input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:9px;color:var(--ink);padding:12px 13px;font-size:15px;font-family:inherit;color-scheme:dark}
+  input:focus,select:focus,textarea:focus{outline:2px solid rgba(182,255,46,.55);border-color:var(--acid)}
+  textarea{min-height:96px;resize:vertical}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .gate-error{color:var(--red);font-size:14px;min-height:20px;margin-top:10px;text-align:center}
+  .kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .kv span:first-child{color:var(--ink-soft)}
+  .kv span:last-child{font-weight:600;text-align:right}
+  .send-state{margin-top:16px;border-radius:9px;padding:12px 14px;font-size:14px;background:var(--acid-dim);color:var(--acid)}
+  .send-state.sending{background:var(--panel2);color:var(--ink-soft)}
+  .send-state.fail{background:var(--red-bg);color:var(--red)}
+  .booking-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px;position:relative}
+  .booking-card h3{font-size:18px;color:#fff;margin:10px 0 8px;padding-right:6px}
+  .booking-card p{margin:3px 0;color:var(--ink-soft);font-size:14.5px}
+  .booking-card p b{color:var(--ink)}
+  .chip{display:inline-block;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+  .chip.pending{background:var(--amber-bg);color:var(--amber-ink)}
+  .chip.confirmed{background:var(--ok-bg);color:var(--acid)}
+  .chip.declined{background:var(--red-bg);color:var(--red)}
+  .card-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .empty-box{border:1px dashed var(--line2);border-radius:var(--radius);padding:30px;text-align:center;color:var(--ink-soft)}
+  .email-status{margin-top:12px;font-size:13.5px;border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .email-status.ok{background:var(--ok-bg);color:var(--acid)}
+  .email-status.sending{background:var(--panel2);color:var(--ink-soft)}
+  .email-status.fail{background:var(--red-bg);color:var(--red)}
+  .email-status.off{background:var(--panel2);color:var(--ink-soft)}
+
+  /* ---------- dashboard ---------- */
+  .dash-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .dash-head h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:32px}
+  .dash-summary{color:var(--ink-soft);margin:6px 0 0;font-size:15px;line-height:1.5}
+  .cal{display:flex;gap:8px}
+  .cal-box{position:relative}
+  .cal-btn{background:var(--panel);border:1px solid var(--line2);border-radius:10px;color:var(--ink);padding:8px 12px;cursor:pointer;font-family:inherit;text-align:left;min-width:86px}
+  .cal-btn small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  .cal-btn .val{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+  .cal-btn .arr{color:var(--acid);font-size:12px}
+  .cal-list{display:none;position:absolute;top:calc(100% + 6px);right:0;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:6px;z-index:30;max-height:250px;overflow:auto;min-width:130px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+  .cal-list.open{display:block}
+  .cal-list button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink-soft);padding:8px 10px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:14px}
+  .cal-list button:hover{background:var(--panel)}
+  .cal-list button.sel{color:var(--acid);font-weight:700}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin:22px 0}
+  .toggle-row .t{font-size:15px}
+  .toggle-row .t small{display:block;color:var(--ink-soft);font-size:13px}
+  .switch{position:relative;display:inline-block;width:52px;height:29px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .track{position:absolute;inset:0;background:var(--line2);border-radius:999px;cursor:pointer;transition:.15s}
+  .switch .track::before{content:"";position:absolute;width:23px;height:23px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
+  .switch input:checked + .track{background:var(--acid)}
+  .switch input:checked + .track::before{transform:translateX(23px);background:#0c1400}
+  .pwd-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:26px}
+  .pwd-box h3{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:19px;margin-bottom:14px}
+  .pwd-msg{font-size:14px;min-height:20px;margin-top:8px}
+  .pwd-msg.ok{color:var(--acid)}
+  .pwd-msg.err{color:var(--red)}
+
+  @media (max-width:760px){
+    nav.main{display:none}
+    .brand .tag{display:none}
+    .hero{min-height:92vh}
+    .hero-in{padding-top:90px}
+    .hero-stats{flex-wrap:wrap;gap:12px}
+    .hero-stats .stat{flex:1 1 40%}
+    .paths,.split,.two-col,.gallery{grid-template-columns:1fr}
+    .course-hero .photo img{height:210px}
+    .need-list{columns:1}
+    .form-row{grid-template-columns:1fr}
+    .form-card,.confirm-card{padding:22px}
+    section.block{padding:62px 0 4px}
+    .footer-in{justify-content:center;text-align:center}
+    .piece img{aspect-ratio:4/4.2}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap header-in">
+    <a class="brand" href="#" data-nav="home"><span class="word">IN<b>BLOOD</b></span><span class="tag">da nang</span></a>
+    <nav class="main">
+      <a href="#" data-scroll="teacher">Teacher</a>
+      <a href="#" data-scroll="course">Course</a>
+      <a href="#" data-scroll="work">Work</a>
+      <a href="#" data-scroll="aftercare">Aftercare</a>
+      <a href="#" data-scroll="faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <button class="pill-bookings" id="pillBookings" type="button"><span class="dot"></span>Your Booking</button>
+      <a href="#" class="booking-link" id="navBookingLink">Your Booking</a>
+      <button class="btn btn-acid btn-small" type="button" data-book="">Book</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HOME VIEW ============ -->
+<main class="view active" id="view-home">
+
+  <section class="hero">
+    <div class="hero-media">
+      <picture>
+        <source media="(max-width:760px)" srcset="images/hero-mobile.webp" />
+        <img src="images/hero.webp" alt="Full-back blackwork tattoo with gothic lettering" fetchpriority="high" />
+      </picture>
+    </div>
+    <div class="hero-shade"></div>
+    <div class="wrap hero-in">
+      <span class="hero-kicker">tattoo artist · da nang, vietnam</span>
+      <h1>IN<span class="acid">BLOOD</span></h1>
+      <p class="hero-sub">Lettering, calligraphy and blackwork by Kirill Inblood — and the TATTOOARTIST START course, where he teaches the craft 1-on-1.</p>
+      <div class="hero-cta">
+        <button class="btn btn-acid" type="button" data-book="Tattoo session">Book a session</button>
+        <button class="btn btn-ghost" type="button" data-book="Course — TATTOOARTIST START">Start the course</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><div class="big">7 years</div><div class="small">Tattooing</div></div>
+        <div class="stat"><div class="big">5 lessons</div><div class="small">1 theory · 4 practice</div></div>
+        <div class="stat"><div class="big">1-on-1</div><div class="small">Online · Google Meet</div></div>
+        <div class="stat"><div class="big">3 styles</div><div class="small">Lettering · Calligraphy · Blackwork</div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="block" style="padding-top:56px">
+      <div class="paths">
+        <button class="path-card" type="button" data-book="Tattoo session">
+          <span class="pk">get inked</span>
+          <h3>Book a tattoo</h3>
+          <p>Custom lettering, calligraphy and blackwork, designed for your body and tattooed by Kirill himself. Appointment only — Da Nang.</p>
+          <span class="go">Book a session →</span>
+        </button>
+        <button class="path-card" type="button" data-book="Course — TATTOOARTIST START">
+          <span class="pk">learn the craft</span>
+          <h3>Start the course</h3>
+          <p>TATTOOARTIST START — five lessons from the first line to a finished piece. Theory first, then four practice lessons, 1-on-1 on Google Meet.</p>
+          <span class="go">Book your place →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 01 TEACHER -->
+    <section class="block splash" id="teacher">
+      <div class="sec-head">
+        <span class="sec-kicker">01 — the teacher</span>
+        <h2>Kirill Inblood</h2>
+      </div>
+      <div class="split">
+        <div class="photo"><img src="images/at-work.webp" alt="Tattooing fine script lettering on a forearm" loading="lazy" decoding="async" /></div>
+        <div>
+          <p style="color:var(--ink-soft);margin:0">Kirill Inblood is a tattoo artist from Rostov, Russia, now working in Da Nang, Vietnam. Seven years in tattooing, four of them teaching — his hand is in lettering, calligraphy and blackwork: clean lines, dense black, words that sit on the body like they were always there.</p>
+          <p style="color:var(--ink-soft)">Alongside client work he teaches tattooing 1-on-1 and paints wall murals for offices, bars and clothing stores.</p>
+          <ul class="fact-list">
+            <li><b>Styles</b><span>Lettering · Calligraphy · Blackwork</span></li>
+            <li><b>Experience</b><span>7 years tattooing · 4 years teaching</span></li>
+            <li><b>Studio</b><span>Private studio · Da Nang · Appointment only</span></li>
+            <li><b>Bookings</b><span>Through this page, or DM on Instagram</span></li>
+          </ul>
+          <ul class="timeline">
+            <li><b>Rostov</b><span>Where it started — Russia</span></li>
+            <li><b>The craft</b><span>7 years of tattooing, lettering first</span></li>
+            <li><b>Teaching</b><span>4 years of students, now the online course</span></li>
+            <li><b>Da Nang</b><span>The studio today — Vietnam</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 COURSE -->
+    <section class="block" id="course">
+      <div class="sec-head">
+        <span class="sec-kicker">02 — the course</span>
+        <h2>Learn tattooing, properly</h2>
+        <p>Kirill's own online course, taught live and 1-on-1. No group calls, no recordings-only — you work with the teacher, on your own machine, from the first line to a finished piece.</p>
+      </div>
+      <div class="course-hero">
+        <div class="photo"><img src="images/course.webp" alt="Practising line work on artificial skin" loading="lazy" decoding="async" /></div>
+        <div class="body">
+          <div class="course-title">TATTOOARTIST <span class="acid">START</span></div>
+          <div class="tagline">"Five lessons. One machine. A first piece you won't be ashamed of."</div>
+          <div class="chips">
+            <span class="chip-f"><i></i>Online course</span>
+            <span class="chip-f"><i></i>Google Meet</span>
+            <span class="chip-f"><i></i>1-on-1 with Kirill</span>
+            <span class="chip-f"><i></i>5 lessons — 1 theory + 4 practice</span>
+            <span class="chip-f"><i></i>Teacher: 7 years in tattooing</span>
+          </div>
+          <div style="margin-top:22px"><button class="btn btn-acid" type="button" data-book="Course — TATTOOARTIST START">Book your place</button></div>
+        </div>
+      </div>
+
+      <h3 class="display" style="font-size:22px;margin:34px 0 4px">The 5 lessons</h3>
+      <p style="color:var(--ink-soft);margin:0">From the first line to a finished piece.</p>
+      <div class="lessons">
+        <div class="lesson"><div class="num">01</div><div class="kind">Theory</div><h3>All about tattoos</h3><p>Skin, healing, hygiene, equipment, the session and the client — the full theory lesson before you touch a machine.</p></div>
+        <div class="lesson"><div class="num">02</div><div class="kind">Practice</div><h3>Outline</h3><p>Setup, angle, depth, joins and line thickness — how a line is built and why it holds.</p></div>
+        <div class="lesson"><div class="num">03</div><div class="kind">Practice</div><h3>Dense packing &amp; gradient</h3><p>Filling black so it heals even — and moving from packed black into a clean gradient.</p></div>
+        <div class="lesson"><div class="num">04</div><div class="kind">Practice</div><h3>Shadows</h3><p>Whip-shading, soft shadow and autodot — three ways to build shade.</p></div>
+        <div class="lesson"><div class="num">05</div><div class="kind">Practice</div><h3>The final piece</h3><p>A complete piece on a practice mat: transfer, outline, packing, shadows — everything together.</p></div>
+      </div>
+
+      <h3 class="display" style="font-size:22px;margin:36px 0 14px">Inside Lesson 1 — Theory</h3>
+      <div class="inside-grid">
+        <div class="inside-card"><h3>Skin &amp; pigment</h3><p>The three skin layers, where the ink must sit (the upper dermis, ~2&nbsp;mm), what the needle actually does, and why tattoos lighten over time.</p></div>
+        <div class="inside-card"><h3>Healing &amp; care</h3><p>The healing stages, film vs the nappy method, how to choose — and everything that is forbidden while a tattoo heals.</p></div>
+        <div class="inside-card"><h3>Contraindications &amp; placement</h3><p>Who must never be tattooed, where tattoos fall out or blur, and how to work around moles and scars.</p></div>
+        <div class="inside-card"><h3>Detailing &amp; colour</h3><p>Size and small details — why fine detail merges over the years — plus how colour and white tattoos behave.</p></div>
+        <div class="inside-card"><h3>Safety &amp; hygiene</h3><p>The 8 rules that protect you and the client, single-use materials, disinfection, sterilisation and setting up the workspace.</p></div>
+        <div class="inside-card"><h3>Equipment</h3><p>Needle configurations (RL, RS, F, M1, RM, M2), taper and diameter markings — how to read 1215RM — and working voltage for outline, shadows and packing.</p></div>
+      </div>
+
+      <div class="info-card" style="margin-top:16px">
+        <h3>What you need before the first practice</h3>
+        <ul class="need-list">
+          <li>A wireless rotary cartridge machine (pen)</li>
+          <li>Cartridges — RL, RS, F, M1 and RM types</li>
+          <li>Power supply or batteries</li>
+          <li>Artificial skin mats — 10–15 sheets</li>
+          <li>Transfer paper and transfer gel</li>
+          <li>Ink caps, vaseline, paper towels, disposable razors</li>
+          <li>Stretch film and a spray bottle with distilled water</li>
+          <li>Nitrile gloves, antiseptic and 70% alcohol, chlorhexidine</li>
+          <li>A sharps container for used needles</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 WORK -->
+    <section class="block" id="work">
+      <div class="sec-head">
+        <span class="sec-kicker">03 — the work</span>
+        <h2>Lettering · Calligraphy · Blackwork</h2>
+        <p>The gallery is organised the way the work is planned — by placement. Large work shown large.</p>
+      </div>
+      <div class="filters" id="galleryFilters">
+        <button class="filter-btn sel" type="button" data-filter="all">All</button>
+        <button class="filter-btn" type="button" data-filter="back">Back</button>
+        <button class="filter-btn" type="button" data-filter="sleeve">Sleeve</button>
+        <button class="filter-btn" type="button" data-filter="chest">Chest</button>
+        <button class="filter-btn" type="button" data-filter="leg">Leg</button>
+        <button class="filter-btn" type="button" data-filter="arm">Arm</button>
+      </div>
+      <div class="gallery" id="galleryGrid">
+        <figure class="piece" data-group="back" style="margin:0"><img src="images/work-back.webp" alt="Full-back ornamental blackwork tattoo" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Cathedral</h3><p>Blackwork · Ornamental</p></div><span class="pl">back</span></figcaption></figure>
+        <figure class="piece" data-group="sleeve" style="margin:0"><img src="images/work-sleeve.webp" alt="Full sleeve blackwork tattoo" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Memento Sleeve</h3><p>Blackwork · Dotwork</p></div><span class="pl">sleeve</span></figcaption></figure>
+        <figure class="piece" data-group="chest" style="margin:0"><img src="images/work-chest.webp" alt="Chest calligraphy lettering tattoo — Memento Mori" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Memento Mori</h3><p>Calligraphy · Lettering</p></div><span class="pl">chest</span></figcaption></figure>
+        <figure class="piece" data-group="leg" style="margin:0"><img src="images/work-leg.webp" alt="Full-leg ornamental blackwork tattoo" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Ornament</h3><p>Blackwork · Geometric</p></div><span class="pl">leg</span></figcaption></figure>
+        <figure class="piece" data-group="arm" style="margin:0"><img src="images/work-forearm.webp" alt="Forearm script lettering tattoo — stay gentle" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Stay Gentle</h3><p>Lettering · Script</p></div><span class="pl">arm</span></figcaption></figure>
+        <figure class="piece" data-group="arm" style="margin:0"><img src="images/work-shoulder.webp" alt="Shoulder geometric blackwork mandala tattoo" loading="lazy" decoding="async" /><figcaption class="cap"><div><h3>Mandala Shoulder</h3><p>Blackwork · Geometric</p></div><span class="pl">shoulder</span></figcaption></figure>
+      </div>
+      <p class="gallery-note">Sample pieces in Kirill's styles, shown for the demo — his healed client work drops into these same slots.</p>
+    </section>
+
+    <!-- 04 BEFORE YOU BOOK -->
+    <section class="block" id="booking">
+      <div class="sec-head">
+        <span class="sec-kicker">04 — before you book</span>
+        <h2>Read this first</h2>
+        <p>How booking works here — the same rules Kirill runs his studio by.</p>
+      </div>
+      <div class="rules">
+        <div class="rule"><span class="n">rule 01</span><h3>Appointment only</h3><p>No walk-ins. Every session is booked ahead, here or by Instagram DM, so the design is ready before you sit down.</p></div>
+        <div class="rule"><span class="n">rule 02</span><h3>One artist</h3><p>Every piece is designed and tattooed by Kirill himself — nobody else touches your tattoo.</p></div>
+        <div class="rule"><span class="n">rule 03</span><h3>A deposit secures your date</h3><p>Your date is held once a deposit is agreed — the details are settled in DM when your idea is confirmed.</p></div>
+        <div class="rule"><span class="n">rule 04</span><h3>18+ only</h3><p>No exceptions. Arrive rested, fed, and in loose clothes over the tattoo site.</p></div>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-acid" type="button" data-book="Tattoo session">Book a tattoo session</button>
+        <button class="btn btn-ghost" type="button" data-book="Course — TATTOOARTIST START">Book the course</button>
+      </div>
+    </section>
+
+    <!-- 05 AFTERCARE -->
+    <section class="block" id="aftercare">
+      <div class="sec-head">
+        <span class="sec-kicker">05 — aftercare</span>
+        <h2>How a tattoo heals</h2>
+        <p>Straight from Lesson 1 of the course — the same healing guide Kirill gives every client.</p>
+      </div>
+      <div class="stages">
+        <div class="stage"><div class="when">Day 0–1</div><h3>Inflammation</h3><p>Redness, swelling and lymph are normal. The tattoo is covered and the skin starts to close.</p></div>
+        <div class="stage"><div class="when">Days 2–7</div><h3>Recovery</h3><p>The top layer restores itself; light scabbing and peeling follow. Never pick the crust — let it come away on its own.</p></div>
+        <div class="stage"><div class="when">Weeks 3–4</div><h3>Full healing</h3><p>The top layer is restored and the tattoo sits slightly lighter. Only now is a touch-up possible, if one is needed.</p></div>
+        <div class="stage"><div class="when">After</div><h3>Keep it alive</h3><p>Sun destroys the top skin layer and the pigment under it turns dull. Outdoors — SPF cream. Tanning — moisturising oils and creams.</p></div>
+      </div>
+      <div class="two-col">
+        <div class="info-card">
+          <h3>The film method — the important points</h3>
+          <ul>
+            <li>Film extends a few cm past the tattoo edge; large pieces use overlapping film (~1 cm overlap).</li>
+            <li>Film holds best on <b>dry skin</b> — the skin around (not the tattoo) is wiped with alcohol antiseptic first.</li>
+            <li>Remove after <b>3–5 days</b>, wash, dab dry, then keep moisturising with healing cream.</li>
+            <li>Lots of lymph under the film? Remove it after 1–2 days. An edge lifted? Remove it — the barrier is broken.</li>
+            <li>On day 2 the "soup" of lymph, ink and blood under the film is <b>normal</b> — the tattoo is not leaking or spreading.</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Forbidden — before &amp; during healing</h3>
+          <ul>
+            <li><b>Alcohol, coffee and energy drinks</b> — they raise blood and lymph flow and wash the ink out. Coffee is the worst offender.</li>
+            <li><b>Blood-thinning medicines</b> — aspirin and painkillers do the same.</li>
+            <li><b>Sport</b> — pigment is pushed out with sweat.</li>
+            <li><b>Steaming</b> — no sauna, no hot bath over the tattoo.</li>
+            <li>Arrive <b>rested, not hungry</b>, in loose clothes over the site — and don't spare the SPF afterwards.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 FAQ -->
+    <section class="block" id="faq">
+      <div class="sec-head">
+        <span class="sec-kicker">06 — questions</span>
+        <h2>FAQ</h2>
+      </div>
+      <details class="faq"><summary>Who must not get tattooed?<span class="arr">+</span></summary><div class="a">
+        <p>Some conditions rule a tattoo out completely: poor blood clotting (haemophilia and similar), severe viral diseases such as hepatitis and HIV, oncological and acute inflammatory diseases, immune disorders, mental disorders and epilepsy, type 1 diabetes or severe type 2, and many moles on the tattoo site.</p>
+        <p>Others only delay it: eczema or psoriasis flare-ups, a cold or fever, pregnancy, breastfeeding, menstruation, sharp blood-pressure swings, or alcohol/drug intoxication. If any of these sound like you, say so in your booking — Kirill will tell you honestly whether and when it can be done.</p>
+      </div></details>
+      <details class="faq"><summary>Where do tattoos fall out or blur?<span class="arr">+</span></summary><div class="a">
+        <p>Some skin fights back: the sides of fingers, palms and soles renew fast and shed a tattoo in half; the wrist crease must never be crossed; behind the ear the work has to be placed very carefully; elbow and knee creases spread a design; and on ankle and foot bones only shallow work holds — a little extra pressure and it blows out.</p>
+        <p>Small details merge over the years too, so for a small tattoo choose a simple design. This is covered honestly before any piece is booked.</p>
+      </div></details>
+      <details class="faq"><summary>Does it hurt? What about pain relief?<span class="arr">+</span></summary><div class="a">
+        <p>Best without anaesthesia — on small pieces it simply isn't needed, and larger work can be split into several sessions. Tablets are forbidden (they thin the blood and hinder the work), injections are a doctor's call, and gels or creams can cause an allergy you don't know about — they always need a patch test on the inner forearm first.</p>
+      </div></details>
+      <details class="faq"><summary>Can I get tattooed over a mole or a scar?<span class="arr">+</span></summary><div class="a">
+        <p>Never over a mole or pigment spot — the consequences are unpredictable. Scars are case by case: only after a dermatologist consultation, and the scar must be at least 6–12 months old.</p>
+      </div></details>
+      <details class="faq"><summary>How do I book a tattoo?<span class="arr">+</span></summary><div class="a">
+        <p>Use the booking form on this page — date, time, style, placement, size and your idea — or DM Kirill on Instagram at @inbloodbrand. Your request lands as Pending; once it is confirmed you get a confirmation email, and your booking shows under "Your Booking" at the top of this page.</p>
+      </div></details>
+      <details class="faq"><summary>How does the course run?<span class="arr">+</span></summary><div class="a">
+        <p>TATTOOARTIST START is online and 1-on-1 on Google Meet: five lessons — one theory, four practice — ending with a complete piece on a practice mat. You need your own machine and practice kit (the list is in the course section above). Book your place with the form and choose "Course — TATTOOARTIST START".</p>
+      </div></details>
+    </section>
+
+    <section class="block" style="padding-bottom:10px">
+      <div class="contact-strip">
+        <div>
+          <h3>Private studio · Da Nang</h3>
+          <p>Appointment only. Fastest contact — Instagram DM, or the booking form on this page.</p>
+        </div>
+        <div class="contact-links">
+          <a class="btn btn-ghost btn-small" href="https://www.instagram.com/inbloodbrand/" target="_blank" rel="noopener">Instagram @inbloodbrand</a>
+          <a class="btn btn-ghost btn-small" href="https://www.threads.com/@inbloodbrand" target="_blank" rel="noopener">Threads @inbloodbrand</a>
+          <button class="btn btn-acid btn-small" type="button" data-book="">Book now</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ BOOKING FORM VIEW ============ -->
+<main class="view" id="view-book">
+  <div class="wrap">
+    <div class="form-card">
+      <h2>Book with Kirill</h2>
+      <p class="sub">Fill in your details and your request will be sent straight away. You will get a confirmation email once your booking is confirmed.</p>
+      <form id="bookingForm" novalidate>
+        <label class="f"><span>Your name</span><input type="text" id="bfName" required autocomplete="name" placeholder="Your full name" /></label>
+        <label class="f"><span>Gmail address</span><input type="email" id="bfEmail" required autocomplete="email" placeholder="you@gmail.com" /></label>
+        <label class="f"><span>Booking type</span><select id="bfType" required>
+          <option>Tattoo session</option>
+          <option>Course — TATTOOARTIST START</option>
+        </select></label>
+        <div class="form-row">
+          <label class="f"><span>Style</span><select id="bfStyle">
+            <option>Lettering</option>
+            <option>Calligraphy</option>
+            <option>Blackwork</option>
+            <option>Not sure yet</option>
+          </select></label>
+          <label class="f"><span>Placement <em>(tattoo only)</em></span><input type="text" id="bfPlacement" placeholder="e.g. Forearm, back, chest" /></label>
+        </div>
+        <div class="form-row">
+          <label class="f"><span>Size <em>(tattoo only)</em></span><input type="text" id="bfSize" placeholder="e.g. 10 × 15 cm" /></label>
+          <label class="f"><span>Preferred date</span><input type="date" id="bfDate" required /></label>
+        </div>
+        <label class="f"><span>Preferred time</span><input type="time" id="bfTime" required /></label>
+        <label class="f"><span>Your idea <em>(optional)</em></span><textarea id="bfIdea" placeholder="Describe the tattoo you want — or, for the course, where you are starting from…"></textarea></label>
+        <p class="gate-error" id="formError" style="text-align:left"></p>
+        <div class="form-actions">
+          <button class="btn btn-acid" type="submit" id="bfSubmit">Send booking request</button>
+          <button class="btn btn-ghost" type="button" id="bfCancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+    <div style="height:60px"></div>
+  </div>
+</main>
+
+<!-- ============ BOOKING SENT VIEW ============ -->
+<main class="view" id="view-sent">
+  <div class="wrap">
+    <div class="confirm-card">
+      <h2>Booking request sent</h2>
+      <p style="color:var(--ink-soft);margin:0 0 10px">Thank you — here is a copy of your request. Once it is confirmed, a confirmation email will be sent to your Gmail.</p>
+      <div id="sentDetails"></div>
+      <div class="send-state sending" id="sentState">Sending your request…</div>
+      <div class="form-actions" style="margin-top:20px">
+        <button class="btn btn-acid" type="button" id="sentViewBookings">View Your Booking</button>
+        <button class="btn btn-ghost" type="button" id="sentHome">Back to home</button>
+        <button class="btn btn-ghost hidden" type="button" id="sentResend">Resend</button>
+      </div>
+    </div>
+    <div style="height:60px"></div>
+  </div>
+</main>
+
+<!-- ============ YOUR BOOKING VIEW ============ -->
+<main class="view" id="view-mybookings">
+  <div class="wrap">
+    <div class="page-head">
+      <h2>Your Booking</h2>
+      <p>Your bookings on this device, with their current status.</p>
+    </div>
+    <div id="myBookingsList" style="margin-top:26px"></div>
+    <button class="btn btn-ghost" type="button" data-nav="home" style="margin:6px 0 60px">← Back to home</button>
+  </div>
+</main>
+
+<!-- ============ OWNER DASHBOARD VIEW ============ -->
+<main class="view" id="view-dashboard">
+  <div class="wrap">
+    <!-- Gate -->
+    <div id="dashGate">
+      <div class="gate-card">
+        <h2>Owner Dashboard</h2>
+        <p>Enter the owner code to continue.</p>
+        <form id="gateForm">
+          <input type="password" id="gateCode" inputmode="numeric" autocomplete="off" placeholder="Owner code" style="text-align:center" />
+          <div class="gate-error" id="gateError"></div>
+          <button class="btn btn-acid" type="submit" style="width:100%;margin-top:8px">Unlock</button>
+        </form>
+        <button class="btn btn-ghost" type="button" data-nav="home" style="margin-top:14px">Back to site</button>
+      </div>
+      <div style="height:60px"></div>
+    </div>
+
+    <!-- Body -->
+    <div id="dashBody" class="hidden">
+      <div style="height:44px"></div>
+      <div class="dash-head">
+        <div>
+          <h2>Your confirmations today</h2>
+          <p class="dash-summary" id="dashSummary"></p>
+        </div>
+        <div class="cal" id="dashCal">
+          <div class="cal-box">
+            <button class="cal-btn" type="button" data-cal="month"><small>Month</small><span class="val"><span id="calMonthVal">—</span><span class="arr">▾</span></span></button>
+            <div class="cal-list" id="calListMonth"></div>
+          </div>
+          <div class="cal-box">
+            <button class="cal-btn" type="button" data-cal="date" style="min-width:64px"><small>Date</small><span class="val"><span id="calDateVal">—</span><span class="arr">▾</span></span></button>
+            <div class="cal-list" id="calListDate"></div>
+          </div>
+          <div class="cal-box">
+            <button class="cal-btn" type="button" data-cal="day"><small>Day</small><span class="val"><span id="calDayVal">—</span><span class="arr">▾</span></span></button>
+            <div class="cal-list" id="calListDay"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="t">Auto email: <b id="autoEmailState">On</b><small>Confirmation email — automatic</small></div>
+        <label class="switch"><input type="checkbox" id="autoEmailToggle" checked /><span class="track"></span></label>
+      </div>
+
+      <div id="dashBookings"></div>
+
+      <div class="pwd-box">
+        <h3>Change owner code</h3>
+        <form id="pwdForm">
+          <div class="form-row">
+            <label class="f" style="margin:0"><span>Current code</span><input type="password" id="pwdCurrent" autocomplete="off" placeholder="Current code" /></label>
+            <label class="f" style="margin:0"><span>New code</span><input type="password" id="pwdNew" autocomplete="off" placeholder="New code" /></label>
+          </div>
+          <label class="f" style="margin:14px 0 0"><span>New code again</span><input type="password" id="pwdRepeat" autocomplete="off" placeholder="Repeat new code" /></label>
+          <div class="pwd-msg" id="pwdMsg"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-acid btn-small" type="submit">Save new code</button>
+            <button class="btn btn-ghost btn-small" type="button" id="dashLock">Lock dashboard</button>
+          </div>
+        </form>
+      </div>
+
+      <button class="btn btn-ghost" type="button" data-nav="home" style="margin:22px 0 60px">← Back to site</button>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap footer-in">
+    <p>© INBLOOD — Kirill Inblood · Tattoo &amp; TATTOOARTIST START · Da Nang, Vietnam · Demo website — sample artwork in the artist's styles</p>
+    <div class="footer-links">
+      <a href="#" class="booking-link" id="footerBookingLink">Your Booking</a>
+      <button type="button" id="footerDashboard">Owner Dashboard</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var ENDPOINT = "https://formsubmit.co/ajax/faisallatif2990@gmail.com";
+  var LS_BOOKINGS = "inblood_bookings_v1";
+  var LS_PWD = "inblood_owner_code_v1";
+  var LS_AUTO = "inblood_auto_email_v1";
+  var TYPES = ["Tattoo session", "Course — TATTOOARTIST START"];
+
+  /* ---------- state ---------- */
+  function loadBookings(){
+    try{ var raw = localStorage.getItem(LS_BOOKINGS); var arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; }
+    catch(e){ return []; }
+  }
+  function saveBookings(){ try{ localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookings)); }catch(e){} }
+  var bookings = loadBookings();
+  var dashDate = startOfDay(new Date());
+  var lastSentId = null;
+
+  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function dateKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function parseKey(k){ var p = String(k).split("-"); return new Date(+p[0], (+p[1])-1, +p[2]); }
+  function readableDate(k){
+    try{ return parseKey(k).toLocaleDateString("en-GB",{weekday:"long", day:"numeric", month:"long", year:"numeric"}); }
+    catch(e){ return k; }
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  /* ---------- auto-finish ---------- */
+  function autoFinish(){
+    var today = startOfDay(new Date());
+    var before = bookings.length;
+    bookings = bookings.filter(function(b){
+      if((b.status==="confirmed" || b.status==="declined") && b.date){
+        return parseKey(b.date) >= today; /* keep until the morning after the booking date */
+      }
+      return true;
+    });
+    if(bookings.length !== before){ saveBookings(); }
+    refreshBookingChrome();
+    if(document.getElementById("view-mybookings").classList.contains("active")) renderMyBookings();
+    if(document.getElementById("view-dashboard").classList.contains("active") &&
+       !document.getElementById("dashBody").classList.contains("hidden")) renderDashboard();
+  }
+
+  /* ---------- views ---------- */
+  var VIEWS = ["view-home","view-book","view-sent","view-mybookings","view-dashboard"];
+  function showView(id){
+    VIEWS.forEach(function(v){ document.getElementById(v).classList.toggle("active", v===id); });
+    window.scrollTo(0,0);
+  }
+  function goHome(){ showView("view-home"); }
+
+  /* ---------- header / footer booking chrome ---------- */
+  function refreshBookingChrome(){
+    var has = bookings.length > 0;
+    document.getElementById("pillBookings").classList.toggle("show", has);
+    document.getElementById("navBookingLink").classList.toggle("show", has);
+    document.getElementById("footerBookingLink").classList.toggle("show", has);
+  }
+
+  /* ---------- gallery filter ---------- */
+  var filterBtns = document.querySelectorAll("#galleryFilters .filter-btn");
+  filterBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      filterBtns.forEach(function(b){ b.classList.toggle("sel", b===btn); });
+      var f = btn.getAttribute("data-filter");
+      document.querySelectorAll("#galleryGrid .piece").forEach(function(p){
+        p.style.display = (f==="all" || p.getAttribute("data-group")===f) ? "" : "none";
+      });
+    });
+  });
+
+  /* ---------- booking form ---------- */
+  function openBooking(typeName){
+    if(typeName){
+      var sel = document.getElementById("bfType");
+      for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===typeName){ sel.selectedIndex=i; break; } }
+    }
+    document.getElementById("formError").textContent = "";
+    showView("view-book");
+  }
+
+  function sendFormSubmit(payload){
+    var timeout = new Promise(function(resolve, reject){
+      setTimeout(function(){ reject(new Error("send timed out")); }, 15000);
+    });
+    var request = fetch(ENDPOINT, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "Accept":"application/json" },
+      body: JSON.stringify(payload)
+    }).then(function(r){ if(!r.ok) throw new Error("send failed"); return r; });
+    /* Whichever finishes first wins, so a slow or stuck send always
+       settles into a real status instead of hanging on "Sending…" */
+    return Promise.race([request, timeout]);
+  }
+
+  function bookingRequestPayload(b){
+    return {
+      _subject: "New booking request — INBLOOD: " + b.type,
+      _template: "table",
+      _replyto: b.email,
+      "Booking request": "A new booking request has been made on the INBLOOD website.",
+      "Name": b.name,
+      "Gmail": b.email,
+      "Booking type": b.type,
+      "Style": b.style || "—",
+      "Placement": b.placement || "—",
+      "Size": b.size || "—",
+      "Preferred date": readableDate(b.date),
+      "Preferred time": b.time,
+      "Idea": b.idea || "—"
+    };
+  }
+  function confirmationPayload(b){
+    return {
+      _subject: "Booking confirmed — INBLOOD: " + b.type,
+      _template: "table",
+      _cc: b.email,
+      _replyto: b.email,
+      "Booking confirmed": "Good news, " + b.name + " — your booking with INBLOOD (Kirill Inblood, Da Nang) is confirmed.",
+      "Booking type": b.type,
+      "Date": readableDate(b.date),
+      "Time": b.time,
+      "Closing": "Thank you for your booking."
+    };
+  }
+
+  var sendingBooking = null;
+  function setSentState(state, booking){
+    var el = document.getElementById("sentState");
+    var resend = document.getElementById("sentResend");
+    resend.classList.add("hidden");
+    if(state==="sending"){ el.className="send-state sending"; el.textContent="Sending your request…"; }
+    else if(state==="ok"){ el.className="send-state"; el.textContent="Your request has been sent. You will receive a confirmation email once your booking is confirmed."; }
+    else { el.className="send-state fail"; el.textContent="Your request could not be sent just now. Please tap Resend."; resend.classList.remove("hidden"); }
+    sendingBooking = booking || sendingBooking;
+  }
+
+  document.getElementById("bookingForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var name = document.getElementById("bfName").value.trim();
+    var email = document.getElementById("bfEmail").value.trim();
+    var type = document.getElementById("bfType").value;
+    var style = document.getElementById("bfStyle").value;
+    var placement = document.getElementById("bfPlacement").value.trim();
+    var size = document.getElementById("bfSize").value.trim();
+    var date = document.getElementById("bfDate").value;
+    var time = document.getElementById("bfTime").value;
+    var idea = document.getElementById("bfIdea").value.trim();
+    var err = document.getElementById("formError");
+    if(!name || !email || !type || !date || !time){ err.textContent = "Please fill in your name, Gmail, booking type, date and time."; return; }
+    if(!/^[^\s@]+@gmail\.com$/i.test(email)){ err.textContent = "Please enter a valid Gmail address (ending in @gmail.com)."; return; }
+    err.textContent = "";
+    var b = { id: "b"+Date.now().toString(36), name:name, email:email, type:type, style:style, placement:placement, size:size, date:date, time:time, idea:idea, status:"pending" };
+    bookings.push(b); saveBookings(); refreshBookingChrome();
+    lastSentId = b.id;
+    document.getElementById("sentDetails").innerHTML =
+        kv("Name", b.name) + kv("Gmail", b.email) + kv("Booking type", b.type)
+      + kv("Style", b.style) + (b.placement ? kv("Placement", b.placement) : "")
+      + (b.size ? kv("Size", b.size) : "")
+      + kv("Preferred date", readableDate(b.date)) + kv("Preferred time", b.time)
+      + (b.idea ? kv("Your idea", b.idea) : "")
+      + kv("Status", "Pending confirmation");
+    showView("view-sent");
+    setSentState("sending", b);
+    sendFormSubmit(bookingRequestPayload(b))
+      .then(function(){ b.requestSent = "sent"; saveBookings(); setSentState("ok", b); })
+      .catch(function(){ b.requestSent = "failed"; saveBookings(); setSentState("fail", b); });
+  });
+  function kv(k,v){ return '<div class="kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'; }
+
+  document.getElementById("sentResend").addEventListener("click", function(){
+    if(!sendingBooking) return;
+    setSentState("sending", sendingBooking);
+    sendFormSubmit(bookingRequestPayload(sendingBooking))
+      .then(function(){ sendingBooking.requestSent = "sent"; saveBookings(); setSentState("ok", sendingBooking); })
+      .catch(function(){ sendingBooking.requestSent = "failed"; saveBookings(); setSentState("fail", sendingBooking); });
+  });
+  document.getElementById("sentViewBookings").addEventListener("click", function(){ renderMyBookings(); showView("view-mybookings"); });
+  document.getElementById("sentHome").addEventListener("click", goHome);
+  document.getElementById("bfCancel").addEventListener("click", goHome);
+
+  /* ---------- Your Booking (customer) ---------- */
+  function statusChip(st){
+    if(st==="confirmed") return '<span class="chip confirmed">Confirmed</span>';
+    if(st==="declined") return '<span class="chip declined">Declined</span>';
+    return '<span class="chip pending">Pending</span>';
+  }
+  function renderMyBookings(){
+    var box = document.getElementById("myBookingsList");
+    if(!bookings.length){
+      box.innerHTML = '<div class="empty-box">You have no bookings yet.</div>';
+      return;
+    }
+    var sorted = bookings.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+    box.innerHTML = sorted.map(function(b){
+      return '<div class="booking-card">' + statusChip(b.status)
+        + '<h3>'+esc(b.type)+'</h3>'
+        + '<p><b>Date:</b> '+esc(readableDate(b.date))+'</p>'
+        + '<p><b>Time:</b> '+esc(b.time)+'</p>'
+        + '<p><b>Name:</b> '+esc(b.name)+'</p>'
+        + (b.style ? '<p><b>Style:</b> '+esc(b.style)+'</p>' : '')
+        + (b.placement ? '<p><b>Placement:</b> '+esc(b.placement)+'</p>' : '')
+        + (b.size ? '<p><b>Size:</b> '+esc(b.size)+'</p>' : '')
+        + (b.idea ? '<p><b>Idea:</b> '+esc(b.idea)+'</p>' : '')
+        + '</div>';
+    }).join("");
+  }
+  function openMyBookings(){ renderMyBookings(); showView("view-mybookings"); }
+  document.getElementById("pillBookings").addEventListener("click", openMyBookings);
+  document.getElementById("navBookingLink").addEventListener("click", function(e){ e.preventDefault(); openMyBookings(); });
+  document.getElementById("footerBookingLink").addEventListener("click", function(e){ e.preventDefault(); openMyBookings(); });
+
+  /* ---------- nav helpers ---------- */
+  document.querySelectorAll("[data-nav='home']").forEach(function(el){
+    el.addEventListener("click", function(e){ e.preventDefault(); goHome(); });
+  });
+  document.querySelectorAll("[data-scroll]").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.preventDefault();
+      var target = el.getAttribute("data-scroll");
+      goHome();
+      setTimeout(function(){ var t=document.getElementById(target); if(t) t.scrollIntoView({behavior:"smooth"}); }, 30);
+    });
+  });
+  document.querySelectorAll("[data-book]").forEach(function(el){
+    el.addEventListener("click", function(){ openBooking(el.getAttribute("data-book") || ""); });
+  });
+
+  /* ---------- dashboard gate ---------- */
+  function ownerCode(){
+    try{ var c = localStorage.getItem(LS_PWD); if(c) return c; }catch(e){}
+    return "1234";
+  }
+  function openDashboard(){
+    /* Re-lock on every open */
+    document.getElementById("dashGate").classList.remove("hidden");
+    document.getElementById("dashBody").classList.add("hidden");
+    document.getElementById("gateCode").value = "";
+    document.getElementById("gateError").textContent = "";
+    closeCalLists();
+    showView("view-dashboard");
+  }
+  document.getElementById("footerDashboard").addEventListener("click", function(e){ e.preventDefault(); openDashboard(); });
+  document.getElementById("gateForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var code = document.getElementById("gateCode").value.trim();
+    if(code === ownerCode()){
+      document.getElementById("gateError").textContent = "";
+      document.getElementById("dashGate").classList.add("hidden");
+      document.getElementById("dashBody").classList.remove("hidden");
+      dashDate = startOfDay(new Date());
+      renderDashboard();
+    } else {
+      document.getElementById("gateError").textContent = "That code is not correct. Please try again.";
+    }
+  });
+  document.getElementById("dashLock").addEventListener("click", function(){ openDashboard(); });
+
+  /* ---------- dashboard calendar ---------- */
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  function mondayIndex(d){ return (d.getDay()+6)%7; } /* Mon=0 */
+  function closeCalLists(){ document.querySelectorAll(".cal-list").forEach(function(l){ l.classList.remove("open"); }); }
+  function renderCal(){
+    document.getElementById("calMonthVal").textContent = MONTHS[dashDate.getMonth()];
+    document.getElementById("calDateVal").textContent = dashDate.getDate();
+    document.getElementById("calDayVal").textContent = DAYS[mondayIndex(dashDate)];
+    var ml = document.getElementById("calListMonth");
+    ml.innerHTML = MONTHS.map(function(m,i){ return '<button type="button" data-m="'+i+'" class="'+(i===dashDate.getMonth()?"sel":"")+'">'+m+'</button>'; }).join("");
+    ml.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var m = +btn.getAttribute("data-m");
+        var dim = new Date(dashDate.getFullYear(), m+1, 0).getDate();
+        dashDate = new Date(dashDate.getFullYear(), m, Math.min(dashDate.getDate(), dim));
+        closeCalLists(); renderDashboard();
+      });
+    });
+    var dim2 = new Date(dashDate.getFullYear(), dashDate.getMonth()+1, 0).getDate();
+    var dl = document.getElementById("calListDate");
+    var html = "";
+    for(var d=1; d<=dim2; d++){ html += '<button type="button" data-d="'+d+'" class="'+(d===dashDate.getDate()?"sel":"")+'">'+d+'</button>'; }
+    dl.innerHTML = html;
+    dl.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        dashDate = new Date(dashDate.getFullYear(), dashDate.getMonth(), +btn.getAttribute("data-d"));
+        closeCalLists(); renderDashboard();
+      });
+    });
+    var yl = document.getElementById("calListDay");
+    yl.innerHTML = DAYS.map(function(dy,i){ return '<button type="button" data-wd="'+i+'" class="'+(i===mondayIndex(dashDate)?"sel":"")+'">'+dy+'</button>'; }).join("");
+    yl.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var target = +btn.getAttribute("data-wd");
+        var monday = new Date(dashDate); monday.setDate(dashDate.getDate() - mondayIndex(dashDate));
+        dashDate = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + target);
+        closeCalLists(); renderDashboard();
+      });
+    });
+  }
+  document.querySelectorAll(".cal-btn").forEach(function(btn){
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var which = btn.getAttribute("data-cal");
+      var list = document.getElementById(which==="month" ? "calListMonth" : which==="date" ? "calListDate" : "calListDay");
+      var wasOpen = list.classList.contains("open");
+      closeCalLists();
+      if(!wasOpen) list.classList.add("open");
+    });
+  });
+  document.addEventListener("click", function(e){
+    if(!e.target.closest || !e.target.closest("#dashCal")) closeCalLists();
+  });
+
+  /* ---------- dashboard body ---------- */
+  function autoEmailOn(){
+    try{ var v = localStorage.getItem(LS_AUTO); if(v!==null) return v==="1"; }catch(e){}
+    return true;
+  }
+  var autoToggle = document.getElementById("autoEmailToggle");
+  autoToggle.checked = autoEmailOn();
+  document.getElementById("autoEmailState").textContent = autoToggle.checked ? "On" : "Off";
+  autoToggle.addEventListener("change", function(){
+    document.getElementById("autoEmailState").textContent = autoToggle.checked ? "On" : "Off";
+    try{ localStorage.setItem(LS_AUTO, autoToggle.checked ? "1" : "0"); }catch(e){}
+  });
+
+  function renderDashboard(){
+    renderCal();
+    var key = dateKey(dashDate);
+    var dayBookings = bookings.filter(function(b){ return b.date === key; });
+    var pending = dayBookings.filter(function(b){ return b.status==="pending"; }).length;
+    var confirmed = dayBookings.filter(function(b){ return b.status==="confirmed"; }).length;
+    document.getElementById("dashSummary").innerHTML =
+        esc(dayBookings.length === 1 ? "1 booking on " + readableDate(key) + "." : dayBookings.length + " bookings on " + readableDate(key) + ".")
+      + "<br>" + esc(pending + " pending · " + confirmed + " confirmed.");
+    var box = document.getElementById("dashBookings");
+    if(!dayBookings.length){
+      box.innerHTML = '<div class="empty-box">No bookings on this date.</div>';
+      return;
+    }
+    var sorted = dayBookings.slice().sort(function(a,b){
+      var rank = function(s){ return s==="pending" ? 0 : s==="confirmed" ? 1 : 2; };
+      return rank(a.status) - rank(b.status) || String(a.time).localeCompare(String(b.time));
+    });
+    box.innerHTML = sorted.map(function(b){
+      var actions = "";
+      if(b.status === "pending"){
+        actions = '<div class="card-actions">'
+          + '<button class="btn btn-confirm btn-small" type="button" data-confirm="'+b.id+'">Confirm</button>'
+          + '<button class="btn btn-decline btn-small" type="button" data-decline="'+b.id+'">Decline</button>'
+          + '</div>';
+      } else if(b.status === "confirmed"){
+        actions = '<div class="card-actions"><button class="btn btn-decline btn-small" type="button" data-decline="'+b.id+'">Decline</button></div>';
+      }
+      return '<div class="booking-card" id="dash-card-'+b.id+'">'
+        + statusChip(b.status)
+        + '<h3>'+esc(b.name)+'</h3>'
+        + '<p><b>Type:</b> '+esc(b.type)+'</p>'
+        + (b.style ? '<p><b>Style:</b> '+esc(b.style)+'</p>' : '')
+        + (b.placement ? '<p><b>Placement:</b> '+esc(b.placement)+'</p>' : '')
+        + (b.size ? '<p><b>Size:</b> '+esc(b.size)+'</p>' : '')
+        + '<p><b>Date:</b> '+esc(readableDate(b.date))+'</p>'
+        + '<p><b>Time:</b> '+esc(b.time)+'</p>'
+        + '<p><b>Gmail:</b> '+esc(b.email)+'</p>'
+        + (b.idea ? '<p><b>Idea:</b> '+esc(b.idea)+'</p>' : '')
+        + actions
+        + '<div data-email-status="'+b.id+'">' + emailStatusHTML(b) + '</div>'
+        + '</div>';
+    }).join("");
+    box.querySelectorAll("[data-confirm]").forEach(function(btn){
+      btn.addEventListener("click", function(){ confirmBooking(btn.getAttribute("data-confirm")); });
+    });
+    box.querySelectorAll("[data-decline]").forEach(function(btn){
+      btn.addEventListener("click", function(){ declineBooking(btn.getAttribute("data-decline")); });
+    });
+    box.querySelectorAll("[data-resend-confirm]").forEach(function(btn){
+      btn.addEventListener("click", function(){ sendConfirmation(findBooking(btn.getAttribute("data-resend-confirm")), true); });
+    });
+  }
+  function findBooking(id){ for(var i=0;i<bookings.length;i++){ if(bookings[i].id===id) return bookings[i]; } return null; }
+
+  /* Confirmation-email status line shown on a confirmed booking's card.
+     The state is stored on the booking itself, so it survives re-renders. */
+  function emailStatusHTML(b){
+    if(b.status !== "confirmed") return "";
+    var st = b.confirmEmail;
+    if(st === "sent")
+      return '<div class="email-status ok">Confirmation email sent automatically to ' + esc(b.email) + '.</div>';
+    if(st === "sending")
+      return '<div class="email-status sending">Sending confirmation email to ' + esc(b.email) + '…</div>';
+    if(st === "off")
+      return '<div class="email-status off"><span>Auto email is off — the confirmation email was not sent to ' + esc(b.email) + '.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+    if(st === "failed")
+      return '<div class="email-status fail"><span>Confirmation email could not be sent to ' + esc(b.email) + '.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+    return '<div class="email-status off"><span>No confirmation email has been sent for this booking yet.</span><button class="btn btn-ghost btn-small" type="button" data-resend-confirm="' + b.id + '">Resend</button></div>';
+  }
+  function refreshEmailStatus(b){
+    var slot = document.querySelector('[data-email-status="' + b.id + '"]');
+    if(!slot) return;
+    slot.innerHTML = emailStatusHTML(b);
+    var btn = slot.querySelector("[data-resend-confirm]");
+    if(btn) btn.addEventListener("click", function(){ sendConfirmation(b, true); });
+  }
+  function sendConfirmation(b, isResend){
+    if(!b) return;
+    if(!autoEmailOn() && !isResend){
+      b.confirmEmail = "off"; saveBookings(); refreshEmailStatus(b);
+      return;
+    }
+    b.confirmEmail = "sending"; saveBookings(); refreshEmailStatus(b);
+    sendFormSubmit(confirmationPayload(b))
+      .then(function(){ b.confirmEmail = "sent"; saveBookings(); refreshEmailStatus(b); })
+      .catch(function(){ b.confirmEmail = "failed"; saveBookings(); refreshEmailStatus(b); });
+  }
+  function confirmBooking(id){
+    var b = findBooking(id); if(!b) return;
+    b.status = "confirmed"; saveBookings();
+    /* Flip the chip in place — the card does not jump */
+    var card = document.getElementById("dash-card-"+id);
+    if(card){
+      var chip = card.querySelector(".chip");
+      if(chip){ chip.className = "chip confirmed"; chip.textContent = "Confirmed"; }
+      var actions = card.querySelector(".card-actions");
+      if(actions){ actions.innerHTML = '<button class="btn btn-decline btn-small" type="button" data-decline="'+b.id+'">Decline</button>';
+        actions.querySelector("[data-decline]").addEventListener("click", function(){ declineBooking(b.id); });
+      }
+      /* refresh only the 2-line summary counts */
+      var key = dateKey(dashDate);
+      var dayBookings = bookings.filter(function(x){ return x.date === key; });
+      var pending = dayBookings.filter(function(x){ return x.status==="pending"; }).length;
+      var confirmed = dayBookings.filter(function(x){ return x.status==="confirmed"; }).length;
+      document.getElementById("dashSummary").innerHTML =
+          esc(dayBookings.length === 1 ? "1 booking on " + readableDate(key) + "." : dayBookings.length + " bookings on " + readableDate(key) + ".")
+        + "<br>" + esc(pending + " pending · " + confirmed + " confirmed.");
+    } else {
+      renderDashboard();
+    }
+    sendConfirmation(b, false);
+  }
+  function declineBooking(id){
+    var b = findBooking(id); if(!b) return;
+    b.status = "declined"; saveBookings();
+    renderDashboard();
+    refreshBookingChrome();
+  }
+
+  /* ---------- password change ---------- */
+  document.getElementById("pwdForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var cur = document.getElementById("pwdCurrent").value.trim();
+    var n = document.getElementById("pwdNew").value.trim();
+    var r = document.getElementById("pwdRepeat").value.trim();
+    var msg = document.getElementById("pwdMsg");
+    if(cur !== ownerCode()){ msg.className="pwd-msg err"; msg.textContent="The current code is not correct."; return; }
+    if(!/^[A-Za-z0-9]{4,}$/.test(n)){ msg.className="pwd-msg err"; msg.textContent="Use at least 4 characters — letters and numbers only."; return; }
+    if(n !== r){ msg.className="pwd-msg err"; msg.textContent="The two new codes do not match."; return; }
+    try{ localStorage.setItem(LS_PWD, n); }catch(e){}
+    document.getElementById("pwdCurrent").value = "";
+    document.getElementById("pwdNew").value = "";
+    document.getElementById("pwdRepeat").value = "";
+    msg.className="pwd-msg ok"; msg.textContent="Owner code updated.";
+  });
+
+  /* ---------- init ---------- */
+  var dateInput = document.getElementById("bfDate");
+  dateInput.min = dateKey(new Date());
+  refreshBookingChrome();
+  autoFinish();
+  setInterval(autoFinish, 60000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) autoFinish(); });
+  /* Never open dashboard / my-bookings from a stale hash on load */
+  if(window.location.hash){ try{ history.replaceState(null, "", window.location.pathname + window.location.search); }catch(e){} }
+  showView("view-home");
+})();
+</script>
+</body>
+</html>
