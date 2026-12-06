@@ -96,7 +96,6 @@ input[type=range]{width:100%}
 <main>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-s="dash">1 · Dashboard</button>
-    <button class="tab" data-s="waterfall">2 · Waterfall</button>
     <button class="tab" data-s="results">3 · Results</button>
     <button class="tab" data-s="flags">4 · Qualitative Flags</button>
     <button class="tab" data-s="outputs">5 · Outputs / Export</button>
@@ -113,18 +112,12 @@ input[type=range]{width:100%}
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
       <div id="fsMsg" class="hint" style="margin-top:8px"></div>
       <div id="extractStatus"></div>
-      <div id="benchPrompt" class="gate" style="display:none;margin-top:14px">
-        <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
-        <p id="benchSuggest"></p>
-        <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
-        <div class="grid2" style="margin-top:10px">
-          <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
-          <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
-        </div>
-        <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
-        <p id="benchDone" style="font-weight:700"></p>
-      </div>
       <p class="hint" style="margin-top:10px">Each figure above shows the line it was read from. A figure that is not found, or not read with confidence, is never guessed — you confirm or type it. Files are read on this device only; nothing is uploaded.</p>
+    </div>
+    <div class="card">
+      <p style="font-size:16px;margin-top:0">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — set once, on the Dashboard.</p>
+      <label>Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
+      <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
     </div>
     <div class="card">
       <h2>Figures — the engagement inputs</h2>
@@ -162,6 +155,21 @@ input[type=range]{width:100%}
       <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
       </div>
     </div>
+    <div id="benchPrompt" class="gate" style="display:none;margin-bottom:16px">
+      <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
+      <p id="benchSuggest"></p>
+      <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+        <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
+      </div>
+      <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
+      <p id="benchDone" style="font-weight:700"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">All benchmarks compared</h3>
+      <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+    </div>
     <div class="card">
       <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
       <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
@@ -186,20 +194,6 @@ input[type=range]{width:100%}
     <div class="card" id="runCard" style="display:none">
       <h2>Check results — ISA 320</h2>
       <div id="runOut"></div>
-    </div>
-  </section>
-
-  <!-- WATERFALL -->
-  <section class="screen" id="s-waterfall">
-    <div class="card">
-      <h2>Benchmark waterfall — the firm's method</h2>
-      <p class="hint">The cascade runs top to bottom; the first applicable step sets the benchmark. Percentages are the firm's practice (ISA 320 A8 — examples, not rules of the standard).</p>
-      <div class="flow" id="flow"></div>
-      <h3>All benchmarks compared</h3>
-      <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
-      <p style="font-size:16px">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — set once, on the Dashboard; the waterfall highlights the step it lands on.</p>
-      <label style="margin-top:10px">Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
-      <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
     </div>
   </section>
 
@@ -335,7 +329,7 @@ function render(){
   {test:'Non-profit — for the owners?',rule:'Equity × 1%',hit:S.bench==='equity'},
   {test:'Non-profit — general / other use?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type==='nonprofit'}];
  var fh='';steps.forEach(function(s,i){fh+='<div class="fstep'+(s.hit?' hit':'')+'"><b>'+s.test+'</b><small>'+s.rule+(s.hit?' — SELECTED':'')+'</small></div>';if(i<steps.length-1)fh+='<div class="farrow">↓</div>';});
- document.getElementById('flow').innerHTML=fh;
+ var fl=document.getElementById('flow');if(fl)fl.innerHTML=fh;
  // bench table
  var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
   var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
@@ -1045,21 +1039,48 @@ var TESTCASES=[
   'Adjustments for:',
   'Depreciation 10,000,000'].join('\n')},
  {name:'Real Hunza balance sheet EXACTLY as pdf.js reads page 1 — the two COLUMNS of the balance sheet land on the SAME lines: every figure line carries FOUR numbers (left column 2026 + 2025, then right column 2026 + 2025), the section headers share lines (“SHARE CAPITAL AND RESERVES NON CURRENT ASSETS”, “CURRENT LIABILITIES CURRENT ASSETS”, “EQUITY AND LIABILITIES ASSETS”), and the bare balancing total is ONE four-number line whose left pair EQUALS its right pair. A finder looking for a standalone subtotal line, or a bare total printed twice as two identical lines, can NEVER match: the assets subtotals exist only as the RIGHT-hand pair of a four-number line whose left-hand pair belongs to the other side. The extractor must split each line into its two column pairs and foot total assets from the right-hand pairs: 12,655,897,769 + 11,516,834,869 = 24,172,732,638, agreed to the bottom row',kind:'Real PDF text (merged columns)',needConf:true,exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
-  'Hunza Sugar Mills (Pvt.) Limited',
-  'Statement of Financial Position as at 30 September 2026',
-  'EQUITY AND LIABILITIES ASSETS',
-  '2026 2025 2026 2025',
-  'Note Rupees Rupees Note Rupees Rupees',
-  'SHARE CAPITAL AND RESERVES NON CURRENT ASSETS',
-  '8,583,583,052 9,058,729,820 12,655,897,769 12,734,801,888',
-  'NON-CURRENT LIABILITIES',
-  '57,159,098 55,514,190 4,102,386,214 3,655,209,877',
-  'CURRENT LIABILITIES CURRENT ASSETS',
-  '15,531,990,488 13,865,161,349 11,516,834,869 10,244,603,471',
-  '24,172,732,638 22,979,405,359 24,172,732,638 22,979,405,359',
-  'Statement of Profit or Loss for the year ended 30 September 2026',
-  'Sales - net 25,868,891,242',
-  'Profit/(Loss) Before Levies and Income Tax (475,146,768)'].join('\n')}
+  ' HUNZA SUGAR MILLS (PVT.) LIMITED',
+  ' STATEMENT OF FINANCIAL POSITION',
+  ' AS AT SEPTEMBER 30, 2026',
+  '2026   2025   2026   2025',
+  ' Note   Rupees   Rupees   Note   Rupees   Rupees',
+  ' EQUITY AND LIABILITIES   ASSETS',
+  ' SHARE CAPITAL AND RESERVES   NON CURRENT ASSETS',
+  ' Share Capital',
+  ' Authorized   5   2,513,560,000   2,513,560,000',
+  ' .',
+  ' Issued, subscribed and paid up   6   2,513,560,000   2,513,560,000   Property, plant and equipment   17   4,444,720,471   4,520,147,861',
+  ' Revenue Reserve   Intangible assets   18   62,555,701   70,377,835',
+  ' Un-appropriated profit/(accumulated loss)   21,850,382   496,997,150   Long term security deposits   19   45,666,411   41,321,006',
+  ' Capital Reserve   Long term investments   20   7,678,411,850   7,678,411,850',
+  ' Demerger reserve   7   6,048,172,670   6,048,172,670   Deferred taxation   21   424,543,336   424,543,336',
+  ' 8,583,583,052   9,058,729,820   12,655,897,769   12,734,801,888',
+  ' NON-CURRENT LIABILITIES',
+  ' Lease liabilities   8   -   -',
+  ' Retirement benefits   9   57,159,098   55,514,190',
+  ' 57,159,098   55,514,190',
+  ' CURRENT LIABILITIES   CURRENT ASSETS',
+  ' Trade and other payables   10   1,465,174,673   1,357,224,179   Stock in trade   22   2,465,344,042   1,507,342,648',
+  ' Deposits, accrued liabilities and advances   11   767,246,645   1,387,629,194   Stores, spares and loose tools   23   723,964,465   552,072,130',
+  ' Mark up accrued   12   386,687,426   360,029,104   Trade debts   24   1,994,352,418   2,715,213,551',
+  ' Current maturity of lease liabilities   8   -   -   Short term investments   25   62,475,000   62,475,000',
+  ' Short term borrowings from banking companies   13   12,912,881,744   10,662,078,872   Loans and advances   26   2,330,898,152   534,448,659',
+  ' Short term borrowings from related parties   14   -   98,200,000   Receivables from related parties   27   1,911,241,138   3,579,752,638',
+  ' Provision for taxation and levies   15   -   -  ',
+  'Tax deducted at source/advance income tax   28   387,988,234   90,179,030',
+  ' Trade deposits, short term prepayments and',
+  ' current account balances with statutory authorities   29   64,872,168   19,965,012',
+  ' Markup receivable   30   1,194,025,416   798,212,851',
+  ' Other receivables   31   358,083,926   357,973,926',
+  ' Cash and bank balances   32   23,589,910   26,968,026',
+  ' 15,531,990,488   13,865,161,349   11,516,834,869   10,244,603,471',
+  ' CONTINGENCIES AND COMMITMENTS   16   -   -',
+  ' 24,172,732,638   22,979,405,359   24,172,732,638   22,979,405,359',
+  ' The annexed notes form an integral part of these financial statements.',
+  ' CHIEF EXECUTIVE   DIRECTOR',
+  ' STATEMENT OF PROFIT OR LOSS',
+  ' Sales - net   33   25,868,891,242   22,747,532,088',
+  ' Profit/(Loss) Before Levies and Income Tax   (475,146,768)   568,214,013'].join('\n')}
 ];
 function runSelfTest(){
  var total=0,passed=0,html='';
