@@ -584,7 +584,7 @@ function firstNum(str){
  }
  var cm,re=/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?/g;
  while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;if(str.slice(cm.index+cm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;commaSpans.push([cm.index,cm.index+cm[0].length]);consider(cm.index,cm[0]);}
- var gm,re2=DOC_SPACE_GROUPED?/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,}(?:\.\d+)?\)?-?/g;
+ var gm,re2=DOC_SPACE_GROUPED?/\(?-?\d{1,3}(?: \d{3}){1,4}(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,4}(?:\.\d+)?\)?-?/g;
  while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;
   if(str.slice(gm.index+gm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;
   // A space-grouped match that overlaps or abuts a comma-grouped number is
@@ -679,7 +679,7 @@ function figNums(line){
  // A PERCENTAGE IS NEVER AN AMOUNT: a number immediately followed by %
  // is a ratio, not a figure — a narrative line ("assets remained negligible
  // at 0.34%") must never hand back 0.34 as the assets figure.
- var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;var s=String(line);
+ var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3}){1,4}(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,4}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;var s=String(line);
  while((m=re.exec(s))!==null){var nx=s.slice(m.index+m[0].length).replace(/^\s+/,'');if(nx.charAt(0)==='%')continue;var v=parseNum(m[0]);if(v!==null)out.push(v);}
  return out;
 }
@@ -1122,6 +1122,21 @@ function faceContentAfter(lines,start,kind){
  // (same line, or the line below it) are two at most, or — for a balance
  // sheet total — when the face's own arithmetic proves the total column.
  var lim=Math.min(lines.length,start+400);
+ // G-14 — THE SUBTITLE TEST: a summary/analysis chapter re-prints the
+ // statement titles as its own headings ("STATEMENT OF FINANCIAL
+ // POSITION" over a six-year table), and the table's rows then pass the
+ // label checks below. The chapter announces itself in the heading's
+ // immediate subtitle — "Summary of Profit or Loss for last six years",
+ // "Six Year Analysis" — within the first lines under the heading,
+ // before any face content. A real face's first lines are its date, its
+ // scale declaration and its column headers, never a summary subtitle.
+ for(var sb=start+1;sb<Math.min(start+6,lines.length);sb++){
+  var sbt=(lines[sb]||'').trim();
+  if(!sbt)continue;
+  if(/^(as at|for the year|for the period|\()/i.test(sbt))continue;
+  if(/summary|analysis|highlights|horizontal|vertical|six[\s-]?year|ten[\s-]?year|last\s+(six|ten)\s+years/i.test(sbt))return false;
+  break;
+ }
  for(var i=start+1;i<lim;i++){
   var l=lines[i];
   // G-9 (round 9): RATIO is a WORD, never a substring — the old
@@ -1388,7 +1403,7 @@ function findRevenue(text){
  // way: the check fires only on a donations/grants/fees caption, and
  // only on a face with no trading structure — no cost-of-sales line and
  // no gross-profit line.)
- var tradingFace=seg.some(function(l){return /cost of (sales|revenue|services)|gross profit/i.test(l);});
+ var tradingFace=seg.some(function(l){return /cost of (sales|revenue|services|gas sales)|cost of [a-z ]{0,24}?sold\b|gross profit/i.test(l);});
  for(var ni3=0;ni3<seg.length&&!tradingFace;ni3++){
   if(!/total\s+income/i.test(seg[ni3]))continue;
   var ntv=plColVal(numsBelow(ni3));if(ntv===null||ntv<=0)continue;
@@ -1427,7 +1442,7 @@ function findRevenue(text){
  }
  var cos=null,gp=null,cosI=-1,gpI=-1;
  for(var j=0;j<seg.length;j++){
-  if(cos===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(seg[j])){cos=seg[j];cosI=j;}
+  if(cos===null&&/cost of (sales|revenue|services|gas sales)|cost of [a-z ]{0,24}?sold\b/i.test(seg[j])){cos=seg[j];cosI=j;}
   if(gp===null&&/gross (profit|surplus)/i.test(seg[j])){gp=seg[j];gpI=j;}
  }
  var cosNums=cos?numsBelow(cosI):[],gpNums=gp?numsBelow(gpI):[];
@@ -1452,6 +1467,34 @@ function findRevenue(text){
   }
  }
  var cosV=plColVal(cosNums),gpV=plColVal(gpNums);
+ // ADJUSTED REVENUE TOTAL (the gas-utility shape): the face builds its
+ // revenue as a caption line, an "Add: ..." adjustment line (tariff
+ // adjustment, gas development surcharge) and a BARE total line, and the
+ // bare total is the revenue - it alone satisfies the face's arithmetic
+ // (total - cost of sales = gross profit) while the caption line alone
+ // does not. A reader adds the adjustment because the face prints the
+ // total; the extractor does the same, but only when the face's own
+ // gross-profit arithmetic proves the adjusted figure and disproves the
+ // unadjusted one.
+ if(cosV!==null&&gpV!==null){
+  for(var ac=0;ac<cands.length;ac++){
+   var cv0=plColVal(cands[ac].nums);if(cv0===null)continue;
+   if(cv0-Math.abs(cosV)===gpV)continue;
+   var adj=null,adjSign=1,tot=null;
+   for(var aj=cands[ac].i+1;aj<Math.min(cands[ac].i+6,seg.length);aj++){
+    var al=seg[aj];
+    if(adj===null&&/^\s*(add|less)\b/i.test(al)){var av=plColVal(numsBelow(aj));if(av!==null){adj=av;adjSign=/^\s*less/i.test(al)?-1:1;}continue;}
+    if(adj!==null){
+     // The adjustment's own figure line comes first - skip it; the total
+     // line is the next figure line, and it must equal caption +/-
+     // adjustment exactly.
+     if(!/[A-Za-z]/.test(al)){var bv=plColVal(figNums(al));if(bv!==null&&bv!==adj&&bv===cv0+adjSign*Math.abs(adj))tot=bv;if(bv!==null&&bv!==adj)break;continue;}
+     break;
+    }
+   }
+   if(tot!==null&&tot-Math.abs(cosV)===gpV)return{value:tot,context:cands[ac].line.trim().replace(/\s+/g,' ')+' plus its printed adjustment = '+fmt(tot)+' - the total line printed on the face, proven by the face arithmetic: revenue - cost of sales = gross profit (the caption line alone fails that arithmetic)',confident:true};
+  }
+ }
  if(cosV!==null&&gpV!==null){
   var win=null,winNet=null;
   cands.forEach(function(c){var v=plColVal(c.nums);if(v===null||v-Math.abs(cosV)!==gpV)return;if(/\bnet\b/i.test(c.line))winNet=winNet||{c:c,v:v};else win=win||{c:c,v:v};});
@@ -1469,7 +1512,7 @@ function findRevenue(text){
  // (other income, after cost of sales) is never taken, and the arithmetic
  // and net passes above keep settling trading faces exactly as before.
  var firstExp=-1;
- for(var e1=0;e1<seg.length;e1++){if(/cost of (sales|revenue|services)|cost of goods sold|mark[-\s\u2013\u2014\u2011]?up\s*\/\s*return\s*\/\s*interest\s+expensed|mark[-\s\u2013\u2014\u2011]?up\s+expensed|interest\s+expensed|operating expenses|administrative expenses|finance cost/i.test(seg[e1])){firstExp=e1;break;}}
+ for(var e1=0;e1<seg.length;e1++){if(/cost of (sales|revenue|services|gas sales)|cost of [a-z ]{0,24}?sold\b|mark[-\s\u2013\u2014\u2011]?up\s*\/\s*return\s*\/\s*interest\s+expensed|mark[-\s\u2013\u2014\u2011]?up\s+expensed|interest\s+expensed|operating expenses|administrative expenses|finance cost/i.test(seg[e1])){firstExp=e1;break;}}
  for(var t1=0;t1<cands.length;t1++){
   if(!/(mark[-\s\u2013\u2014\u2011]?up|interest|return)\s+earned|fee\s+and\s+commission\s+income/i.test(cands[t1].line))continue;
   if(firstExp>=0&&cands[t1].i>=firstExp)continue;
@@ -1653,6 +1696,17 @@ function scaleStrong(h){
  if(/\bmillions?\b/i.test(h))return 1000000;
  if(/\bbillions?\b/i.test(h))return 1000000000;
  if(/['’‘]\s?000|in\s+['’‘]?\s*0{3}\b|in thousands?/i.test(h))return 1000;
+ // G-11 — THE SAME DECLARATION IN ITS OTHER PRINTED SHAPES: "Rs. In 000'"
+ // (the quote AFTER the zeros), "(Rupees in ë000)" (the quote glyph
+ // extracted as a stray letter by the font encoding), "Rupees '000" with
+ // no "in" at all. A declaration line is already gated by isDeclLine /
+ // declInLine, so inside it a bare "000" group tied to a currency word or
+ // to "in" is the thousands declaration, in whatever glyph the font used.
+ if(/000\s*['’‘]/.test(h))return 1000;
+ if(/\bin\s+\S{0,2}000\b/i.test(h))return 1000;
+ if(/(rupees|\brs\.?\b|pkr)[^0-9]{0,14}000\b/i.test(h))return 1000;
+ var cmw=h.match(/(?:rupees|\brs\.?\b|pkr)[^a-z0-9]{0,6}(thousands?|millions?|billions?|hundreds?)\b/i);
+ if(cmw){var w2=cmw[1].toLowerCase();return w2.indexOf('million')===0?1000000:w2.indexOf('billion')===0?1000000000:w2.indexOf('hundred')===0?100:1000;}
  if(/in hundreds?/i.test(h))return 100;
  return null;
 }
@@ -1671,9 +1725,40 @@ function regionScale(lines,start,end){
   if(t.length<=50&&/rupees|\brs\.?\b|pkr/i.test(t))return true;
   if(/^(in\s+)?(thousands?|millions?|billions?|hundreds?|['’‘]?\s*0{3})$/.test(t))return true;
   return false;}
+ // G-10 — THE DECLARATION MAY SIT INSIDE A RULE LINE OR A LONGER LINE: a
+ // printed face often carries its scale inside a decorative rule —
+ // "------ (Rupees in '000) ------" — or as a parenthesised segment of a
+ // longer header line. The 60-character cap above rejected those lines
+ // outright, so the face fell back to "plain Rupees" = units and every
+ // figure came out x1,000 too small (PSO and every file whose declaration
+ // rides on a rule line). The declaration is the parenthesised scale
+ // phrase itself, wherever it sits on the line: strip decorative runs
+ // (dashes, underscores, equals, dot leaders) and test what remains, and
+ // test any parenthesised segment of the line on its own. Prose is still
+ // excluded — a segment must carry a currency word or be nothing but the
+ // scale phrase, exactly as a standalone declaration line must.
+ function cleanDecl(s){return String(s).replace(/[-_=~.]{3,}/g,' ').replace(/\s+/g,' ');}
+ function declInLine(raw){
+  var c=cleanDecl(raw);
+  if(isDeclLine(c)){var s0=scaleStrong(c);if(s0!==null)return s0;}
+  // A year-header row declares the scale inside the column header
+  // itself - "Rs thousand   91,508,626   44,190,843 ..." over a segmented
+  // face (Millat). The row is long and carries figures, so the decl-line
+  // tests above reject it; but a currency word tied to a scale word on a
+  // row that also carries a year or a grouped figure is the face's own
+  // header declaration, never prose (prose does not print grouped
+  // figures in columns).
+  if(/\d{1,3},\d{3}|\b(?:19|20)\d\d\b/.test(raw)){
+   var hm=String(raw).match(/(rupees|\brs\.?\b|pkr)[^0-9]{0,24}?(thousands?|millions?|billions?|hundreds?|\S?000\b)/i)||String(raw).match(/\b(thousands?|millions?|billions?|hundreds?)\b[^0-9]{0,24}?(rupees|\brs\.?\b|pkr)/i);
+   if(hm){var hs=scaleStrong(hm[0]);if(hs!==null)return hs;}
+  }
+  var segs=String(raw).match(/\([^)]{1,60}\)/g)||[];
+  for(var q=0;q<segs.length;q++){var sg=cleanDecl(segs[q]);if(/rupees|\brs\.?\b|pkr/i.test(sg)||/^(in\s+)?(thousands?|millions?|billions?|hundreds?|['’‘]?\s*0{3})$/i.test(sg.replace(/[()]/g,'').trim())){var ss=scaleStrong(sg);if(ss!==null)return ss;}}
+  return null;
+ }
  for(var i=start;i<lim;i++){
-  if(isDeclLine(lines[i])){var s=scaleStrong(lines[i]);if(s!==null)return s;}
-  if(i+1<lim&&isDeclLine(lines[i]+' '+lines[i+1])){var s2=scaleStrong(lines[i]+' '+lines[i+1]);if(s2!==null)return s2;}
+  var sd=declInLine(lines[i]);if(sd!==null)return sd;
+  if(i+1<lim){var sd2=declInLine(lines[i]+' '+lines[i+1]);if(sd2!==null)return sd2;}
   if(/rupees|\brs\.?\b/i.test(lines[i]))plainRupees=true;
  }
  return plainRupees?1:null;
@@ -1705,9 +1790,22 @@ function prescaleText(text){
  if(distinct.length<2)return{applied:false,text:text};
  var nonUnit=distinct.filter(function(d){return d!==1;});
  var inherit=nonUnit.length===1?nonUnit[0]:null;
+ // G-10b — FACE CONSENSUS: the faces of one statements set share ONE scale
+ // (a set is printed at a single scale throughout). When a face region's
+ // own header block carries no readable declaration but its sibling faces
+ // declare one, the face inherits the SIBLING FACES' scale — never the
+ // analysis/highlights scale (millions) that made the document "multi-
+ // scale" in the first place, and never bare units by default. This is
+ // how a reader works: the scale printed on any one face of the set is
+ // the scale of the set.
+ var kinds=[];for(var kr=0;kr<starts.length-1;kr++)kinds.push(regionKindOf(lines[starts[kr]]));
+ var faceVotes={};declared.forEach(function(d,di){var kd=kinds[di];if(d!==null&&(kd==='bs'||kd==='pl'||kd==='eq'||kd==='cf'))faceVotes[d]=(faceVotes[d]||0)+1;});
+ var faceScale=null,faceBest=0;Object.keys(faceVotes).forEach(function(k){if(faceVotes[k]>faceBest){faceBest=faceVotes[k];faceScale=+k;}});
  var out=lines.slice();
  for(var r2=0;r2<starts.length-1;r2++){
-  var m2=mults[r2];if(m2===null)m2=inherit;if(m2===null)m2=1;
+  var m2=mults[r2];
+  if(m2===null&&(kinds[r2]==='bs'||kinds[r2]==='pl'||kinds[r2]==='eq'||kinds[r2]==='cf')&&faceScale!==null)m2=faceScale;
+  if(m2===null)m2=inherit;if(m2===null)m2=1;
   if(m2===1)continue;
   for(var li=starts[r2];li<starts[r2+1];li++){
    // A year-header line (two or more bare years, month names at most) is
@@ -1725,7 +1823,7 @@ function prescaleText(text){
    // exists somewhere in it); otherwise two adjacent small numbers are
    // two COLUMNS (“814 823” in a millions face is 814 | 823, never
    // 814,823) and each is re-scaled on its own.
-   var spAlt=DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}(?!\\s*,\\d)';
+   var spAlt=DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3}){1,4}(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,4}(?!\\s*,\\d)';
    var scaleRe=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+spAlt+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?|\\(?-?\\d{1,4}\\)?-?','g');
    out[li]=out[li].replace(scaleRe,function(tok,off,str){
     var before=str.charAt(off-1),after=str.charAt(off+tok.length);
@@ -2153,13 +2251,13 @@ function bsFallback(text,key){
   // whole-text label search must never supply it: a "net assets" line in
   // a note, a segment or a ratios block is not the face's equity (Mari's
   // equity broke that way the first time this was tried).
-  var netAssetsVal=null,netAssetsLine='';
+  var netAssetsVal=null,netAssetsLine='',naIdx=-1;
   for(var na=0;na<lines.length;na++){
    var nm=lines[na].match(/net\s+assets\b/i);if(!nm)continue;
    if(/per\s+share/i.test(lines[na]))continue;
    var nv=firstNum(lines[na].slice(nm.index+nm[0].length));
    if(nv===null&&na+1<lines.length&&numOnlyLine(lines[na+1]))nv=firstNum(lines[na+1]);
-   if(nv!==null){netAssetsVal=nv;netAssetsLine=lines[na].trim().replace(/\s+/g,' ');break;}
+   if(nv!==null){netAssetsVal=nv;netAssetsLine=lines[na].trim().replace(/\s+/g,' ');naIdx=na;break;}
   }
   // ROUND 13 (MCB, pdf.js text): accept NET ASSETS when it agrees with the
   // face's own Total assets − Total liabilities — assets less liabilities
@@ -2168,7 +2266,52 @@ function bsFallback(text,key){
   // be computed (split label/figure lines) and the SOCE total is wrong.
   var naTL=null;var taV=printedTotal(lines,/total\s+assets\b/i),tlV=printedTotal(lines,/total\s+liabilit/i);
   if(taV!==null&&tlV!==null)naTL=taV-tlV;
-  if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq)||(naTL!==null&&netAssetsVal===naTL))){
+   // G-12 — REVALUATION SURPLUS INSIDE THE REPRESENTED-BY BLOCK (the bank
+ // shape): a bank face prints NET ASSETS and then "Represented by: share
+ // capital, reserves, SURPLUS ON REVALUATION OF ASSETS, unappropriated
+ // profit", the four summing exactly to NET ASSETS. The surplus is not
+ // equity: the company's own summary calls the figure WITHOUT it
+ // "Shareholder's equity" and the figure WITH it "Shareholder's funds"
+ // (MCB's six-year statement prints both, side by side). So where the
+ // block's own arithmetic proves the split — components including the
+ // surplus sum to NET ASSETS — equity is NET ASSETS less the surplus.
+ // The surplus figure may sit one or two lines below its label, under a
+ // bare note-number line; a bare 1-2 digit line is a note number, never
+ // the figure.
+ if(netAssetsVal!==null){
+  var surplusVal=null,surpIdx=-1;
+  for(var sp=0;sp<lines.length;sp++){var sm=lines[sp].match(/surplus on revaluation/i);if(!sm)continue;
+   var sv=firstNum(lines[sp].slice(sm.index+sm[0].length));
+   if(sv===null)for(var sn=sp+1;sn<Math.min(sp+4,lines.length);sn++){if(/^\s*\d{1,2}\s*$/.test(lines[sn]))continue;if(/[A-Za-z]/.test(lines[sn])&&!/^\s*\(?-?[\d]/.test(lines[sn]))break;var sv2=firstNum(lines[sn]);if(sv2!==null){sv=sv2;break;}}
+   if(sv!==null&&sv>0){surplusVal=sv;surpIdx=sp;break;}}
+  if(surplusVal!==null){
+   var naRed=netAssetsVal-surplusVal;
+   var proven=(naRed>0&&(naRed===S||(ssE.eq!==null&&naRed===ssE.eq)||naRed===secE.subs.eq||naRed===footEq));
+   if(!proven&&surpIdx>=0){
+    // Block-sum proof: the first figures of the component lines around
+    // the surplus line (labels with their figures on the line itself or
+    // on the figure line that follows, skipping note-number lines) sum
+    // to NET ASSETS, and the surplus is one of those components.
+    var rbStart=naIdx;for(var rb=naIdx;rb<Math.min(naIdx+4,lines.length);rb++){if(/represented by/i.test(lines[rb])){rbStart=rb;break;}}
+    var comps=[],cFrom=rbStart+1,cTo=Math.min(lines.length,rbStart+16);
+    for(var ci2=cFrom;ci2<cTo;ci2++){
+     if(numOnlyLine(lines[ci2])&&firstNum(lines[ci2])===netAssetsVal)break;
+     if(!/[A-Za-z]/.test(lines[ci2]))continue;
+     if(/contingencies|annexed notes|total\s+(assets|liabilit|equity\s+and)/i.test(lines[ci2]))break;
+     var cv=firstNum(lines[ci2]);
+     if(cv===null)for(var cn=ci2+1;cn<Math.min(ci2+4,lines.length);cn++){if(/^\s*\d{1,2}\s*$/.test(lines[cn]))continue;if(/[A-Za-z]/.test(lines[cn]))break;var cv2=firstNum(lines[cn]);if(cv2!==null){cv=cv2;break;}}
+     if(cv!==null&&cv===netAssetsVal)break;
+     if(cv!==null)comps.push(cv);
+    }
+    var cSum=0,hasSurp=false;comps.forEach(function(x){cSum+=x;if(x===surplusVal)hasSurp=true;});
+    if(hasSurp&&cSum===netAssetsVal)proven=true;
+   }
+   if(proven){
+    return{value:naRed,context:'NET ASSETS '+fmt(netAssetsVal)+' less surplus on revaluation of assets '+fmt(surplusVal)+' = '+fmt(naRed)+' - the surplus stands in the represented-by block as its own line outside share capital, reserves and unappropriated profit; the block foots to NET ASSETS only with it added, and the equity is the total without it',confident:true};
+   }
+  }
+ }
+ if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq)||(naTL!==null&&netAssetsVal===naTL))){
    return{value:netAssetsVal,context:netAssetsLine+' — this face prints the equity as NET ASSETS (assets less liabilities): it agrees with the face’s own footing, so it IS the total equity',confident:true};
   }
   tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
@@ -2465,6 +2608,15 @@ function statementsScope(lines){
    var fh=faceHeadAt(lines,k);
    if(fh&&(fh.kind==='sofp'||fh.kind==='pl')){
     if(fh.qual==='cons')continue;
+    // G-13 — A CONTENTS ENTRY IS NOT A FACE (Faysal): the contents page
+    // lists every statement title with its page number on the next line,
+    // and a title there passes faceContentAfter whenever the real face
+    // sits inside the 400-line window — the scope then anchored on the
+    // contents, ended at the consolidated contents entry a few lines
+    // later, and the whole extraction read an empty window. isContents-
+    // Entry (title followed by a bare page number) already names this
+    // shape; the scope search must honour it like plRegion does.
+    if(isContentsEntry(lines,k))continue;
     // An unqualified heading under a consolidated section heading is the
     // consolidated face, not the separate one.
     if(fh.qual==='none'){var prev=lines[k-1]?lines[k-1].trim():'';if(/consolidated/i.test(prev))continue;}
@@ -3694,7 +3846,7 @@ function plGridRegion(rows,sheet){
  var cosIt=null,gpIt=null,revCands=[];
  items.forEach(function(it){
   if(it.value===null)return;
-  if(cosIt===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(it.label))cosIt=it;
+  if(cosIt===null&&/cost of (sales|revenue|services|gas sales)|cost of [a-z ]{0,24}?sold\b/i.test(it.label))cosIt=it;
   if(gpIt===null&&/gross (profit|surplus)/i.test(it.label))gpIt=it;
   // “Total income” (revenue + other income) is never a revenue candidate.
   if(/total\s+income/i.test(it.label))return;
@@ -3705,7 +3857,7 @@ function plGridRegion(rows,sheet){
  // face's income (revenue) is that total.
  if(!rev){
   var oiG=null,tiG=null;
-  var tradingG=items.some(function(it){return /cost of (sales|revenue|services)|gross profit/i.test(it.label);});
+  var tradingG=items.some(function(it){return /cost of (sales|revenue|services|gas sales)|cost of [a-z ]{0,24}?sold\b|gross profit/i.test(it.label);});
   items.forEach(function(it){if(it.value===null)return;if(oiG===null&&/other income/i.test(it.label))oiG=it;if(tiG===null&&/total\s+income/i.test(it.label))tiG=it;});
   if(tradingG){oiG=null;tiG=null;}
   if(oiG&&tiG){
@@ -4089,18 +4241,24 @@ function fillEntityPeriod(text){
   if(/\d/.test(s))return false;
   if(/[;:!?]/.test(s))return false;
   var s2=s.replace(/\(Pvt\.\)/gi,'(Pvt)').replace(/\(Private\)/gi,'(Private)').replace(/\.$/,'');
+  // Initials are part of a name, not sentence punctuation: "D.G. Khan
+  // Cement Company Limited" is one name (its periods are initials), and
+  // rejecting every line with a period threw the auditor's-report
+  // addressee away for exactly the companies that carry initials.
+  s2=s2.replace(/\b[A-Z]\.\s*/g,'');
   if(/\./.test(s2))return false;
   if(ban.test(s))return false;
   if(isSentence(s))return false;
   for(var k=0;k<w.length;k++){var x=w[k].replace(/\(Pvt\.\)/gi,'(Pvt)').replace(/\(Private\)/gi,'(Private)').replace(/\.$/,'');
+   if(/^[A-Z]\.$/.test(x))continue;
    if(!/^[A-Za-zÀ-ÖØ-öø-ÿ&()'\-]+$/.test(x))return false;
    var c=x.charAt(0)==='('?x.charAt(1):x.charAt(0);
    if(!/[A-ZÀ-ÖØ-Þ]/.test(c)&&!/^(and|of|the|&)$/i.test(x))return false;}
   return true;
  }
  function isLimited(s){return /(limited|ltd\.?|\(pvt\)\s*limited|\(private\)\s*limited)$/i.test(s);}
- function wellCased(n){if(!/[a-z]/.test(n))return false;if(/^(THE|AND|OF)\b/.test(n))return false;var w=n.split(/\s+/);for(var k=0;k<w.length;k++){var x=w[k];if(/^(and|of|the|&)$/i.test(x))continue;if(/^\(.*\)$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]*$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ]{2,}$/.test(x))continue;return false;}return true;}
- function normalise(n){return wellCased(n)?n:titleCaseEntity(n);}
+ function wellCased(n){if(!/[a-z]/.test(n))return false;if(/^(THE|AND|OF)\b/.test(n))return false;var w=n.split(/\s+/);for(var k=0;k<w.length;k++){var x=w[k];if(/^(and|of|the|&)$/i.test(x))continue;if(/^\(.*\)$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]*$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ]{2,}$/.test(x))continue;if(/^[A-Z][A-Za-z'’\-]*[a-z][A-Za-z'’\-]*[A-Z]/.test(x))continue;return false;}return true;}
+ function normalise(n){n=n.replace(/\s*\(the company\)\s*$/i,'').trim();return wellCased(n)?n:titleCaseEntity(n);}
  // (1) auditor's report addressee
  for(i=0;i<lines.length&&!ent;i++){
   // The addressee must START the (cleaned) line: "to the members of"
@@ -4113,10 +4271,37 @@ function fillEntityPeriod(text){
    for(j=i+1;j<Math.min(lines.length,i+4);j++){var nx=clean(lines[j]);if(!nx)continue;if(isNameLine(nx,BAN_L))ent=nx;break;}
   }
  }
+ // (1b) the legal-status note: the notes define the reporting entity as
+ // "(the Company)" / "(the Bank)" in the status note - "X Limited (the
+ // Company) was incorporated in Pakistan..." A subsidiary or associate
+ // gets its own note later and is never the one defined as THE Company
+ // in the first status note; a share registrar is never defined at all.
+ // This outranks raw frequency, which a registrar's page footer wins.
+ if(!ent){
+  var joined=lines.join(' ').replace(/\s+/g,' ');
+  var lm=joined.match(/([A-Z][A-Za-z0-9&()'.,\- ]{2,80}?(?:Limited|Ltd\.?))\s*\((?:[^)]{0,40}?\/\s*)?the (?:Company|Bank|Corporation)(?:\s*\/[^)]{0,30})?\)/);
+  if(lm){
+   var cand=lm[1].trim();
+   // Drop any prose that ran into the capture: the name is the trailing
+   // run of capitalised words (plus initials, &, and name particles).
+   var ws=cand.split(/\s+/),keep=[];
+   for(var wi=ws.length-1;wi>=0;wi--){var ww=ws[wi];
+    if(/^[A-Z]{5,}$/.test(ww.replace(/[().,]/g,'')))break;
+    if(/^[A-Z]/.test(ww)||/^(and|of|the|&)$/i.test(ww)||/^[A-Z]\.$/.test(ww)){keep.unshift(ww);if(keep.length>=7)break;}
+    else break;}
+   cand=keep.join(' ').replace(/^(the|of|and)\s+/i,'');
+   var cc=clean(cand);
+   if(cc&&isLimited(cc)&&isNameLine(cc,BAN_L))ent=cc;
+  }
+ }
  // (2) most frequent standalone Limited-ending line (wrap fragments dropped)
  if(!ent){
   var counts={},disp={};
   for(i=0;i<lines.length;i++){L=clean(lines[i]);if(!L||!isNameLine(L,BAN_L)||!isLimited(L))continue;
+   // A share registrar / transfer agent is named on the company-information
+   // page and in footers throughout the report, so it out-counts the
+   // company itself - but it is never the reporting entity.
+   if(/registrar|share registration|transfer agent/i.test(L))continue;
    var key=L.toLowerCase().replace(/&/g,'and');
    counts[key]=(counts[key]||0)+1;
    if(!disp[key]||(/[a-z]/.test(L)&&!/[a-z]/.test(disp[key])))disp[key]=L;
