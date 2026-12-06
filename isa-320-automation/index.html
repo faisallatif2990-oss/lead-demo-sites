@@ -942,6 +942,13 @@ function segTotal(l){
  if(Math.abs(sum-last)<=1)return last;
  return null;
 }
+// A BARE YEAR IS NEVER A FIGURE (permanent rule): a 4-digit year (1900-2099)
+// standing alone — "2024 2023" as a column-header row, or "2024" after a
+// caption — is a column header, never an amount (Nestle: the note line
+// "Assets with book value" was followed by the year-header row "2024 2023"
+// and 2024 was read as total assets). A real amount of exactly 2,024 is
+// written with its comma ("2,024"), so the comma test separates the two.
+function isBareYearVal(v,txt){return v!==null&&Math.floor(v)===v&&v>=1900&&v<=2099&&!/,\d{3}/.test(txt);}
 function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
  // BALANCE-SHEET FACE ONLY (permanent rule): "Total assets" and "Total
@@ -962,6 +969,7 @@ function findFig(text,labelRes,key){
   // “Revenue from taxes” is still read).
   for(var sweep=0;sweep<2;sweep++){
    for(var pi=0;pi<lines.length;pi++){var pl2=lines[pi];
+    if(/[.]\s*$/.test(pl2))continue;
     if(isSummaryRow(pl2))continue;
     if(isMultiFigRow(pl2))continue;
     if(sweep===0&&!/total|gross/i.test(pl2))continue;
@@ -973,6 +981,12 @@ function findFig(text,labelRes,key){
   }
  }
  for(var li=0;li<lines.length;li++){var line=lines[li];
+  // A line ending in a full stop is a sentence, never a face line: a
+  // prose fragment ("assets and PKR 21,700 ... over current assets of
+  // the Company.") must never be read as a figure caption (Nestle: that
+  // sentence's 21,700 was read as total assets). Face lines never end
+  // with a full stop.
+  if(/[.]\s*$/.test(line))continue;
   if(isSummaryRow(line))continue;
   if(/^\s*(assets|equity)\s*$/i.test(line))continue;
   // “TOTAL INCOME” IS NOT REVENUE (permanent rule): a line captioned “Total
@@ -1003,7 +1017,7 @@ function findFig(text,labelRes,key){
    if((before.match(/[A-Za-z]{2,}/g)||[]).length>6&&!/\d/.test(before))break;
    var rest=segCutRest(line.slice(m.index+m[0].length));
    var v=firstFigInText(rest);
-   if(v!==null)return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
+   if(v!==null&&!isBareYearVal(v,rest))return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
    if(!candidate){
     for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
      if(LABELWORDS.test(lines[nl]))break;
@@ -1019,6 +1033,7 @@ function findFig(text,labelRes,key){
       continue;
      }
      var v2=firstFigInText(lines[nl]);
+     if(v2!==null&&isBareYearVal(v2,lines[nl]))continue;
      if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};break;}
     }
    }
@@ -1589,7 +1604,7 @@ function docScale(text){
  // matched only the plural and the unspaced "'000", so a file headed
  // "(Rupees in thousand)" was read at units and every figure (and the
  // overall materiality) came out ×1,000 too small.
- if(/['’‘]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Note: the figures in this file are stated in thousands (Rs '000) — count them in thousands."};
+ if(/['’‘]\s?000|in\s+['’‘]?\s*0{3}\b|in thousands?/i.test(text))return{mult:1000,note:"Note: the figures in this file are stated in thousands (Rs '000) — count them in thousands."};
  if(/in millions?/i.test(text))return{mult:1000000,note:"Note: the figures in this file are stated in millions — count them in millions."};
  if(/\(\s*millions?\s*\)/i.test(text))return{mult:1000000,note:"Note: the figures in this file are stated in millions — count them in millions."};
  if(/\(\s*billions?\s*\)/i.test(text))return{mult:1000000000,note:"Note: the figures in this file are stated in billions — count them in billions."};
@@ -1618,7 +1633,7 @@ function scaleOfHeader(h){
  // document-wide thousands scale then shrank million-figures by ×1,000.
  if(/\bmillions?\b/i.test(h))return 1000000;
  if(/\bbillions?\b/i.test(h))return 1000000000;
- if(/['’‘]\s?000|in thousands?/i.test(h))return 1000;
+ if(/['’‘]\s?000|in\s+['’‘]?\s*0{3}\b|in thousands?/i.test(h))return 1000;
  if(/in hundreds?/i.test(h))return 100;
  if(/rupees|\brs\.?\b/i.test(h))return 1;
  return null;
@@ -1637,15 +1652,28 @@ function scaleOfHeader(h){
 function scaleStrong(h){
  if(/\bmillions?\b/i.test(h))return 1000000;
  if(/\bbillions?\b/i.test(h))return 1000000000;
- if(/['’‘]\s?000|in thousands?/i.test(h))return 1000;
+ if(/['’‘]\s?000|in\s+['’‘]?\s*0{3}\b|in thousands?/i.test(h))return 1000;
  if(/in hundreds?/i.test(h))return 100;
  return null;
 }
 function regionScale(lines,start,end){
  var lim=Math.min(start+60,end),plainRupees=false;
+ // A scale word counts only on a DECLARATION line — the unit label under a
+ // statement title ("(Rupees in 000)", "Rupees in million", "Rs. (Millions)",
+ // "Figures in thousands"): a scale word inside prose ("...in billions...")
+ // is not a declaration and must never set a region's scale (Nestle: the
+ // auditor's report prose and note prose carry "billion"/"million" while
+ // every face declares '000; the prose words previously made whole regions
+ // read at millions/billions and the faces at units).
+ function isDeclLine(dl){var t=String(dl).trim();if(!t||t.length>60)return false;
+  if(/^\(.*\)$/.test(t))return true;
+  if(t.length<=50&&/\bin\s+(thousands?|millions?|billions?|hundreds?|['’‘]?\s*0{3})\b/i.test(t)&&t.split(/\s+/).length<=6)return true;
+  if(t.length<=50&&/rupees|\brs\.?\b|pkr/i.test(t))return true;
+  if(/^(in\s+)?(thousands?|millions?|billions?|hundreds?|['’‘]?\s*0{3})$/.test(t))return true;
+  return false;}
  for(var i=start;i<lim;i++){
-  var s=scaleStrong(lines[i]);if(s!==null)return s;
-  if(i+1<lim){var s2=scaleStrong(lines[i]+' '+lines[i+1]);if(s2!==null)return s2;}
+  if(isDeclLine(lines[i])){var s=scaleStrong(lines[i]);if(s!==null)return s;}
+  if(i+1<lim&&isDeclLine(lines[i]+' '+lines[i+1])){var s2=scaleStrong(lines[i]+' '+lines[i+1]);if(s2!==null)return s2;}
   if(/rupees|\brs\.?\b/i.test(lines[i]))plainRupees=true;
  }
  return plainRupees?1:null;
@@ -4026,12 +4054,116 @@ function extractGrids(grids){
  }
  return{found:found,eqBuild:eqB,scaleNote:sc.note};
 }
+// ROUND 14 — entity name, permanent standard (owner 2026-12-07 ~00:54 PKT):
+// the name is the company whose statements these are, taken from the
+// statements' own authority — never a covering letter's addressee, never a
+// prose sentence, never a contents/section heading, never a bare fragment.
+// Priority: (1) the auditor's report addressee ("To the members of <Name>",
+// the report names the audited entity by definition); (2) the most frequent
+// standalone "<Name> Limited/Ltd" line (the running header / section title
+// the report itself repeats; a wrap fragment that is only the tail of a
+// longer name is dropped); (3) a repeated standalone name of any form
+// (e.g. "National Bank of Pakistan", which carries no "Limited"), or the
+// cover's first title line. A name is never invented: when the text layer
+// carries no name at all, the field stays as the user left it.
+function titleCaseEntity(s){
+ var COMMON=/^(bank|mills|steel|sugar|textile|refinery|petroleum|pakistan|company|limited|holdings|fertilizer|fertiliser|cement|power|motor|foods|investment|insurance|finance|services|industries|corporation|group|international|national|united|energy|chemical|pharma|trading|securities|exchange|dairy|gas|oil|papers|paints|tyres|tires|hotels|travel|media|mining|shipping|leasing|trust|fund|advisory|consultancy|enterprises|ltd)$/i;
+ return s.split(/\s+/).map(function(w,i){
+  if(/^(and|of|the|&)$/i.test(w))return i===0?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():w.toLowerCase();
+  if(w.charAt(0)==='('){var inn=w.slice(1);return '('+inn.charAt(0).toUpperCase()+inn.slice(1).toLowerCase();}
+  var bare=w.replace(/[().,]/g,'');
+  if(bare.length>=2&&bare.length<=4&&/^[A-Z]+$/.test(bare)&&!COMMON.test(bare))return w.toUpperCase();
+  return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+ }).join(' ');
+}
 function fillEntityPeriod(text){
  var lines=text.split(/\n/);
  var ent='';
- for(var i=0;i<lines.length;i++){var L=lines[i].replace(/\u0001/g,' ').trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L.length>4&&L.length<90&&!/^---/.test(L)&&/(limited|ltd|foundation|authority)/i.test(L)){ent=L;break;}}
- if(!ent){for(var j=0;j<Math.min(6,lines.length);j++){var L2=lines[j].replace(/\u0001/g,' ').trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');if(L2.length>4&&L2.length<90&&!/^---/.test(L2)&&!/\d/.test(L2)&&!/statement|for the year|as at/i.test(L2)&&/\s/.test(L2)){ent=L2;break;}}}
- if(ent)document.getElementById('inEntity').value=ent;
+ var i,j,L;
+ function clean(l){var s=l.replace(/\x01/g,' ').trim().replace(/\s+/g,' ').replace(/[\s,;]+$/,'');s=s.replace(/^\d{1,3}\s+/,'').replace(/\s+\d{1,3}$/,'');return s;}
+ function isSentence(s){return /\b(is|was|are|were|has|have|had|will|would|shall|should|can|could|may|might|must)\b\s+(a|an|the|been|be)\b/i.test(s)||/^(dear|mr\.?|mrs\.?|ms\.?|the general manager|subject:|chief listing officer)/i.test(s)||/^about\s/i.test(s);}
+ var BAN_L=/\b(statement|report|annual|contents|financial|position|profit|loss|directors|notice|meeting|review|audit|independent|consolidated|unconsolidated|profile|summary|highlights|information|governance|compliance|cash|flows|equity|changes|comprehensive|exchange|stock)\b/i;
+ var BAN_A=/\b(statement|report|annual|contents|financial|position|profit|loss|directors|notice|meeting|chairman|board|committee|team|review|audit|independent|consolidated|unconsolidated|profile|summary|highlights|information|governance|compliance|cash|flows|equity|changes|comprehensive|chief|executive|officer|director|manager|secretary|president|vice|head|senior|junior|assistant|general|deputy|member|members|staff|employee|personnel|worker|workers|representative|represented|agent|broker|dealer|auditor|auditors|accountant|accountants|consultant|consultants|advisor|advisors|adviser|advisers|advocate|lawyer|lawyers|counsel|engineer|engineers|assets|liabilities|reserves|capital|revenue|sales|cost|expenses|income|tax|levy|finance|operations|distribution|administrative|other|total|net|gross|current|non|long|short|trade|receivables|payables|inventories|borrowings|financing|deposits|loans|advances|property|plant|equipment|investments|intangible|deferred|accrued|unclaimed|unpaid|provision|contingencies|commitments|segment|business|geographical|product|service|customer|supplier|benefit|obligation|account|balance|sheet|activity|ratio|analysis|figure|table|page|section|chapter|part|item|note|schedule|annexure|appendix|form|proxy|agenda|resolution|minutes|certificate|declaration|undertaking|consent|application|circular|prospectus|memorandum|articles|association|charter|manual|guide|guidelines|handbook|directory|list|register|record|ledger|journal|voucher|invoice|receipt|payment|remittance|dividend|bonus|right|shares|shareholders|exchange|stock|market|commerce|chamber|federation|union|branch|office|regional|zonal|divisional|department|division|unit|factory|mill|works|site|location|address|telephone|fax|email|website|contact|details|particulars|vision|mission|values|history|overview|introduction|background|number|rate|interest|terms|reference|implementation|federal|government|pension|gratuity|crude|contract|management|key|associated|interested|persons|foreign|securities)\b/i;
+ function isNameLine(s,ban){
+  var w=s.split(/\s+/);if(w.length<2||w.length>7)return false;
+  if(/\d/.test(s))return false;
+  if(/[;:!?]/.test(s))return false;
+  var s2=s.replace(/\(Pvt\.\)/gi,'(Pvt)').replace(/\(Private\)/gi,'(Private)').replace(/\.$/,'');
+  if(/\./.test(s2))return false;
+  if(ban.test(s))return false;
+  if(isSentence(s))return false;
+  for(var k=0;k<w.length;k++){var x=w[k].replace(/\(Pvt\.\)/gi,'(Pvt)').replace(/\(Private\)/gi,'(Private)').replace(/\.$/,'');
+   if(!/^[A-Za-zÀ-ÖØ-öø-ÿ&()'\-]+$/.test(x))return false;
+   var c=x.charAt(0)==='('?x.charAt(1):x.charAt(0);
+   if(!/[A-ZÀ-ÖØ-Þ]/.test(c)&&!/^(and|of|the|&)$/i.test(x))return false;}
+  return true;
+ }
+ function isLimited(s){return /(limited|ltd\.?|\(pvt\)\s*limited|\(private\)\s*limited)$/i.test(s);}
+ function wellCased(n){if(!/[a-z]/.test(n))return false;if(/^(THE|AND|OF)\b/.test(n))return false;var w=n.split(/\s+/);for(var k=0;k<w.length;k++){var x=w[k];if(/^(and|of|the|&)$/i.test(x))continue;if(/^\(.*\)$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]*$/.test(x))continue;if(/^[A-ZÀ-ÖØ-Þ]{2,}$/.test(x))continue;return false;}return true;}
+ function normalise(n){return wellCased(n)?n:titleCaseEntity(n);}
+ // (1) auditor's report addressee
+ for(i=0;i<lines.length&&!ent;i++){
+  // The addressee must START the (cleaned) line: "to the members of"
+  // inside a sentence ("...bonus shares to the members of whose emails...")
+  // is prose, never the addressee (Mari: the bonus-share notice lines).
+  var cl=clean(lines[i]);
+  var m=cl.match(/^(?:(?:independent\s+)?auditors?['’]?\s+report|review\s+report|report)?\s*to\s+the\s+members\s+of\s+(.+)$/i);
+  if(m){var nm=clean(m[1]);if(nm&&!/^the company$/i.test(nm)&&isNameLine(nm,BAN_L)){ent=nm;break;}}
+  if(/^(?:(?:independent\s+)?auditors?['’]?\s+report|review\s+report|report)?\s*to\s+the\s+members\s+of$/i.test(cl)){
+   for(j=i+1;j<Math.min(lines.length,i+4);j++){var nx=clean(lines[j]);if(!nx)continue;if(isNameLine(nx,BAN_L))ent=nx;break;}
+  }
+ }
+ // (2) most frequent standalone Limited-ending line (wrap fragments dropped)
+ if(!ent){
+  var counts={},disp={};
+  for(i=0;i<lines.length;i++){L=clean(lines[i]);if(!L||!isNameLine(L,BAN_L)||!isLimited(L))continue;
+   var key=L.toLowerCase().replace(/&/g,'and');
+   counts[key]=(counts[key]||0)+1;
+   if(!disp[key]||(/[a-z]/.test(L)&&!/[a-z]/.test(disp[key])))disp[key]=L;
+  }
+  var keys=Object.keys(counts);
+  // A tail is dropped ONLY when the longer line is a genuine FULLER NAME:
+  // its extra prefix must be real name words. An acronym prefix (PPL,
+  // OGDCL, SNGPL), a small-word prefix ("of ..."), or a DOUBLED header
+  // ("Pakistan Petroleum Limited Pakistan Petroleum Limited") is a variant
+  // of the same name, not a fuller one — the true name must survive
+  // (PPL: the doubled header deleted the 164-count true name; Mari: "of
+  // Mari Petroleum Company Limited" deleted the 214-count one).
+  function isFullerPrefix(pref,cand,longKey){
+   if(!pref||pref===cand)return false;
+   if(pref.slice(-cand.length-1)===' '+cand)return false;
+   var w0=pref.split(/\s+/)[0];
+   if(/^(of|and|the|for|to|from|&)$/i.test(w0))return false;
+   var dLong=(disp[longKey]||longKey).split(/\s+/);
+   var dCand=(disp[cand]||cand).split(/\s+/);
+   var dPref=dLong.slice(0,Math.max(0,dLong.length-dCand.length)).join(' ');
+   if(/[a-z]/.test(dPref))return true;
+   if(pref.split(/\s+/).length>=2)return true;
+   return false;
+  }
+  for(var a=0;a<keys.length;a++){for(var b=0;b<keys.length;b++){
+   if(a!==b&&keys[b].length>keys[a].length&&keys[b].slice(-keys[a].length-1)===' '+keys[a]){
+    var pref=keys[b].slice(0,keys[b].length-keys[a].length-1);
+    if(isFullerPrefix(pref,keys[a],keys[b])){delete counts[keys[a]];break;}
+   }}}
+  var best='',bestN=0;
+  for(var k in counts){if(counts[k]>bestN){bestN=counts[k];best=k;}}
+  if(best&&bestN>=2)ent=disp[best];
+ }
+ // (3) a repeated standalone name of any form
+ if(!ent){
+  var c2={},d2={};
+  for(i=0;i<lines.length;i++){L=clean(lines[i]);if(!L||!isNameLine(L,BAN_A))continue;
+   var key2=L.toLowerCase().replace(/&/g,'and');
+   c2[key2]=(c2[key2]||0)+1;
+   if(!d2[key2]||(/[a-z]/.test(L)&&!/[a-z]/.test(d2[key2])))d2[key2]=L;
+  }
+  var b2='',n2=0;for(var k2 in c2){if(c2[k2]>n2){n2=c2[k2];b2=k2;}}
+  if(b2&&n2>=2)ent=d2[b2];
+ }
+ // (3b) the cover's first title line
+ if(!ent){for(j=0;j<Math.min(6,lines.length);j++){var L2=clean(lines[j]);if(L2.length>4&&L2.length<90&&!/\d/.test(L2)&&!/statement|for the year|as at|annual report/i.test(L2)&&isNameLine(L2,BAN_A)){ent=L2;break;}}}
+ if(ent)document.getElementById('inEntity').value=normalise(ent);
  var per=extractPeriod(text);if(per)document.getElementById('inPeriod').value=per;
 }
 function handleWorkbook(grids,src){
