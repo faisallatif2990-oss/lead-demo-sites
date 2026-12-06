@@ -426,7 +426,7 @@ function render(){
  var wr=document.getElementById('wReason');if(wr&&whyAuto)wr.value=dynamicWhy();
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
  // bench table
- var rows=[['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){
+ var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
   var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
  document.querySelector('#benchTable tbody').innerHTML=rows;
  // flags badge — 3 core flags + any optional flags the auditor has selected
@@ -2617,7 +2617,7 @@ function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.c
 function applyFound(found,src,scaleNote,eqBuild){
  S.eqBuild=eqBuild||null;
  var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=0,pending=0,rows='';
- ['rev','pbt','assets','equity'].forEach(function(k){var f=found[k];
+ ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
   if(f)S.src[k]={f:src,l:f.context||''};
   if(f&&f.confident){document.getElementById(map[k]).value=f.value;got++;
    // SINGLE SOURCE OF TRUTH: the displayed figure is read back from the very input
@@ -2909,7 +2909,7 @@ function buildXlsxBytes(){
  bandRow('Part 1 — Benchmarks');
  rowXml(19,[{c:0,s:5,v:'Benchmark'},{c:1,s:5,v:'Amount (PKR)'},{c:2,s:5,v:'% applied'},{c:3,s:5,v:'Computed (PKR)'},{c:4,s:5,v:'Selected'},{c:5,s:5,v:'Source — how the figure was obtained'}]);
  var benchRow={};
- [['rev',1],['pbt',5],['assets',1],['equity',1]].forEach(function(x){
+ [['pbt',5],['rev',1],['assets',1],['equity',1]].forEach(function(x){
   var k=x[0];var sel=S.bench===k;var pct=sel?S.pct:x[1];var amt=benchAmount(k);
   var r=rowXml(estH([[figSrcText(k),54],[benchLabel(k),34]]),[
    {c:0,s:sel?11:7,v:benchLabel(k)},
@@ -2993,7 +2993,7 @@ function reportHTML(){
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
  '<h2 style="text-align:left">&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
- [['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
+ [['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
  '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>'+
  '<h2 style="text-align:left">&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>'+benchLabel(S.bench)+' × '+S.pct+'%</td><td class="n">'+fmt(overall())+'</td></tr><tr><td>Performance materiality</td><td>'+S.pmPct+'% of overall</td><td class="n">'+fmt(perf())+'</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall — accumulation filter only</td><td class="n">'+fmt(trivial())+'</td></tr></table>'+
  '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th></tr>'+applied.map(function(x){return '<tr><td>'+x.f.name+'</td><td>'+x.f.why+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
@@ -3052,7 +3052,7 @@ document.getElementById('dlPdf').onclick=function(){
   doc.setTextColor(31,56,100);titleLine('Subject: Materiality Computation / Calculation','helvetica','bold',11,5.5);
   doc.setTextColor(22,32,43);titleLine('Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)','times','italic',9.5,5);y+=3*SC;
   band('1  Executive Summary of the Materiality Determination');para(document.getElementById('conclusion').textContent);
-  band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['rev',1],['pbt',5],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
+  band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
   para('Why chosen: '+document.getElementById('wReason').value,10);
   // The Benchmark section ends at the confidentiality NOTE (owner's rule, 2026-12-06
   // ~21:12 PKT) — "NOTE:" bold navy, the rest in the body font, the same note as the
