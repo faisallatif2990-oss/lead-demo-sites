@@ -223,10 +223,11 @@ input[type=range]{width:100%}
   <section class="screen" id="s-outputs">
     <div class="card">
       <h2>Outputs — locked format</h2>
+      <p class="hint" id="outputsLockMsg" style="border:1px solid var(--amber);background:#fffaf0;border-radius:8px;padding:10px 12px;color:var(--ink)">No input yet — no report can be generated. Upload the client's financial statements on the Dashboard, or type the figures by hand, and the three downloads will unlock here as soon as figures are entered.</p>
       <div class="grid3">
-        <div><label>PDF report</label><button class="btn dl" id="dlPdf" style="width:100%">Download PDF</button></div>
-        <div><label>Word report</label><button class="btn dl" id="dlDoc" style="width:100%">Download Word</button></div>
-        <div><label>Excel working paper</label><button class="btn dl" id="dlXlsx" style="width:100%">Download Excel</button></div>
+        <div><label>PDF report</label><button class="btn dl" id="dlPdf" style="width:100%" disabled>Download PDF</button></div>
+        <div><label>Word report</label><button class="btn dl" id="dlDoc" style="width:100%" disabled>Download Word</button></div>
+        <div><label>Excel working paper</label><button class="btn dl" id="dlXlsx" style="width:100%" disabled>Download Excel</button></div>
       </div>
     </div>
   </section>
@@ -302,6 +303,33 @@ function enforceBench(){
 function overall(){return benchAmount(S.bench)*S.pct/100;}
 function perf(){return overall()*S.pmPct/100;}
 function trivial(){return overall()*0.05;}
+// OUTPUT LOCK RULE: no input, no output. On a fresh load every figure is zero and
+// no file has been provided, so the three downloads stay disabled and their handlers
+// refuse to generate anything — no sample/empty report can ever leave the page.
+// Input counts as: a file was uploaded and read (S.uploaded), OR at least one of the
+// four figures is non-zero, in the state or typed in the Dashboard figure boxes.
+function hasInput(){
+ if(S.uploaded)return true;
+ if(S.pbt||S.rev||S.assets||S.equity)return true;
+ var ids=['inPBT','inRev','inAssets','inEquity'];
+ for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.value!==''&&(+el.value||0)!==0)return true;}
+ try{var ff=document.getElementById('fsFile');if(ff&&ff.files&&ff.files.length)return true;}catch(e){}
+ try{if(typeof stagedFile!=='undefined'&&stagedFile)return true;}catch(e){}
+ return false;
+}
+function refreshOutputLock(){
+ var ok=hasInput();
+ ['dlPdf','dlDoc','dlXlsx'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!ok;});
+ var m=document.getElementById('outputsLockMsg');if(m)m.style.display=ok?'none':'block';
+ return ok;
+}
+function guardOutput(){
+ if(hasInput())return true;
+ refreshOutputLock();
+ var m=document.getElementById('outputsLockMsg');
+ if(m){m.style.display='block';m.scrollIntoView({behavior:'smooth',block:'center'});}
+ return false;
+}
 function detectType(){
  if(S.pbt<0)return{t:'loss',note:'Detected from data: loss-making (PBT is negative) — revenue benchmark applies.'};
  if(!S.pbt&&!S.rev&&(S.assets>0))return{t:'dormant',note:'Detected from data: no profit and no revenue — dormant / no operations; assets benchmark applies.'};
@@ -350,6 +378,7 @@ function render(){
  // flags badge — 3 core flags + any optional flags the auditor has selected
  var ft=flagTotals();
  document.getElementById('flagBadge').textContent='Flags: '+ft.c+' / '+ft.n+' confirmed';
+ refreshOutputLock();
 }
 function renderFlags(){
  var el=document.getElementById('flagList');
@@ -392,6 +421,7 @@ document.getElementById('tabs').addEventListener('click',function(e){if(e.target
 document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2&&S.uploaded)bcc2.style.display='block';};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
+['inPBT','inRev','inAssets','inEquity'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){refreshOutputLock();});});
 function setFigDrop(open){var b=document.getElementById('figDropBody');if(b)b.style.display=open?'block':'none';var db=document.getElementById('figDropBtn');if(db){db.textContent=open?'Hide figures by hand ▴':'Show figures by hand ▾';db.setAttribute('aria-expanded',open?'true':'false');}}
 var figDropBtn=document.getElementById('figDropBtn');if(figDropBtn){figDropBtn.onclick=function(){var b=document.getElementById('figDropBody');setFigDrop(!b||b.style.display==='none');};}
 var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBtn.onclick=function(){setFigDrop(true);document.getElementById('manualFigWrap').style.display='block';document.getElementById('figFilledBar').style.display='none';};}
@@ -884,7 +914,7 @@ function runExtract(f){
  }
 }
 var stagedFile=null;
-document.getElementById('fsFile').addEventListener('change',function(){stagedFile=this.files[0]||null;if(stagedFile){document.getElementById('fsMsg').textContent='File attached: '+stagedFile.name+' — extracting figures…';runExtract(stagedFile);}});
+document.getElementById('fsFile').addEventListener('change',function(){stagedFile=this.files[0]||null;refreshOutputLock();if(stagedFile){document.getElementById('fsMsg').textContent='File attached: '+stagedFile.name+' — extracting figures…';runExtract(stagedFile);}});
 document.getElementById('calcFromFile').onclick=function(){runExtract(stagedFile||document.getElementById('fsFile').files[0]);};
 if(window.pdfjsLib&&pdfjsLib.GlobalWorkerOptions)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 // Recalculate & check — the whole ISA 320 chain, in the standard's own order
@@ -1082,6 +1112,7 @@ function buildXlsxBytes(){
  ]);
 }
 document.getElementById('dlXlsx').onclick=function(){
+ if(!guardOutput())return;
  var bytes=buildXlsxBytes();window.__lastXlsxBytes=bytes;
  var blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Working-Paper.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
@@ -1104,10 +1135,12 @@ function reportHTML(){
  '<h2 style="text-align:left">&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></div></body></html>';
 }
 document.getElementById('dlDoc').onclick=function(){
+ if(!guardOutput())return;
  var blob=new Blob(['\ufeff'+reportHTML()],{type:'application/msword'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Report.doc';a.click();
 };
 document.getElementById('dlPdf').onclick=function(){
+ if(!guardOutput())return;
  enforceBench();
  var jsPDF=window.jspdf.jsPDF;
  // Locked theme: navy #1F3864 headings on white — the same theme as Word and Excel.
