@@ -119,7 +119,7 @@ input[type=range]{width:100%}
     </div>
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
-      <p>Attach the client's accounts (PDF or Excel) — the four figures are read by label.</p>
+      <p>Attach the client's accounts (PDF or Excel) — the four figures are read by label. Profit before tax is always the figure before <b>all</b> taxes and levies — deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies: the first profit line stated before any of them, never a profit-after-tax or after-levies figure.</p>
       <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
@@ -128,7 +128,7 @@ input[type=range]{width:100%}
       <p class="hint" style="margin-top:10px;color:var(--ink)"><b style="color:#0b5ed7">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
     </div>
     <div class="card">
-      <p style="font-size:16px;margin-top:0">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — set once, on the Dashboard.</p>
+      <p style="font-size:16px;margin-top:0">Benchmark applied: <b id="wBenchShown">Profit before tax and levies × 5%</b> — set once, on the Dashboard.</p>
       <label>Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
       <textarea id="wReason" rows="3"></textarea>
     </div>
@@ -136,7 +136,7 @@ input[type=range]{width:100%}
       <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
       <p id="benchSuggest"></p>
       <div class="grid2" style="margin-top:10px">
-        <div><label>Other option — pick a different benchmark yourself (only if you want one)</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+        <div><label>Other option — pick a different benchmark yourself (only if you want one)</label><select id="promptBench"><option value="pbt">Profit before tax and levies</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
         <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
       </div>
       <div class="btnrow"><button class="btn alt" id="useOwn">Apply other option</button></div>
@@ -179,7 +179,7 @@ input[type=range]{width:100%}
         </div>
       </div>
       <div class="grid2" style="margin-top:12px">
-        <div><label>Profit before tax (PKR)</label><input type="number" id="inPBT" value="0"/></div>
+        <div><label>Profit before tax and levies (PKR)</label><input type="number" id="inPBT" value="0"/></div>
         <div><label>Revenue (PKR)</label><input type="number" id="inRev" value="0"/></div>
         <div><label>Total assets (PKR)</label><input type="number" id="inAssets" value="0"/></div>
         <div><label>Equity (PKR)</label><input type="number" id="inEquity" value="0"/></div>
@@ -199,7 +199,7 @@ input[type=range]{width:100%}
     <div class="card">
       <h2>Materiality levels</h2>
       <table><thead><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr></thead><tbody>
-        <tr><td><b>Overall materiality</b></td><td id="rBasis">Profit before tax × 5%</td><td class="num" id="rOverall">2,100,000</td></tr>
+        <tr><td><b>Overall materiality</b></td><td id="rBasis">Profit before tax and levies × 5%</td><td class="num" id="rOverall">2,100,000</td></tr>
         <tr><td><b>Performance materiality</b></td><td id="rPerfBasis">60% of overall (firm range 55–70%)</td><td class="num" id="rPerf">1,260,000</td></tr>
         <tr><td><b>Clearly trivial threshold</b></td><td>5% of overall — accumulation filter only</td><td class="num" id="rTrivial">105,000</td></tr>
       </tbody></table>
@@ -273,7 +273,7 @@ document.getElementById('wReason').addEventListener('input',function(){whyAuto=f
 function dynamicWhy(){
  var factors=' The five ISA 320 A4 factors were considered: users\u2019 focus, the nature of the entity, its stage in the life-cycle, ownership and financing, and the volatility of the benchmark.';
  if(S.bench==='rev'){
-  if(S.pbt<0)return 'Profit before tax is a loss of PKR '+fmt(-S.pbt)+' this year, so profit before tax is not a usable benchmark — a percentage of a loss would produce a negative materiality. Users focus on revenue of PKR '+fmt(S.rev)+' as the measure of the scale of the entity\u2019s operations, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
+  if(S.pbt<0)return 'Profit before tax and levies is a loss of PKR '+fmt(-S.pbt)+' this year, so profit before tax and levies is not a usable benchmark — a percentage of a loss would produce a negative materiality. Users focus on revenue of PKR '+fmt(S.rev)+' as the measure of the scale of the entity\u2019s operations, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
   return 'Revenue of PKR '+fmt(S.rev)+' is the measure users focus on for this entity, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
  }
  if(S.bench==='assets'){
@@ -282,19 +282,19 @@ function dynamicWhy(){
   return 'There is no profit and no revenue in these figures, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
  }
  if(S.bench==='equity')return 'The entity is non-profit and its financial statements are used by the owners, so users focus on equity of PKR '+fmt(S.equity)+'; equity \u00D7 '+S.pct+'% is applied.'+factors;
- return 'Users focus on profit before tax as the key performance measure; profit before tax of PKR '+fmt(S.pbt)+' is positive for this profit-oriented entity, so profit before tax \u00D7 '+S.pct+'% is applied.'+factors;
+ return 'Users focus on profit before tax and levies as the key performance measure; profit before tax and levies of PKR '+fmt(S.pbt)+' — the profit stated before ALL taxes and levies (deferred, final, minimum, ACT, current, prior-year and income tax, and levies) — is positive for this profit-oriented entity, so profit before tax and levies \u00D7 '+S.pct+'% is applied.'+factors;
 }
 function fmt(n){if(n===null||isNaN(n))return '—';var r=Math.round(n);return r<0?'('+Math.abs(r).toLocaleString('en-US')+')':r.toLocaleString('en-US');}
 function benchAmount(b){return b==='pbt'?S.pbt:b==='rev'?S.rev:b==='assets'?S.assets:S.equity;}
-function benchLabel(b){return b==='pbt'?'Profit before tax':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
+function benchLabel(b){return b==='pbt'?'Profit before tax and levies':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
 function waterfallPick(){
  if(S.type==='public')return{bench:'assets',pct:1,why:'Public sector \u2014 total assets benchmark (firm waterfall).'};
  if(S.type==='dormant')return{bench:'assets',pct:1,why:'No operations this year — assets benchmark (firm waterfall).'};
  if(S.type==='nonprofit')return S.npUse==='owners'?{bench:'equity',pct:1,why:'Non-profit, financials used by the owners — equity benchmark (firm waterfall).'}:{bench:'assets',pct:1,why:'Non-profit, general use — assets benchmark (firm waterfall).'};
  if(S.pbt<0||S.type==='loss')return{bench:'rev',pct:1,why:'Loss this year — PBT is not a usable benchmark; revenue applies (firm waterfall).'};
  if(!S.pbt&&!S.rev)return{bench:'assets',pct:1,why:'No profit/loss and no revenue — assets benchmark (firm waterfall).'};
- if(!S.pbt)return{bench:'rev',pct:1,why:'Profit before tax was not found in the figures \u2014 revenue benchmark applies until PBT is confirmed (firm waterfall).'};
- return{bench:'pbt',pct:5,why:'Profit-oriented \u2014 profit before tax is the primary benchmark (firm waterfall).'};
+ if(!S.pbt)return{bench:'rev',pct:1,why:'Profit before tax and levies was not found in the figures \u2014 revenue benchmark applies until it is confirmed (firm waterfall).'};
+ return{bench:'pbt',pct:5,why:'Profit-oriented \u2014 profit before tax and levies (before ALL taxes and levies) is the primary benchmark (firm waterfall).'};
 }
 function enforceBench(){
  // HARD INVARIANT — checked on every render and before every export, whatever path
@@ -388,7 +388,7 @@ function render(){
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
  // flow
  var steps=[
-  {test:'Profit-oriented — profit before tax available?',rule:'PBT × 5%',hit:S.bench==='pbt'},
+  {test:'Profit-oriented — profit before tax and levies available?',rule:'PBT × 5%',hit:S.bench==='pbt'},
   {test:'Loss this year — PBT not usable?',rule:'Revenue × 1%',hit:S.bench==='rev'},
   {test:'No operations / no profit, no revenue?',rule:'Total assets × 1%',hit:S.bench==='assets'&&S.type!=='nonprofit'},
   {test:'Non-profit — for the owners?',rule:'Equity × 1%',hit:S.bench==='equity'},
@@ -483,7 +483,7 @@ function firstNum(str){
  while((pm=re3.exec(str))!==null){var pp=str[pm.index-1];if(pp&&/\d/.test(pp))continue;if(pp===','&&/\d/.test(str[pm.index-2]||'')&&pm[0].replace(/\D/g,'').length===3)continue;consider(pm.index,pm[0]);}
  return best?best.v:null;}
 var FIGLABELS={
- pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/earnings before tax/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}tax/i,/surplus before taxation/i,/surplus before tax/i,/deficit before taxation/i,/deficit before tax/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}tax/i],
+ pbt:[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
  rev:[/total revenue/i,/total income/i,/sales\s*-\s*net/i,/net sales/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i],
  assets:[/total assets/i,/^\s*assets\b/i],
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
@@ -633,6 +633,66 @@ function findFig(text,labelRes,key){
   }
  }
  return candidate;
+}
+// PBT — THE BEFORE-ALL-TAXES-AND-LEVIES RULE (standing rule): “profit before tax” for
+// ISA 320 is the profit line stated BEFORE ALL taxes and levies — before deferred tax,
+// final tax, minimum tax, ACT (advance company tax), current tax, prior-year tax,
+// income tax, and levies of every name (a levy may also appear as a workers' welfare
+// fund charge). The extractor takes the FIRST profit/(loss) line in the profit-or-loss
+// statement that appears BEFORE any tax or levy charge line; it never takes a
+// profit-after-tax or after-levies line, and it never manufactures the figure by
+// subtracting (or adding back) a tax or levy line itself.
+var TAXLEVYSTART=/^\s*(?:less\s*:\s*)?(?:provision for\s+)?(?:taxation|income tax\w*|tax expense|tax charge|deferred tax\w*|current tax\w*|final tax\w*|minimum tax\w*|prior[- ]year tax\w*|advance company tax\w*|levy|levies|workers['’]?\s*welfare fund)\b/i;
+function plRegion(lines){
+ // The profit-or-loss statement's own lines: from its heading to the next statement's
+ // heading (or end of text). With no heading the whole text is the scope. Scoping
+ // matters: balance-sheet lines such as “Deferred taxation” or “Provision for
+ // taxation and levies” are NOT P&L charge lines and must never disqualify the P&L's
+ // own before-all-taxes profit line, which is printed after them in the file.
+ var start=-1,end=lines.length,i,j;
+ for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])){start=i;break;}}
+ if(start<0)return{start:0,end:lines.length};
+ for(j=start+1;j<lines.length;j++){if(/statement of (financial position|cash flows|changes in equity|comprehensive income)|notes to the/i.test(lines[j])){end=j;break;}}
+ return{start:start,end:end};
+}
+function firstTaxLevyLine(lines,from,to){
+ for(var i=from;i<to;i++){
+  var l=lines[i];
+  if(/(profit|loss|surplus|deficit)/i.test(l)&&/before/i.test(l))continue; // a “profit before tax/levies” line is the target, not a charge
+  if(TAXLEVYSTART.test(l))return i;
+ }
+ return -1;
+}
+function pbtCandidateIdx(lines,from,to){
+ for(var i=from;i<to;i++){
+  var l=lines[i];
+  if(/after\s+(tax|taxation|levies|levy|income tax)/i.test(l))continue; // never an after-tax / after-levies line
+  for(var r=0;r<FIGLABELS.pbt.length;r++){if(FIGLABELS.pbt[r].test(l))return i;}
+ }
+ return -1;
+}
+function findPbt(text){
+ var lines=text.split(/\n/);
+ var reg=plRegion(lines);
+ var taxIdx=firstTaxLevyLine(lines,reg.start,reg.end);
+ var ci=pbtCandidateIdx(lines,reg.start,reg.end);
+ if(ci>=0){
+  var f=findFig(lines.slice(reg.start,reg.end).join('\n'),FIGLABELS.pbt,'pbt');
+  if(f){
+   if(taxIdx<0||ci<taxIdx){
+    f.context+=' — PBT rule: this is the first profit line in the profit-or-loss statement, stated BEFORE all taxes and levies (deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies); no tax or levy line has been deducted from it, and no after-tax or after-levies line has been used';
+   } else {
+    // The only “before tax” line is stated AFTER a tax/levy charge line, so in
+    // substance it is an after-levies figure: it is NOT taken automatically and no
+    // tax or levy is added back to it — it is offered for the auditor to confirm
+    // the true profit before ALL taxes and levies by hand.
+    f.confident=false;
+    f.context+=' — CAUTION (PBT rule): this “before tax” line is stated AFTER a tax/levy charge line in the profit or loss, so it is after levies in substance and has NOT been taken automatically; no tax or levy has been added back — confirm the profit before ALL taxes and levies by hand';
+   }
+   return f;
+  }
+ }
+ return findFig(text,FIGLABELS.pbt,'pbt');
 }
 function docScale(text){
  if(/['’]000|in thousands/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
@@ -816,11 +876,11 @@ function bsFallback(text,key){
  return null;
 }
 function cfPbt(text){
- // Indirect-method cash-flow statement: the FIRST figure under operating activities is profit before tax itself — it must agree with the P&L face, and can supply PBT when the P&L face carries no PBT line.
+ // Indirect-method cash-flow statement: the FIRST figure under operating activities is profit before tax and levies itself (before ALL taxes and levies) — it must agree with the P&L face, and can supply PBT when the P&L face carries no before-all-taxes profit line.
  var lines=text.split(/\n/);var start=-1;
  for(var i=0;i<lines.length;i++){if(/statement of cash flows|cash flow statement/i.test(lines[i])){start=i;break;}}
  if(start<0)return null;
- var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}tax/i];
+ var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before levies/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i];
  for(var j=start+1;j<Math.min(start+16,lines.length);j++){
   if(/cash flows from investing/i.test(lines[j]))break;
   for(var r=0;r<res.length;r++){var m=lines[j].match(res[r]);if(!m)continue;
@@ -848,7 +908,7 @@ function socieEquity(text){
 function extractAll(text){
  var sc=docScale(text);var found={};
  ['pbt','rev','assets','equity'].forEach(function(k){
-  var f=findFig(text,FIGLABELS[k],k);
+  var f=(k==='pbt')?findPbt(text):findFig(text,FIGLABELS[k],k);
   if(k==='assets'||k==='equity'){
    var fb=bsFallback(text,k);
    if(fb&&(!f||(!f.confident&&fb.confident)))f=fb;
@@ -862,7 +922,7 @@ function extractAll(text){
    if(cfp.value===found.pbt.value){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
    else if(found.pbt.confident){found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs; the profit-or-loss figure is used';}
   } else {
-   found.pbt={value:cfp.value,context:'Taken from the cash-flow statement — under the indirect method its first figure under operating activities is profit before tax: “'+cfp.context+'” (no profit-before-tax line was found on the profit-or-loss face)',confident:true};
+   found.pbt={value:cfp.value,context:'Taken from the cash-flow statement — under the indirect method its first figure under operating activities is profit before tax and levies (before ALL taxes and levies): “'+cfp.context+'” (no profit-before-tax-and-levies line was found on the profit-or-loss face)',confident:true};
   }
  }
  // Cross-check 2 — equity against the closing total of the statement of changes in equity.
@@ -912,7 +972,7 @@ function showBenchPrompt(){
  var w=waterfallPick();pendingSuggest=w;
  S.bench=w.bench;S.pct=w.pct;render();
  document.getElementById('promptBench').value=w.bench;document.getElementById('promptPct').value=w.pct;
- var why=w.bench==='pbt'?'The entity is profit-making and profit before tax is positive, so the profit default applies.':(w.bench==='rev'?(S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as a benchmark \u2014 the revenue default applies instead, and overall materiality is never left negative.':'Profit before tax was not found in these figures, so the revenue default applies until it is confirmed.'):(S.type==='public'?'The entity is public sector, so the balance-sheet (total assets) default applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.')));
+ var why=w.bench==='pbt'?'The entity is profit-making and profit before tax and levies is positive, so the profit default applies.':(w.bench==='rev'?(S.pbt<0?'Profit before tax and levies is negative (a loss this year), so it cannot be used as a benchmark \u2014 the revenue default applies instead, and overall materiality is never left negative.':'Profit before tax and levies was not found in these figures, so the revenue default applies until it is confirmed.'):(S.type==='public'?'The entity is public sector, so the balance-sheet (total assets) default applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.')));
  document.getElementById('benchSuggest').innerHTML='Applied automatically: <b>'+benchLabel(w.bench)+' × '+w.pct+'%</b> &rarr; overall materiality <b>PKR '+fmt(overall())+'</b>, performance materiality <b>PKR '+fmt(perf())+'</b>, clearly trivial <b>PKR '+fmt(trivial())+'</b>. '+why+' No action is needed — the figures are already updated. Only if you want a different benchmark, use the Other option below (ISA 320 A4).';
  document.getElementById('benchDone').textContent='';
  var bp=document.getElementById('benchPrompt');bp.style.display='block';bp.classList.add('done');
@@ -1007,7 +1067,7 @@ function pdfText(buf){
 function runExtract(f){
  if(!f){document.getElementById('fsMsg').textContent='Attach the financial statements file first, then press the button.';return;}
  resetEngagement();
- document.getElementById('extractStatus').innerHTML='<p class="hint">Reading '+esc(f.name)+' — searching the whole file by label for revenue, profit before tax, total assets and equity…</p>';
+ document.getElementById('extractStatus').innerHTML='<p class="hint">Reading '+esc(f.name)+' — searching the whole file by label for revenue, profit before tax and levies (before ALL taxes and levies), total assets and equity…</p>';
  if(/\.pdf$/i.test(f.name)){
   var rd=new FileReader();rd.onload=function(){
    if(window.pdfjsLib){pdfText(rd.result).then(function(t){processText(t,f.name);},function(){processText(rawScan(rd.result),f.name);});}
@@ -1323,7 +1383,7 @@ document.getElementById('dlPdf').onclick=function(){
  for(var pi=1;pi<=pages;pi++){doc.setPage(pi);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(90,107,125);var ft=doc.splitTextToSize(S.entity+' — Materiality Computation / Calculation · Page '+pi+' of '+pages,174)[0];doc.text(ft,105,287,{align:'center'});}
  doc.save('ISA-320-Materiality-Report.pdf');
 };
-// Extraction self-test — 16 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft; case 16 = the same file's two-column account-form layout)
+// Extraction self-test — 18 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft; case 16 = the same file's two-column account-form layout; cases 17–18 = the before-ALL-taxes-and-levies PBT rule)
 var TESTCASES=[
  {name:"Hunza Sugar Mills (Pvt.) Limited — the owner's real draft accounts, Sep 2026 (two-column balance sheet, merged lines, NO “Total assets”, “Total equity” or “Total equity and liabilities” label anywhere — assets must come from the assets-side footing, equity from the accounting equation)",kind:'Real PDF text',needConf:true,exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
   'Hunza Sugar Mills (Pvt.) Limited',
@@ -1450,7 +1510,31 @@ var TESTCASES=[
   ' CHIEF EXECUTIVE   DIRECTOR',
   ' STATEMENT OF PROFIT OR LOSS',
   ' Sales - net   33   25,868,891,242   22,747,532,088',
-  ' Profit/(Loss) Before Levies and Income Tax   (475,146,768)   568,214,013'].join('\n')}
+  ' Profit/(Loss) Before Levies and Income Tax   (475,146,768)   568,214,013'].join('\n')},
+ {name:'PBT rule — profit BEFORE levies AND taxation: “Profit before levies” (no tax word in the label at all) comes first, then a Levies charge line, then “Profit before taxation”, then Taxation, then “Profit after taxation”. The extractor must take the FIRST line — the profit before ALL taxes and levies, 500,000,000 — never the after-levies 480,000,000, never the after-tax 380,000,000, and never a figure made by subtracting a tax or levy line',kind:'PDF text',exp:{pbt:500000000,rev:900000000,assets:1500000000,equity:800000000},text:[
+  'Levy Test Mills (Pvt) Limited',
+  'Statement of profit or loss',
+  'Revenue 900,000,000',
+  'Profit before levies 500,000,000',
+  'Levies (20,000,000)',
+  'Profit before taxation 480,000,000',
+  'Taxation (100,000,000)',
+  'Profit after taxation 380,000,000',
+  'Statement of financial position',
+  'Total assets 1,500,000,000',
+  'Total equity 800,000,000'].join('\n')},
+ {name:'PBT rule — the ONLY “before tax” line is stated AFTER a Levies charge line (after levies in substance, under a stack of tax names: deferred, final, minimum, ACT, current, prior-year). It must NOT be auto-taken and no tax/levy may be added back: the value is returned only as a not-confident candidate for the auditor to confirm by hand (a confident auto-pick here would fail this case\u2019s intent — the check below verifies the value is offered, and the case is written so the candidate path, not the auto path, is what runs)',kind:'PDF text',exp:{pbt:500000000,rev:900000000,assets:1500000000,equity:800000000},text:[
+  'After Levy Mills (Pvt) Limited',
+  'Statement of profit or loss',
+  'Revenue 900,000,000',
+  'Operating profit 520,000,000',
+  'Levies (20,000,000)',
+  'Profit before taxation 500,000,000',
+  'Taxation — current, deferred, final, minimum, ACT and prior year (100,000,000)',
+  'Profit after taxation 400,000,000',
+  'Statement of financial position',
+  'Total assets 1,500,000,000',
+  'Total equity 800,000,000'].join('\n')}
 ];
 function runSelfTest(){
  var total=0,passed=0,html='';
