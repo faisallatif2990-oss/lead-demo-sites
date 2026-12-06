@@ -621,7 +621,12 @@ function firstNum(str){
  return (DOC_COL_INDEX>0&&cands.length>DOC_COL_INDEX)?cands[DOC_COL_INDEX].v:cands[0].v;}
 var FIGLABELS={
  pbt:[/^\s*pbt\b/i,/excess of income over expenditure before[^0-9\n]{0,30}(?:tax|lev)/i,/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/income before income taxes/i,/profit before income taxes/i,/(profit|loss|income|earnings)\s+before\s+(income\s+)?tax/i,/income before taxation/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxation/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
- rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue from operations/i,/rev\.\s*\(net\)/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/income from operations/i,/gross receipts/i,/gross operating income/i,/operating revenue/i,/grants, donations and operating income/i,/income from donations, grants and fees/i,/grants, taxes and own-source revenue/i,/local and export sales/i,/donations and grants/i,/income from donations/i,/total receipts/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i,/return on investments/i],
+ rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue from operations/i,/rev\.\s*\(net\)/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/income from operations/i,/gross receipts/i,/gross operating income/i,/operating revenue/i,/grants, donations and operating income/i,/income from donations, grants and fees/i,/grants, taxes and own-source revenue/i,/local and export sales/i,/donations and grants/i,/income from donations/i,/total receipts/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i,/return on investments/i,
+ // BANK TOP LINE (permanent rule): a bank's income statement opens with
+ // Mark-up / return / interest earned — that top line IS its revenue,
+ // whatever the business is called. "Earned" is the word that matters:
+ // a mark-up / interest EXPENSED line is an expense and never matches.
+ /mark[-\s]?up\s*\/\s*return\s*\/\s*interest\s+earned/i,/mark[-\s]?up\s*\/\s*interest\s+earned/i,/mark[-\s]?up\s+earned/i,/interest\s+earned/i,/return\s+earned/i,/fee\s+and\s+commission\s+income/i],
  assets:[/total assets/i,/^\s*assets\b/i],
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
@@ -1366,6 +1371,24 @@ function findRevenue(text){
   cands.forEach(function(c){var v=plColVal(c.nums);if(v===null||v-Math.abs(cosV)!==gpV)return;if(/\bnet\b/i.test(c.line))winNet=winNet||{c:c,v:v};else win=win||{c:c,v:v};});
   var w=winNet||win;
   if(w)return{value:w.v,context:w.c.line.trim().replace(/\s+/g,' ')+' — validated by the face’s own arithmetic: revenue − cost of sales = gross profit',confident:true};
+ }
+ // TOP-LINE RULE (permanent rule — the way the face is read by hand):
+ // revenue is the FIRST income line of the profit-or-loss face — whatever
+ // the business calls it: Sales, Revenue, Turnover, or for a bank
+ // Mark-up / return / interest earned. It stands at the top of the face,
+ // before every expense line, and it is read before any “net” line: a net
+ // line is a subtotal AFTER an expense (mark-up expensed, returns), never
+ // the top line. The pass fires only on earned-income captions standing
+ // before the first expense line, so a trading face's "interest earned"
+ // (other income, after cost of sales) is never taken, and the arithmetic
+ // and net passes above keep settling trading faces exactly as before.
+ var firstExp=-1;
+ for(var e1=0;e1<seg.length;e1++){if(/cost of (sales|revenue|services)|cost of goods sold|mark[-\s]?up\s*\/\s*return\s*\/\s*interest\s+expensed|mark[-\s]?up\s+expensed|interest\s+expensed|operating expenses|administrative expenses|finance cost/i.test(seg[e1])){firstExp=e1;break;}}
+ for(var t1=0;t1<cands.length;t1++){
+  if(!/(mark[-\s]?up|interest|return)\s+earned|fee\s+and\s+commission\s+income/i.test(cands[t1].line))continue;
+  if(firstExp>=0&&cands[t1].i>=firstExp)continue;
+  var tv1=plColVal(cands[t1].nums);
+  if(tv1!==null&&tv1>0)return{value:tv1,context:cands[t1].line.trim().replace(/\s+/g,' ')+' — the FIRST income line of the profit-or-loss face (mark-up / return / interest earned): for a bank this top line is the revenue, before mark-up expensed — a “net” line below it is a subtotal after that expense, never the top line',confident:true};
  }
  for(var n=0;n<cands.length;n++){
   if(/\bnet\b/i.test(cands[n].line)&&/sales|revenue|income|turnover/i.test(cands[n].line)){
@@ -2515,12 +2538,28 @@ function extractAll(text){
   if(found.assets&&bal!==null&&found.assets.value!==bal){
    if(found.assets.value*1000===bal)found.assets={value:bal,context:found.assets.context+' — re-scaled ×1,000: the footing identity (Total assets = Equity + liabilities) failed by a factor of 1,000 at the first reading and holds at this scale',confident:found.assets.confident};
    else if(found.assets.value===bal*1000)found.assets={value:bal,context:found.assets.context+' — re-scaled ÷1,000: the footing identity (Total assets = Equity + liabilities) failed by a factor of 1,000 at the first reading and holds at this scale',confident:found.assets.confident};
+   // FOOTING VERDICT — ASSETS (permanent rule): the footing identity is
+   // the verdict, not a hint. A pick that cannot foot at any scale is
+   // REPLACED by the footing figure — never left standing because it was
+   // "found first". The replacement fires only on proof: the assets
+   // footing (non-current + current assets) agrees to the twice-printed
+   // balancing total, and that total is not below the equity figure.
+   else if(bal>0&&(!found.equity||bal>=found.equity.value)){var pkF=pickFooting(secF);if(pkF&&pkF.agree==='twice')found.assets={value:bal,context:found.assets.context+' — replaced by the footing: the picked figure does not foot, but non-current assets '+fmt(pkF.a)+' + current assets '+fmt(pkF.b)+' = '+fmt(bal)+', the twice-printed balancing total of the balance-sheet face — the footing of the assets side IS total assets',confident:true};}
   }
   if(found.equity&&bal!==null&&secF.subs.ncl!==null&&secF.subs.cl!==null&&!(eqB&&eqB.loan)){
    var eqEq=bal-secF.subs.ncl-secF.subs.cl;
    if(eqEq>0&&found.equity.value!==eqEq){
     if(found.equity.value*1000===eqEq){found.equity={value:eqEq,context:found.equity.context+' — re-scaled ×1,000 so the footing identity (Total assets = Equity + non-current + current liabilities) holds',confident:found.equity.confident};if(eqB)eqB.base=eqEq;}
     else if(found.equity.value===eqEq*1000){found.equity={value:eqEq,context:found.equity.context+' — re-scaled ÷1,000 so the footing identity (Total assets = Equity + non-current + current liabilities) holds',confident:found.equity.confident};if(eqB)eqB.base=eqEq;}
+    // FOOTING VERDICT — EQUITY (permanent rule): the accounting equation
+    // IS equity — balancing total less non-current and current
+    // liabilities. A pick that cannot foot at any scale is REPLACED by
+    // that residual — never left standing because it was "found first".
+    // The replacement fires only on proof: the statement of changes in
+    // equity closes at exactly the residual (two statements agreeing), or
+    // the picked equity is above total assets, which is impossible.
+    else if(soe&&soe.value===eqEq){found.equity={value:eqEq,context:found.equity.context+' — replaced by the footing: the picked figure does not foot, but the balancing total less non-current and current liabilities is '+fmt(eqEq)+', and the statement of changes in equity closes at exactly '+fmt(eqEq)+' — the accounting equation and the SOCE agree, so this IS the equity',confident:true};if(eqB)eqB.base=eqEq;}
+    else if(found.assets&&found.equity.value>found.assets.value){found.equity={value:eqEq,context:found.equity.context+' — replaced by the footing: the picked equity is above total assets, which is impossible — the balancing total less non-current and current liabilities is '+fmt(eqEq)+'',confident:true};if(eqB)eqB.base=eqEq;}
    }
   }
  })();
