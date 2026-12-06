@@ -1244,9 +1244,9 @@ function docScale(text){
  // matched only the plural and the unspaced "'000", so a file headed
  // "(Rupees in thousand)" was read at units and every figure (and the
  // overall materiality) came out ×1,000 too small.
- if(/['’‘]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
- if(/in millions?/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
- if(/in hundreds?/i.test(text))return{mult:100,note:"Scale note in the file: figures are in hundreds — every figure has been multiplied by 100."};
+ if(/['’‘]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Note: the figures in this file are stated in thousands (Rs '000) — count them in thousands."};
+ if(/in millions?/i.test(text))return{mult:1000000,note:"Note: the figures in this file are stated in millions — count them in millions."};
+ if(/in hundreds?/i.test(text))return{mult:100,note:"Note: the figures in this file are stated in hundreds — count them in hundreds."};
  return{mult:1,note:''};
 }
 // PER-REGION SCALE STANDARD: figures are read at the scale EACH FACE declares.
@@ -1357,7 +1357,7 @@ function prescaleText(text){
    });
   }
  }
- return{applied:true,text:out.join('\n'),note:'Scale: the statements in this file declare different scales (per-face headers) — each statement has been read at the scale its own header declares.'};
+ return{applied:true,text:out.join('\n'),note:'Note: the statements in this file state their figures at different scales — count each statement’s figures at the scale its own header declares.'};
 }
 function scaleRows(rows,mult){
  return rows.map(function(r){return r.map(function(c){
@@ -3248,7 +3248,7 @@ function extractGrids(grids){
   regions.forEach(function(r,i){var m=regDecl[i];if(m===null)m=inheritR;if(m===null)m=1;r.mult=m;if(m!==1)r.rows=scaleRows(r.rows,m);});
   grids.forEach(function(g){var d=declaredScaleOfRows(g.rows);gridMult[g.name]=(d!==null?d:(inheritR||1));});
  }
- var sc=perRegion?{mult:1,note:'Scale: the statements in this file declare different scales (per-face headers) — each statement has been read at the scale its own header declares.'}:docScale(allText);
+ var sc=perRegion?{mult:1,note:'Note: the statements in this file state their figures at different scales — count each statement’s figures at the scale its own header declares.'}:docScale(allText);
  var found={pbt:null,rev:null,assets:null,equity:null};
  var bs=null,soce=null,cfv=null,eqB=null,plYear=null,plSeen=false;
  regions.forEach(function(r){
@@ -3410,7 +3410,7 @@ function applyFound(found,src,scaleNote,eqBuild){
  S.uploaded=true;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
- document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+rows;
+ document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated — the benchmark has been applied automatically below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
  var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='block';
