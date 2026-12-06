@@ -8,6 +8,7 @@
 <title>Audit Automation — ISA 320 Materiality</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--navy:#0f2a44;--navy2:#1b3f63;--navy3:#e8eef4;--ink:#16202b;--muted:#5a6b7d;--line:#c9d4e0;--gold:#c9a227;--green:#1e7a3a;--amber:#9a6b00;--red:#a4262c;--bg:#f4f6f8;--card:#fff;--radius:10px}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
@@ -64,6 +65,12 @@ summary{font-family:Arial,sans-serif;font-weight:700;cursor:pointer;min-height:3
 input[type=range]{width:100%}
 .checkline{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e9ef}
 .checkline input{width:20px;height:20px;margin-top:2px;flex:none}
+#s-inputs.on{display:flex;flex-direction:column}
+.bigbtn{background:var(--gold);border:none;color:#111;font-weight:700;padding:13px 22px;border-radius:8px;font-family:Arial,sans-serif;font-size:16px;width:100%}
+.xrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e3e9ef;flex-wrap:wrap}
+.xrow small{color:var(--muted);display:block}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.steps span{font-family:Arial,sans-serif;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:20px;padding:4px 11px;color:var(--navy)}
 @media(max-width:820px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid2,.grid3{grid-template-columns:1fr}main{padding:12px}}
 @media print{aside,.tabs,.topbar .runbtn,.no-print{display:none!important}.layout{grid-template-columns:1fr}.screen{display:block!important}}
 </style>
@@ -71,7 +78,7 @@ input[type=range]{width:100%}
 <body>
 <header class="topbar">
   <div><b>ISA 320 — Materiality</b><small>Materiality in Planning and Performing an Audit · One engagement · Browser-only, data stays on this device</small></div>
-  <button class="runbtn" id="runAll">▶ Recalculate &amp; Check</button>
+  <button class="runbtn" id="runAll">▶ Calculate Materiality</button>
 </header>
 <div class="layout">
 <aside>
@@ -124,6 +131,7 @@ input[type=range]{width:100%}
   <section class="screen" id="s-inputs">
     <div class="card">
       <h2>Engagement &amp; financial figures</h2>
+      <p class="hint">These boxes fill automatically from the file you attach above — you only type here if a figure was not found or was misread.</p>
       <div class="grid2">
         <div><label>Entity name</label><input type="text" id="inEntity" value="Sample Textiles (Pvt) Limited"/></div>
         <div><label>Period of accounts</label><input type="text" id="inPeriod" value="For the year ended 30 June 2026"/></div>
@@ -151,11 +159,27 @@ input[type=range]{width:100%}
       </div>
       <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
     </div>
-    <div class="card">
-      <h2>Upload ready-made accounts (Excel or PDF)</h2>
-      <p class="hint">Excel: figures are read from labelled rows (P&amp;L for revenue / profit, balance sheet for assets / equity). PDF: text is extracted in the browser and the same labels are matched. Every figure keeps its source; anything not matched is listed, never guessed. Files are read on this device only.</p>
+    <div class="card" style="order:-1;border:2px solid var(--navy)">
+      <h2>Start here — attach your financial statements</h2>
+      <p>Attach the client's accounts (PDF or Excel) and press one button. Revenue, profit before tax, total assets and equity are found in the file <b>by their labels</b> — every client's layout is different, so the tool searches the whole document for labels like “Profit before taxation”, “Total revenue”, “Total assets” and “Total equity”, wherever they appear. Every parameter on this page then updates by itself. The only thing the tool asks you is the benchmark judgement.</p>
+      <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Confirm the benchmark</span></div>
+      <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
+      <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
       <div id="fsMsg" class="hint" style="margin-top:8px"></div>
+      <div id="extractStatus"></div>
+      <div id="benchPrompt" class="gate" style="display:none;margin-top:14px">
+        <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
+        <p id="benchSuggest"></p>
+        <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+          <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
+        </div>
+        <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
+        <p id="benchDone" style="font-weight:700"></p>
+      </div>
+      <p class="hint" style="margin-top:10px">Every figure shows the line it was read from. If the tool is not sure about a figure, it shows you what it found and asks you to confirm or type it — a figure is never guessed. Files are read on this device only; nothing is uploaded.</p>
     </div>
   </section>
 
@@ -371,32 +395,102 @@ document.getElementById('addRevision').onclick=function(){
 };
 
 // File parsing helpers
-function pickFigure(text,labelRes){for(var i=0;i<labelRes.length;i++){var m=text.match(labelRes[i]);if(m){var v=parseFloat(String(m[1]).replace(/,/g,''));if(!isNaN(v))return v;}}return null;}
-function applyFound(found,src){
- var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=[];
- Object.keys(found).forEach(function(k){if(found[k]!==null){document.getElementById(map[k]).value=found[k];got.push(benchLabel(k)+' = '+fmt(found[k]));}});
- readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();
- document.getElementById('fsMsg').textContent='Read from '+src+': '+(got.length?got.join(' · '):'no labelled figures matched — figures unchanged; check the labels or type the figures above.');
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(tok).trim();var neg=/^\(.*\)$/.test(t)||/^-/.test(t);var v=parseFloat(t.replace(/[(),]/g,''));if(isNaN(v))return null;return neg?-v:v;}
+function firstNum(str){var re=/\(?-?[\d,]+(?:\.\d+)?\)?/g,m;while((m=re.exec(str))!==null){var digits=m[0].replace(/\D/g,'');if(digits.length<3)continue;var v=parseNum(m[0]);if(v===null)continue;if(!/[(),]/.test(m[0])&&digits.length===4&&v>=1900&&v<=2099)continue;return v;}return null;}
+var FIGLABELS={
+ pbt:[/profit\s*\/\s*\(loss\)\s*before\s*tax/i,/profit before tax/i,/profit before taxation/i,/profit before income tax/i,/\(loss\)\s*\/\s*profit before tax/i,/loss before tax/i],
+ rev:[/total revenue/i,/revenue/i,/net sales/i,/^\s*sales\b/i,/gross sales/i,/turnover/i],
+ assets:[/total assets/i],
+ equity:[/total equity(?!\s+and)/i,/total equity and reserves/i,/shareholders'?\s*equity/i,/^\s*total equity\b/i]
+};
+function findFig(text,labelRes){
+ var lines=text.split(/\n/);var candidate=null;
+ for(var li=0;li<lines.length;li++){var line=lines[li];
+  for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
+   var v=firstNum(line.slice(m.index+m[0].length));
+   if(v!==null)return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
+   if(!candidate){for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){var v2=firstNum(lines[nl]);if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:false};break;}}}
+   break;
+  }
+ }
+ return candidate;
 }
-document.getElementById('fsFile').addEventListener('change',function(){
- var f=this.files[0];if(!f)return;
+var pendingSuggest=null;
+function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
+function applyFound(found,src){
+ var map={pbt:'inPBT',rev:'inRev',assets:'inAssets',equity:'inEquity'};var got=0,pending=0,rows='';
+ ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];
+  if(f&&f.confident){document.getElementById(map[k]).value=f.value;got++;
+   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b><small>Found in the file: &ldquo;'+esc(f.context)+'&rdquo;</small></div><b>PKR '+fmt(f.value)+'</b></div>';
+  } else if(f){pending++;
+   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b><small>Not fully sure — the file shows: &ldquo;'+esc(f.context)+'&rdquo;. Check this figure, correct it if needed, then press Confirm.</small></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" value="'+f.value+'" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
+  } else {pending++;
+   rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b><small>Not found in this file. Type the figure from the accounts, then press Confirm — it is never guessed.</small></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" placeholder="Type figure" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
+  }});
+ readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;render();
+ document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+rows;
+ document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated. One step left: confirm the benchmark below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
+ showBenchPrompt();
+ document.querySelectorAll('[data-confirm]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-confirm');var inp=document.getElementById('cand_'+k);if(!inp||inp.value===''){if(inp)inp.focus();return;}
+  document.getElementById(map[k]).value=+inp.value;readInputs();var dd=detectType();document.getElementById('detectNote').textContent=dd.note;render();showBenchPrompt();
+  b.textContent='Confirmed ✓';b.disabled=true;inp.disabled=true;};});
+}
+function showBenchPrompt(){
+ var w=waterfallPick();pendingSuggest=w;
+ document.getElementById('promptBench').value=w.bench;document.getElementById('promptPct').value=w.pct;
+ var why=S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as the benchmark.':(!S.pbt&&!S.rev?'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.':'The entity is profit-oriented and profit before tax is positive, so it is the primary benchmark under the firm\u2019s waterfall.');
+ document.getElementById('benchSuggest').innerHTML='Suggested benchmark: <b>'+benchLabel(w.bench)+' × '+w.pct+'%</b> &rarr; overall materiality <b>PKR '+fmt(benchAmount(w.bench)*w.pct/100)+'</b>. '+why+' Accept the suggestion, or pick a different benchmark and percentage yourself — the choice is the auditor\u2019s judgement (ISA 320 A4).';
+ document.getElementById('benchDone').textContent='';
+ document.getElementById('benchPrompt').style.display='block';
+}
+function applyBench(bench,pct,how){
+ S.bench=bench;S.pct=pct;document.getElementById('wBench').value=bench;document.getElementById('wPct').value=pct;render();
+ document.getElementById('benchDone').textContent='Benchmark set ('+how+'): '+benchLabel(bench)+' × '+pct+'% → overall materiality PKR '+fmt(overall())+', performance materiality PKR '+fmt(perf())+', clearly trivial PKR '+fmt(trivial())+'. All parameters are updated.';
+ gotoTab('dash');
+}
+document.getElementById('useSuggest').onclick=function(){if(pendingSuggest)applyBench(pendingSuggest.bench,pendingSuggest.pct,'suggested by the system');};
+document.getElementById('useOwn').onclick=function(){applyBench(document.getElementById('promptBench').value,+document.getElementById('promptPct').value||5,'chosen by the auditor');};
+function processText(text,src){
+ var found={pbt:findFig(text,FIGLABELS.pbt),rev:findFig(text,FIGLABELS.rev),assets:findFig(text,FIGLABELS.assets),equity:findFig(text,FIGLABELS.equity)};
+ var lines=text.split(/\n/);
+ for(var i=0;i<lines.length;i++){var L=lines[i].trim().replace(/\s+/g,' ');if(L.length>4&&L.length<90&&/(limited|ltd)/i.test(L)){document.getElementById('inEntity').value=L;break;}}
+ for(var j=0;j<lines.length;j++){var m=lines[j].match(/year ended[^,\n]{0,45}/i);if(m){document.getElementById('inPeriod').value='For the '+m[0].trim();break;}}
+ applyFound(found,src);
+}
+function rawScan(buf){var txt=new Uint8Array(buf);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\n';}return s;}
+function pdfText(buf){
+ return pdfjsLib.getDocument({data:buf}).promise.then(function(pdf){
+  var tasks=[];
+  for(var p=1;p<=pdf.numPages;p++)(function(pno){tasks.push(pdf.getPage(pno).then(function(page){return page.getTextContent();}).then(function(tc){
+   var byY={};tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(byY[y]=byY[y]||[]).push(it);});
+   return Object.keys(byY).sort(function(a,b){return b-a;}).map(function(y){return byY[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join(' ');}).join('\n');
+  }));})(p);
+  return Promise.all(tasks).then(function(pgs){return pgs.join('\n');});
+ });
+}
+function runExtract(f){
+ if(!f){document.getElementById('fsMsg').textContent='Attach the financial statements file first, then press the button.';return;}
+ document.getElementById('extractStatus').innerHTML='<p class="hint">Reading '+esc(f.name)+' — searching the whole file by label for revenue, profit before tax, total assets and equity…</p>';
+ document.getElementById('benchPrompt').style.display='none';
  if(/\.pdf$/i.test(f.name)){
   var rd=new FileReader();rd.onload=function(){
-   // Minimal PDF text scan: pull numbers near labels from the raw stream text (works for simple text PDFs; complex PDFs may need manual entry).
-   var txt=new Uint8Array(rd.result);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):' ';}
-   var found={pbt:pickFigure(s,[/profit before tax[^0-9]{0,20}([\d,]{4,})/i]),rev:pickFigure(s,[/revenue[^0-9]{0,20}([\d,]{4,})/i,/sales[^0-9]{0,20}([\d,]{4,})/i]),assets:pickFigure(s,[/total assets[^0-9]{0,20}([\d,]{4,})/i]),equity:pickFigure(s,[/total equity[^0-9]{0,20}([\d,]{4,})/i,/equity[^0-9]{0,20}([\d,]{4,})/i])};
-   applyFound(found,f.name+' (PDF)');
+   if(window.pdfjsLib){pdfText(rd.result).then(function(t){processText(t,f.name);},function(){processText(rawScan(rd.result),f.name);});}
+   else processText(rawScan(rd.result),f.name);
   };rd.readAsArrayBuffer(f);
  } else {
   var rd2=new FileReader();rd2.onload=function(){
    try{var wb=XLSX.read(new Uint8Array(rd2.result),{type:'array'});var all='';
     wb.SheetNames.forEach(function(sn){all+=XLSX.utils.sheet_to_csv(wb.Sheets[sn])+'\n';});
-    var found={pbt:pickFigure(all,[/profit before tax[^0-9\n]{0,30}([\d,]{4,})/i]),rev:pickFigure(all,[/revenue[^0-9\n]{0,30}([\d,]{4,})/i,/turnover[^0-9\n]{0,30}([\d,]{4,})/i]),assets:pickFigure(all,[/total assets[^0-9\n]{0,30}([\d,]{4,})/i]),equity:pickFigure(all,[/total equity[^0-9\n]{0,30}([\d,]{4,})/i,/equity[^0-9\n]{0,30}([\d,]{4,})/i])};
-    applyFound(found,f.name+' (Excel)');
-   }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser — type the figures above instead.';}
+    processText(all,f.name);
+   }catch(e){document.getElementById('fsMsg').textContent='Could not read that file in the browser — type the figures below instead.';}
   };rd2.readAsArrayBuffer(f);
  }
-});
+}
+var stagedFile=null;
+document.getElementById('fsFile').addEventListener('change',function(){stagedFile=this.files[0]||null;if(stagedFile){document.getElementById('fsMsg').textContent='File attached: '+stagedFile.name+' — extracting figures…';runExtract(stagedFile);}});
+document.getElementById('calcFromFile').onclick=function(){runExtract(stagedFile||document.getElementById('fsFile').files[0]);};
+if(window.pdfjsLib&&pdfjsLib.GlobalWorkerOptions)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 // Recalculate & check — the whole ISA 320 chain, in the standard's own order
 document.getElementById('runAll').onclick=function(){
  readInputs();render();
