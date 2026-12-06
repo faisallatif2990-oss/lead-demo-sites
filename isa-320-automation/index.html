@@ -1081,6 +1081,23 @@ function labelEarly(l,pats){
  }
  return false;
 }
+function isContentsEntry(lines,i){
+ // ROUND 13 (Mari, pdf.js text): a contents entry is a statement title
+ // followed on the NEXT line by its bare page number ("Statement of
+ // Financial Position" / "276"). It is a contents line, never the face —
+ // but it passes faceContentAfter whenever the real face sits within the
+ // 400-line window (Mari: the contents entry at 16942 passed because the
+ // face is at 16962, so the region started at the contents and ended 4
+ // lines later at the next contents entry). A real face heading is
+ // followed by "As at ...", "For the year ...", or its column headers —
+ // never by a bare page number.
+ for(var n=i+1;n<Math.min(i+3,lines.length);n++){
+  var t=(lines[n]||'').trim();
+  if(!t)continue;
+  return /^\d{1,4}$/.test(t);
+ }
+ return false;
+}
 function faceContentAfter(lines,start,kind){
  // G-8a (revised): the FIGURE line decides, not the caption line alone. A
  // six-year / analysis caption ("Profit before taxation", "Total Assets")
@@ -1110,8 +1127,20 @@ function faceContentAfter(lines,start,kind){
     // never prove the face. A face label never ends with a colon.
     if(/:\s*$/.test(l))continue;
     if(figCount(l)>0)return true;
+    // ROUND 13 (Systems, pdf.js text): a face row prints as separate
+    // lines and in a two-column face the figure line sits BEFORE its
+    // label — a bare 2-figure line immediately before the label is this
+    // label's figures. And the forward scan must skip label-only lines
+    // (the label that follows is the other column's label, not figures)
+    // instead of stopping at the first one.
+    if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&!isMultiFigRow(lines[i-1]))return true;
     for(var n=i+1;n<Math.min(i+3,lim);n++){
      if(/^\s*$/.test(lines[n]))continue;
+     // ROUND 13 (tightened): skip ONLY a bare note number — the pdf.js
+     // triplet is label / note / figures. Skipping any other label let
+     // the scan wander past the next item into unrelated figures (MCB's
+     // summary heading passed; PPL read a garbage total).
+     if(/^\d{1,3}$/.test((lines[n]||'').trim()))continue;
      if(figCount(lines[n])>0&&!isMultiFigRow(lines[n]))return true;
      break;
     }
@@ -1124,9 +1153,19 @@ function faceContentAfter(lines,start,kind){
      // under it (a six-year / analysis table) must never prove the face.
      if(/:\s*$/.test(l))continue;
      if(figCount(l)>0)return true;
+     // ROUND 13 (Systems): same two-column rule as the P&L branch — the
+     // footing's figure line precedes its label ("43,337,263,433" then
+     // "TOTAL ASSETS"), and the line after a total label is the other
+     // side's label, not figures.
+     if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&!isMultiFigRow(lines[i-1]))return true;
      for(var n=i+1;n<Math.min(i+3,lim);n++){
       if(/^\s*$/.test(lines[n]))continue;
-      if(figCount(lines[n])>0&&!isMultiFigRow(lines[n]))return true;
+      // ROUND 13 (tightened): skip ONLY a bare note number — see the P&L
+      // branch above.
+      if(/^\d{1,3}$/.test((lines[n]||'').trim()))continue;
+      if(figCount(lines[n])===0)break;
+      if(isMultiFigRow(lines[n])){if(segTotal(lines[n])!==null)return true;}
+      else return true;
       break;
      }
     } else if(segTotal(l)!==null)return true;
@@ -1149,9 +1188,9 @@ function plRegion(lines){
  // must not become the region — its comparatives are not the face. Face
  // headings split across lines ("Unconsolidated Statement of" / "Profit or
  // Loss") are recognised through faceHeadAt (rule G-7a).
- for(i=0;i<lines.length;i++){var fh=faceHeadAt(lines,i);if(fh&&fh.kind==='pl'&&fh.qual!=='cons'&&faceContentAfter(lines,i,'pl')){start=i;break;}}
- if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&isHeadingLine(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&faceContentAfter(lines,i,'pl')){start=i;break;}}
- if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&faceContentAfter(lines,i,'pl')){start=i;break;}}
+ for(i=0;i<lines.length;i++){var fh=faceHeadAt(lines,i);if(fh&&fh.kind==='pl'&&fh.qual!=='cons'&&!isContentsEntry(lines,i)&&faceContentAfter(lines,i,'pl')){start=i;break;}}
+ if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&isHeadingLine(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&!isContentsEntry(lines,i)&&faceContentAfter(lines,i,'pl')){start=i;break;}}
+ if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&!isContentsEntry(lines,i)&&faceContentAfter(lines,i,'pl')){start=i;break;}}
  if(start<0)return{start:0,end:lines.length};
  var seenPbt=false;
  for(j=start+1;j<lines.length;j++){
@@ -1829,9 +1868,9 @@ function bsRegionLines(lines){
   // ("Unconsolidated Statement of" / "Financial Position") are recognised
   // through faceHeadAt (rule G-7a).
   var fh=faceHeadAt(lines,i);
-  if(fh&&fh.kind==='sofp'&&fh.qual!=='cons'&&faceContentAfter(lines,i,'sofp')){start=i;break;}
+  if(fh&&fh.kind==='sofp'&&fh.qual!=='cons'&&!isContentsEntry(lines,i)&&faceContentAfter(lines,i,'sofp')){start=i;break;}
   var t0=lines[i].trim();
-  if(/^(statement of financial position|balance sheet)\b/i.test(t0)&&isHeadingLine(lines[i])&&faceContentAfter(lines,i,'sofp')){
+  if(/^(statement of financial position|balance sheet)\b/i.test(t0)&&isHeadingLine(lines[i])&&!isContentsEntry(lines,i)&&faceContentAfter(lines,i,'sofp')){
    var rem=t0.replace(/^(statement of financial position|balance sheet)/i,'');
    // G-8a: a narrative remainder is not the face — "Balance Sheet Insights"
    // is a section about the balance sheet, not the statement itself.
@@ -1894,6 +1933,19 @@ function findEqSubtotal(lines,pat){
   }
   for(var ci=0;ci<cands.length;ci++){if(compSum!==null&&cands[ci]===compSum)return cands[ci];}
   if(cands.length)return cands[cands.length-1];
+ }
+ return null;
+}
+function printedTotal(lines,pat){
+ // ROUND 13: a printed total whose label and figures may be split across
+ // lines (pdf.js text): figures on the label's own line, on the bare
+ // figure line directly after it, or on the bare figure line directly
+ // before it (two-column face: the figure line precedes its label).
+ for(var i=0;i<lines.length;i++){var m=lines[i].match(pat);if(!m)continue;
+  var v=firstNum(lines[i].slice(m.index+m[0].length));
+  if(v!==null)return v;
+  if(i+1<lines.length&&numOnlyLine(lines[i+1])){v=firstNum(lines[i+1]);if(v!==null)return v;}
+  if(i>0&&numOnlyLine(lines[i-1])){v=firstNum(lines[i-1]);if(v!==null)return v;}
  }
  return null;
 }
@@ -2081,7 +2133,14 @@ function bsFallback(text,key){
    if(nv===null&&na+1<lines.length&&numOnlyLine(lines[na+1]))nv=firstNum(lines[na+1]);
    if(nv!==null){netAssetsVal=nv;netAssetsLine=lines[na].trim().replace(/\s+/g,' ');break;}
   }
-  if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq))){
+  // ROUND 13 (MCB, pdf.js text): accept NET ASSETS when it agrees with the
+  // face's own Total assets − Total liabilities — assets less liabilities
+  // IS net assets, and both totals are printed on the face. This is the
+  // proof when the footing residual and the equity-section footing cannot
+  // be computed (split label/figure lines) and the SOCE total is wrong.
+  var naTL=null;var taV=printedTotal(lines,/total\s+assets\b/i),tlV=printedTotal(lines,/total\s+liabilit/i);
+  if(taV!==null&&tlV!==null)naTL=taV-tlV;
+  if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq)||(naTL!==null&&netAssetsVal===naTL))){
    return{value:netAssetsVal,context:netAssetsLine+' — this face prints the equity as NET ASSETS (assets less liabilities): it agrees with the face’s own footing, so it IS the total equity',confident:true};
   }
   tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
@@ -2129,8 +2188,26 @@ function socieEquity(text){
  // loan column already inside the first column) fails the movement
  // arithmetic, and the figure the movements prove is the closing total.
  var lines=text.split(/\n/);var start=-1;
- for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])&&isHeadingLine(lines[i])){start=i;break;}}
- if(start<0)for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
+ // ROUND 13 (MCB): the SOCE must be the one that matches the faces
+ // actually read — never the CONSOLIDATED statement (the figures come
+ // from the separate faces; a consolidated SOCE is a different statement
+ // and its closing total is not the face's equity — the tool labelled the
+ // equity source "Consolidated statement of changes in equity" and took
+ // a wrong 69 from it), and never a contents entry — in either form:
+ // title followed by a bare page number ("... / 276") OR a leading page
+ // number before the title ("309. Statement of Changes in Equity").
+ // A consolidated SOCE heading is skipped; the unconsolidated /
+ // separate / unqualified one is the face's own.
+ for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])&&isHeadingLine(lines[i])){
+  if(/^\s*\d{1,4}[\.\)]\s/.test(lines[i]))continue;
+  var fh0=faceHeadAt(lines,i);if(fh0&&fh0.qual==='cons')continue;
+  if(isContentsEntry(lines,i))continue;
+  start=i;break;}}
+ if(start<0)for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){
+  if(/^\s*\d{1,4}[\.\)]\s/.test(lines[i]))continue;
+  var fh0=faceHeadAt(lines,i);if(fh0&&fh0.qual==='cons')continue;
+  if(isContentsEntry(lines,i))continue;
+  start=i;break;}}
  if(start<0)return null;
  var end=lines.length;
  for(var j=start+1;j<lines.length;j++){if(/statement of (financial position|profit or loss|cash flows)|notes to the|total\s+equity\s+and\s+liabilities/i.test(lines[j])){end=j;break;}}
