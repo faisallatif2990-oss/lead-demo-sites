@@ -621,7 +621,7 @@ function firstNum(str){
  return (DOC_COL_INDEX>0&&cands.length>DOC_COL_INDEX)?cands[DOC_COL_INDEX].v:cands[0].v;}
 var FIGLABELS={
  pbt:[/^\s*pbt\b/i,/excess of income over expenditure before[^0-9\n]{0,30}(?:tax|lev)/i,/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/income before income taxes/i,/profit before income taxes/i,/(profit|loss|income|earnings)\s+before\s+(income\s+)?tax/i,/income before taxation/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxation/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
- rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue from operations/i,/rev\.\s*\(net\)/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/income from operations/i,/gross receipts/i,/gross operating income/i,/operating revenue/i,/grants, donations and operating income/i,/income from donations, grants and fees/i,/grants, taxes and own-source revenue/i,/local and export sales/i,/donations and grants/i,/income from donations/i,/total receipts/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i],
+ rev:[/total revenue/i,/sales\s*-\s*net/i,/net sales/i,/revenue from operations/i,/rev\.\s*\(net\)/i,/revenue/i,/gross sales/i,/^\s*sales\b/i,/turnover/i,/income from operations/i,/gross receipts/i,/gross operating income/i,/operating revenue/i,/grants, donations and operating income/i,/income from donations, grants and fees/i,/grants, taxes and own-source revenue/i,/local and export sales/i,/donations and grants/i,/income from donations/i,/total receipts/i,/^\s*income(?:\s*$|\s+(?=[\d(]))/i,/return on investments/i],
  assets:[/total assets/i,/^\s*assets\b/i],
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
@@ -886,6 +886,56 @@ function isSummaryRow(l){
  var before=String(l).slice(0,m.index);
  return (before.match(/\d[\d,]*/g)||[]).length>=2;
 }
+// G-8d: how many FIGURES a line carries. A comma-grouped number is a
+// figure; a bare number counts only at 4+ digits (a note number "31" is
+// not a figure, a decimal ratio "1.42" is not, and a bare year 1900–2099
+// is never a figure — G-7b). A face line carries at most TWO figures
+// (current year + comparative); a six-year row, a highlights row and an
+// analysis row all carry more, and taking one of them as the face figure
+// was the OGDC/Engro/HUBCO failure.
+function figCount(l){
+ // G-8d (revised): a DECIMAL token is a figure in its own right — a
+ // six-year row prints its years as decimals in billions ("67.5 62.0 53.9
+ // 69.3 92.8 63.4") and the old count (comma-grouped or 4+ digits only)
+ // saw none of them, so the row passed as a face line. A bare 1–3 digit
+ // token stays a note number, and a bare year 1900–2099 stays a year.
+ var nums=String(l).match(/\d[\d,]*(?:\.\d+)?/g)||[];
+ var c=0;
+ for(var k=0;k<nums.length;k++){
+  var tok=nums[k];
+  if(/,/.test(tok)){c++;continue;}
+  if(/\./.test(tok)){c++;continue;}
+  if(/^\d{4}$/.test(tok)){
+   var v=parseFloat(tok);
+   if(v>=1900&&v<=2099)continue;
+   c++;continue;
+  }
+ }
+ return c;
+}
+function isMultiFigRow(l){return figCount(l)>=3;}
+// G-8d: the TOTAL column of a segmented "Total ..." face line — the LAST
+// figure, accepted only when it equals the sum of the segment figures
+// before it (the face's own arithmetic, the same principle the revenue
+// reader already uses for the profit-or-loss face). Meezan's "Total assets"
+// line reads 1,499,532,334 + 2,881,567,311 + 1,952,548,561 + 30,972,914
+// − 2,464,209,790 = 3,900,411,330, the published total assets.
+function segTotal(l){
+ var nums=String(l).match(/\(?-?\d[\d,]*(?:\.\d+)?\)?/g)||[];
+ var vals=[];
+ for(var k=0;k<nums.length;k++){
+  var v=parseNum(nums[k]);if(v===null)continue;
+  var bare=nums[k].replace(/[(),\-]/g,'');
+  if(!/,/.test(nums[k])&&bare.length<4)continue;
+  if(/^\d{4}$/.test(bare)&&v>=1900&&v<=2099)continue;
+  vals.push(v);
+ }
+ if(vals.length<3)return null;
+ var last=vals[vals.length-1],sum=0;
+ for(var j=0;j<vals.length-1;j++)sum+=vals[j];
+ if(Math.abs(sum-last)<=1)return last;
+ return null;
+}
 function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
  // BALANCE-SHEET FACE ONLY (permanent rule): "Total assets" and "Total
@@ -907,6 +957,7 @@ function findFig(text,labelRes,key){
   for(var sweep=0;sweep<2;sweep++){
    for(var pi=0;pi<lines.length;pi++){var pl2=lines[pi];
     if(isSummaryRow(pl2))continue;
+    if(isMultiFigRow(pl2))continue;
     if(sweep===0&&!/total|gross/i.test(pl2))continue;
     for(var pr2=0;pr2<REVPRI.length;pr2++){var pm2=pl2.match(REVPRI[pr2]);if(!pm2)continue;
      var prest=pl2.slice(pm2.index+pm2[0].length);var pv=firstFigInText(prest);
@@ -923,6 +974,17 @@ function findFig(text,labelRes,key){
   // any face, however it is labelled elsewhere in the file.
   if(key==='rev'&&/total\s+income/i.test(line))continue;
   for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
+   // G-8d: a multi-figure row is a summary / analysis / segment row, never
+   // a plain face line — the only exception is a "Total ..." line whose
+   // last figure the face's own arithmetic proves to be the total column
+   // (segTotal); anything else is skipped and the next line is tried.
+   if(isMultiFigRow(line)){
+    if((key==='assets'||key==='equity')&&(/total\s+(assets|equity)\b/i.test(line)||(key==='equity'?/^\s*equity\b/i.test(line):/^\s*assets\b/i.test(line)))){
+     var st=segTotal(line);
+     if(st!==null)return{value:st,context:line.trim().replace(/\s+/g,' ')+' — the TOTAL column of the segmented face (it equals the sum of the segment columns)',confident:true};
+    }
+    break;
+   }
    if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
    // A caption word mentioned inside a prose sentence ("the Federal Board
    // of Revenue ('FBR') on the issue for condonation ...") is not a
@@ -939,6 +1001,17 @@ function findFig(text,labelRes,key){
    if(!candidate){
     for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
      if(LABELWORDS.test(lines[nl]))break;
+     // G-8d: a multi-figure figure line is a segment row, not the face's
+     // figure line — its first figure is a segment. Take its total column
+     // only when the face's own arithmetic proves it (a "Total ..." line);
+     // otherwise skip the line and look at the next one.
+     if(isMultiFigRow(lines[nl])){
+      if((key==='assets'||key==='equity')&&(/total\s+(assets|equity)\b/i.test(line)||(key==='equity'?/^\s*equity\b/i.test(line):/^\s*assets\b/i.test(line)))){
+       var st2=segTotal(lines[nl]);
+       if(st2!==null){candidate={value:st2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' ')+' — the TOTAL column of the segmented face (it equals the sum of the segment columns)',confident:true};break;}
+      }
+      continue;
+     }
      var v2=firstFigInText(lines[nl]);
      if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};break;}
     }
@@ -968,6 +1041,81 @@ function isTaxLevyLine(l){
  if(/super\s+tax|\bcess\b/i.test(l))return true;
  return false;
 }
+// G-8a: a candidate face heading counts only when the face's own content
+// follows it soon — a profit line (two figures at most) within 400 lines
+// for the profit-or-loss face, a total line (two figures at most, or a
+// segmented total the face's own arithmetic proves) within 400 lines for
+// the balance-sheet face. A six-year / analysis / highlights heading is
+// followed only by multi-figure rows, so it fails and the search moves on
+// to the real face heading (OGDC's six-year "Profit and Loss Account",
+// HUBCO's analysis "Statement of Profit or Loss", Engro's analysis
+// "statement of financial position").
+// G-8a: a face label is a LABEL — it stands at the start of its line. A prose
+// sentence that merely mentions "Total Assets" ("... Total Assets as on
+// 30 June 2024 were Rs 1,604 billion") is not a total line, even when it
+// carries one figure. OGDC's six-year heading passed validation on exactly
+// such a sentence. The label must begin within the first 15 characters.
+// G-8a: at most TWO words may precede a revenue label ("External funded
+// revenue" counts; "Federal Board of Revenue under Section 122(5A) ..." is
+// a note sentence, not a revenue line — a character cutoff cannot separate
+// the two, the label sits at character 16 in one and 17 in the other).
+function labelWordsBefore(l,pats){
+ for(var q=0;q<pats.length;q++){
+  pats[q].lastIndex=0;
+  var m=pats[q].exec(l);
+  if(m){var w=(l.slice(0,m.index).match(/[A-Za-z]{2,}/g)||[]).length;if(w<=2)return true;}
+ }
+ return false;
+}
+function labelEarly(l,pats){
+ for(var q=0;q<pats.length;q++){
+  pats[q].lastIndex=0;
+  var m=pats[q].exec(l);
+  if(m&&m.index<=15)return true;
+ }
+ return false;
+}
+function faceContentAfter(lines,start,kind){
+ // G-8a (revised): the FIGURE line decides, not the caption line alone. A
+ // six-year / analysis caption ("Profit before taxation", "Total Assets")
+ // carries no figures on its own line — its figure line, the line below,
+ // carries six — and the old check, which looked only at the caption,
+ // passed it as a face line. A face line counts only when its figures
+ // (same line, or the line below it) are two at most, or — for a balance
+ // sheet total — when the face's own arithmetic proves the total column.
+ var lim=Math.min(lines.length,start+400);
+ for(var i=start+1;i<lim;i++){
+  var l=lines[i];
+  // G-8a: a RATIO row is never a face line — "Total Assets Turnover Ratio"
+  // carries the words "Total Assets" but its figure line is percentages
+  // (bare 2-digit numbers the counter reads as note numbers), and the old
+  // check passed OGDC's six-year heading on it.
+  if(/ratio/i.test(l))continue;
+  if(kind==='pl'){
+   if(labelEarly(l,FIGLABELS.pbt)){
+    if(isMultiFigRow(l))continue;
+    if(figCount(l)>0)return true;
+    for(var n=i+1;n<Math.min(i+3,lim);n++){
+     if(/^\s*$/.test(lines[n]))continue;
+     if(figCount(lines[n])>0&&!isMultiFigRow(lines[n]))return true;
+     break;
+    }
+   }
+  } else {
+   if(labelEarly(l,[/total\s+(assets|equity)\b/i])){
+    if(!isMultiFigRow(l)){
+     if(figCount(l)>0)return true;
+     for(var n=i+1;n<Math.min(i+3,lim);n++){
+      if(/^\s*$/.test(lines[n]))continue;
+      if(figCount(lines[n])>0&&!isMultiFigRow(lines[n]))return true;
+      break;
+     }
+    } else if(segTotal(l)!==null)return true;
+   }
+  }
+ }
+ return false;
+}
 function plRegion(lines){
  // The profit-or-loss statement's own lines: from its heading to the next statement's
  // heading (or end of text). With no heading the whole text is the scope. Scoping
@@ -982,11 +1130,29 @@ function plRegion(lines){
  // must not become the region — its comparatives are not the face. Face
  // headings split across lines ("Unconsolidated Statement of" / "Profit or
  // Loss") are recognised through faceHeadAt (rule G-7a).
- for(i=0;i<lines.length;i++){var fh=faceHeadAt(lines,i);if(fh&&fh.kind==='pl'&&fh.qual!=='cons'){start=i;break;}}
- if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])&&isHeadingLine(lines[i])){start=i;break;}}
- if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement/i.test(lines[i])){start=i;break;}}
+ for(i=0;i<lines.length;i++){var fh=faceHeadAt(lines,i);if(fh&&fh.kind==='pl'&&fh.qual!=='cons'&&faceContentAfter(lines,i,'pl')){start=i;break;}}
+ if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&isHeadingLine(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&faceContentAfter(lines,i,'pl')){start=i;break;}}
+ if(start<0)for(i=0;i<lines.length;i++){if(/statement of profit or loss|income statement|profit and loss account/i.test(lines[i])&&!/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical/i.test(lines[i])&&faceContentAfter(lines,i,'pl')){start=i;break;}}
  if(start<0)return{start:0,end:lines.length};
- for(j=start+1;j<lines.length;j++){var fh2=faceHeadAt(lines,j);if(fh2&&fh2.kind!=='pl'){end=j;break;}if(/^(statement of (financial position|cash flows|changes in equity|comprehensive income)|notes to the)/i.test(lines[j].trim())){end=j;break;}}
+ var seenPbt=false;
+ for(j=start+1;j<lines.length;j++){
+  if(!seenPbt){for(var r2=0;r2<FIGLABELS.pbt.length;r2++){if(FIGLABELS.pbt[r2].test(lines[j])){seenPbt=true;break;}}}
+  var fh2=faceHeadAt(lines,j);
+  if(fh2&&fh2.kind!=='pl'){
+   // G-8a: a facing page's heading is interleaved into this face's own
+   // lines (Engro: the balance sheet and the profit-or-loss share one
+   // spread) — it ends the region only once this face's own profit line
+   // has been seen, or once 800 lines have passed without one (the face
+   // is over). The changes-in-equity / cash-flow / comprehensive-income
+   // faces never interleave into a profit-or-loss face, so they end it
+   // at once.
+   if(fh2.kind==='sofp'&&!seenPbt&&(j-start)<=800)continue;
+   end=j;break;
+  }
+  var t1=lines[j].trim();
+  if(/^(statement of (cash flows|changes in equity|comprehensive income)|notes to the)/i.test(t1)){end=j;break;}
+  if(seenPbt&&/^statement of financial position/i.test(t1)){end=j;break;}
+ }
  return{start:start,end:end};
 }
 function firstTaxLevyLine(lines,from,to){
@@ -998,6 +1164,11 @@ function firstTaxLevyLine(lines,from,to){
 function pbtCandidateIdx(lines,from,to){
  for(var i=from;i<to;i++){
   var l=lines[i];
+  // G-8d: a row carrying three or more figures is a six-year / highlights /
+  // analysis row, never a face line — the face's profit line carries two
+  // figures at most (a segmented face's profit line is read by the
+  // total-column logic, never by this candidate search).
+  if(isMultiFigRow(l))continue;
   if(/after\s+(tax|taxation|levies|levy|income tax)/i.test(l))continue; // never an after-tax / after-levies line
   for(var r=0;r<FIGLABELS.pbt.length;r++){if(FIGLABELS.pbt[r].test(l))return i;}
  }
@@ -1069,6 +1240,13 @@ function findRevenue(text){
   for(var nb=idx+1;nb<Math.min(idx+3,seg.length);nb++){
    if(!seg[nb].trim())continue;
    if(numOnlyLine(seg[nb]))return figNums(seg[nb]);
+   // G-8a: the figure line may carry its note number at the front
+   // ("19  14,414,780  14,788,132" — note 19, then the two year figures).
+   // A line of nothing but numbers, with an optional leading 1-2 digit
+   // note number, is a figure line too — Engro's top line was dropped
+   // because this line has three number tokens, not two.
+   var tk=seg[nb].trim().split(/\s+/);
+   if(tk.length>=2&&/^\d{1,2}$/.test(tk[0])&&tk.slice(1).every(function(t){return /^\(?-?[\d,]+(?:\.\d+)?\)?$/.test(t);}))return figNums(tk.slice(1).join(' '));
    break;
   }
   return ns;
@@ -1080,7 +1258,10 @@ function findRevenue(text){
   if(/total\s+income/i.test(l))continue;
   // A highlights / summary row is never a revenue candidate (rule G-7c).
   if(isSummaryRow(l))continue;
-  for(var r=0;r<FIGLABELS.rev.length;r++){if(FIGLABELS.rev[r].test(l)){hit=true;break;}}
+  // G-8a: the revenue label must stand at the START of its line — "Federal
+  // Board of Revenue under Section 122(5A) ..." is a note sentence, not a
+  // revenue line (Engro read Section 122 as the revenue figure).
+  if(labelWordsBefore(l,FIGLABELS.rev))hit=true;
   if(!hit)continue;
   if(/^revenue\s+reserve/i.test(l))continue;
   cands.push({i:i,line:l,nums:numsBelow(i)});
@@ -1239,13 +1420,26 @@ function findPbt(text){
    for(var fi2=reg.start;fi2<reg.end;fi2++){if(lines[fi2].trim().replace(/\s+/g,' ')===f.context){effIdx=fi2;break;}}
    if(taxIdx<0||effIdx<taxIdx){
     f.context+=' — PBT rule: this is the first profit line in the profit-or-loss statement, stated BEFORE all taxes and levies (deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax and levies); no tax or levy line has been deducted from it, and no after-tax or after-levies line has been used';
-   } else {
-    // The only “before tax” line is stated AFTER a tax/levy charge line, so in
-    // substance it is an after-levies figure: it is NOT taken automatically and no
-    // tax or levy is added back to it — it is offered for the auditor to confirm
-    // the true profit before ALL taxes and levies by hand.
+   } else if(pbtCandidateIdx(lines,reg.start,taxIdx)>=0){
+    // The face prints a genuine before-tax profit line ABOVE the first
+    // tax/levy charge and the chosen line stands AFTER that charge, so in
+    // substance the chosen line is an after-levies figure: it is NOT taken
+    // automatically and no tax or levy is added back to it — it is offered
+    // for the auditor to confirm the true profit before ALL taxes and
+    // levies by hand.
     f.confident=false;
     f.context+=' — CAUTION (PBT rule): this “before tax” line is stated AFTER a tax/levy charge line in the profit or loss, so it is after levies in substance and has NOT been taken automatically; no tax or levy has been added back — confirm the profit before ALL taxes and levies by hand';
+   } else {
+    // G-8b: the face carries only ONE before-tax line, and the tax/levy
+    // lines above it are expense charges of the face itself (workers'
+    // profit participation / welfare funds, deducted before the face's
+    // single "Profit before taxation") — there is no earlier before-tax
+    // line, so no after-levies pair exists and this line IS the profit
+    // before all taxes and levies in the face's own presentation. (OGDC:
+    // the workers' profit participation fund sits above the face's single
+    // "Profit before taxation"; the old rule refused that line and the
+    // dashboard showed 0.)
+    f.context+=' — PBT rule: the face prints a single before-tax line and the tax/levy lines above it are expense charges of the face itself, so this line is the profit before all taxes and levies; no after-levies pair exists on the face';
    }
    return f;
   }
@@ -1256,7 +1450,11 @@ function findPbt(text){
   // stand after a levy charge): then it is a candidate only.
   var fbIdx=-1;
   for(var fi3=reg.start;fi3<reg.end;fi3++){if(lines[fi3].trim().replace(/\s+/g,' ')===fb2.context){fbIdx=fi3;break;}}
-  if(/after\s+(levies|levy|tax|taxation|income tax)/i.test(fb2.context)||(taxIdx>=0&&fbIdx>taxIdx)){
+  // G-8b: the same discriminator as the main branch — a fallback line
+  // standing after a tax/levy charge is a candidate only when the face
+  // prints a genuine before-tax line above that charge; a single
+  // before-tax line is the PBT even with expense-type levy lines above it.
+  if(/after\s+(levies|levy|tax|taxation|income tax)/i.test(fb2.context)||(taxIdx>=0&&fbIdx>taxIdx&&pbtCandidateIdx(lines,reg.start,taxIdx)>=0)){
    fb2.confident=false;
    fb2.context+=' — CANDIDATE profit before tax: this line is stated after levies/tax, so it is shown as a candidate only — it has NOT been applied and no benchmark has been computed from it; confirm the profit before ALL taxes and levies';
    return fb2;
@@ -1277,6 +1475,8 @@ function docScale(text){
  // overall materiality) came out ×1,000 too small.
  if(/['’‘]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Note: the figures in this file are stated in thousands (Rs '000) — count them in thousands."};
  if(/in millions?/i.test(text))return{mult:1000000,note:"Note: the figures in this file are stated in millions — count them in millions."};
+ if(/\(\s*millions?\s*\)/i.test(text))return{mult:1000000,note:"Note: the figures in this file are stated in millions — count them in millions."};
+ if(/\(\s*billions?\s*\)/i.test(text))return{mult:1000000000,note:"Note: the figures in this file are stated in billions — count them in billions."};
  if(/in hundreds?/i.test(text))return{mult:100,note:"Note: the figures in this file are stated in hundreds — count them in hundreds."};
  return{mult:1,note:''};
 }
@@ -1294,7 +1494,14 @@ function docScale(text){
 // plain “Rupees” declares units and is never re-scaled. With fewer than two
 // distinct declared scales the legacy single-scale behaviour stands.
 function scaleOfHeader(h){
- if(/in millions?/i.test(h))return 1000000;
+ // G-8c: a scale word on its own states the scale — "(Millions)", "Rs. in
+ // million", "Rupees in billion" — even without "in" before it. A bare
+ // "million(s)"/"billion(s)" in a face header is the scale declaration,
+ // never prose: HUBCO's analysis tables are headed "Rs. (Millions)" and the
+ // old /in millions?/ missed them, so the region was read at units and the
+ // document-wide thousands scale then shrank million-figures by ×1,000.
+ if(/\bmillions?\b/i.test(h))return 1000000;
+ if(/\bbillions?\b/i.test(h))return 1000000000;
  if(/['’‘]\s?000|in thousands?/i.test(h))return 1000;
  if(/in hundreds?/i.test(h))return 100;
  if(/rupees|\brs\.?\b/i.test(h))return 1;
@@ -1484,10 +1691,13 @@ function bsRegionLines(lines){
   // ("Unconsolidated Statement of" / "Financial Position") are recognised
   // through faceHeadAt (rule G-7a).
   var fh=faceHeadAt(lines,i);
-  if(fh&&fh.kind==='sofp'&&fh.qual!=='cons'){start=i;break;}
+  if(fh&&fh.kind==='sofp'&&fh.qual!=='cons'&&faceContentAfter(lines,i,'sofp')){start=i;break;}
   var t0=lines[i].trim();
-  if(/^(statement of financial position|balance sheet)\b/i.test(t0)&&isHeadingLine(lines[i])){
+  if(/^(statement of financial position|balance sheet)\b/i.test(t0)&&isHeadingLine(lines[i])&&faceContentAfter(lines,i,'sofp')){
    var rem=t0.replace(/^(statement of financial position|balance sheet)/i,'');
+   // G-8a: a narrative remainder is not the face — "Balance Sheet Insights"
+   // is a section about the balance sheet, not the statement itself.
+   if(rem&&/^\s*(insights|analysis|highlights|summary|review|discussion)\b/i.test(rem))continue;
    // A contents entry carries only its page number after the phrase — that
    // is not the face. (A face heading followed on the SAME line by "as at
    // December 31, 2025" carries words after the phrase and is the face; a
@@ -1497,7 +1707,23 @@ function bsRegionLines(lines){
   }
  }
  if(start<0)return lines;
- for(var j=start+1;j<lines.length;j++){var fh2=faceHeadAt(lines,j);if(fh2&&fh2.kind!=='sofp'){end=j;break;}var t1=lines[j].trim();if(/^(statement of (profit or loss|cash flows|changes in equity|comprehensive income)|notes to the|trial balance)/i.test(t1)){end=j;break;}}
+ var seenTotal=false;
+ for(var j=start+1;j<lines.length;j++){
+  if(!seenTotal&&/total\s+(assets|equity and liabilities)\b/i.test(lines[j]))seenTotal=true;
+  var fh2=faceHeadAt(lines,j);
+  if(fh2&&fh2.kind!=='sofp'){
+   // G-8a: the facing page's profit-or-loss heading is interleaved into
+   // this face's own lines (Engro) — it ends the region only once this
+   // face's own totals have been seen, or once 800 lines have passed
+   // without one. The other statements never interleave into a
+   // balance-sheet face, so they end it at once.
+   if(fh2.kind==='pl'&&!seenTotal&&(j-start)<=800)continue;
+   end=j;break;
+  }
+  var t1=lines[j].trim();
+  if(/^(statement of (cash flows|changes in equity|comprehensive income)|notes to the|trial balance)/i.test(t1)){end=j;break;}
+  if(seenTotal&&/^statement of profit or loss/i.test(t1)){end=j;break;}
+ }
  return lines.slice(start,end);
 }
 function findEqSubtotal(lines,pat){
@@ -1541,8 +1767,13 @@ function bsFallback(text,key){
   // below it (the FFC shape: bare label, figures on the next line). The
   // footing machinery below is only for faces with NO such label.
   for(i=0;i<lines.length;i++){m=lines[i].match(/total\s+assets\b/i);if(!m)continue;
-   var tv=firstNum(lines[i].slice(m.index+m[0].length));
-   if(tv===null&&i+1<lines.length&&numOnlyLine(lines[i+1])&&!shareBlockFig(lines,i+1))tv=firstNum(lines[i+1]);
+   // G-8d: a multi-figure "Total assets" line is a segmented face — its
+   // first figure is a segment, not the total; take the total column only
+   // when the face's own arithmetic proves it, otherwise skip the line.
+   var tv;
+   if(figCount(lines[i])>2){tv=segTotal(lines[i]);if(tv===null)continue;}
+   else{tv=firstNum(lines[i].slice(m.index+m[0].length));
+   if(tv===null&&i+1<lines.length&&numOnlyLine(lines[i+1])&&!shareBlockFig(lines,i+1))tv=firstNum(lines[i+1]);}
    if(tv!==null)return{value:tv,context:'Total assets — the printed total of the balance-sheet face (the footing of the assets side)',confident:true};}
   for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v===null&&i+1<lines.length&&numOnlyLine(lines[i+1]))v=firstNum(lines[i+1]);if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
   // MERGED two-column footing (the real Hunza pdf.js layout): both sides of the balance sheet
@@ -1849,16 +2080,55 @@ function faceQualOf(w){
 }
 function faceHeadAt(lines,i){
  var t=(lines[i]||'').trim();
- if(!t||!isHeadingLine(lines[i]||''))return null;
+ if(!t)return null;
+ // G-8a (revised): a face heading is a heading by its WORDS, whatever its
+ // case — Engro prints its face headings in lowercase ("unconsolidated
+ // statement of profit or loss") and the old initial-capital requirement
+ // missed the real faces entirely, so the region fell to a notes heading.
+ // The anchored whole-line patterns below already exclude prose mentions
+ // (a sentence carries other words), so the case test is redundant for
+ // them; only the bare "Balance Sheet" form keeps the heading-line test.
+ if(!isHeadingLine(lines[i]||'')&&!/^(unconsolidated|consolidated|separate)?\s*statement\s+of\s/i.test(t)&&!/^(unconsolidated|consolidated|separate)?\s*statement\s*$/i.test(t)&&!/^(unconsolidated|consolidated|separate)?\s*(?:statement of\s+)?profit and loss account/i.test(t))return null;
+ // G-8a: a NARRATIVE / analysis heading is never a face heading — "Balance
+ // Sheet Insights", "Horizontal and Vertical Analysis of Statement of
+ // Profit or Loss", "Six Year Summary" are sections ABOUT the statements,
+ // not the statements. A face heading names the statement alone (with a
+ // date or unit at most), so it never carries one of these words.
+ if(/analysis|highlights|insights|summary|six[\s-]?year|horizontal|vertical|review|discussion/i.test(t))return null;
  if(/^balance sheet\b/i.test(t))return{kind:'sofp',qual:'none'};
  var m=t.match(/^(unconsolidated|consolidated|separate)?\s*statement of\s+(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
  if(m)return{kind:faceKindOf(m[2]),qual:faceQualOf(m[1])};
+ // A face heading split across lines: the kind line may sit TWO lines
+ // down, not one — facing pages interleave, so "unconsolidated statement"
+ // (this face) is followed by "unconsolidated statement" (the facing
+ // page) and only then by its own "of financial position" / "of profit or
+ // loss" line (Engro). The farther line is checked FIRST: in the
+ // interleaved layout it is the face's own kind line, while the nearer one
+ // is the other face's; in the ordinary adjacent split the farther line is
+ // the date line and the nearer one matches.
+ function kindLineAt(k){
+  var nk=(lines[k]||'').trim();
+  var mm=nk.match(/^(?:of\s+)?(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
+  return mm?mm[1]:null;
+ }
  var m2=t.match(/^(unconsolidated|consolidated|separate)?\s*statement of\s*$/i);
  if(m2){
-  var nx=(lines[i+1]||'').trim();
-  var m3=nx.match(/^(financial position|profit or loss|financial performance|income and expenditure|cash flows|changes in equity|comprehensive income)(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
-  if(m3)return{kind:faceKindOf(m3[1]),qual:faceQualOf(m2[1])};
+  var k2=kindLineAt(i+2)||kindLineAt(i+1);
+  if(k2)return{kind:faceKindOf(k2),qual:faceQualOf(m2[1])};
  }
+ // G-8a: the heading may split after "statement" itself — "unconsolidated
+ // statement" / "of profit or loss" (Engro's facing-pages spread, where
+ // the two faces' heading lines interleave).
+ var m5=t.match(/^(unconsolidated|consolidated|separate)?\s*statement\s*$/i);
+ if(m5){
+  var k5=kindLineAt(i+2)||kindLineAt(i+1);
+  if(k5)return{kind:faceKindOf(k5),qual:faceQualOf(m5[1])};
+ }
+ // G-8a: banks title the face "Profit and Loss Account" (Meezan) or
+ // "Statement of Profit and Loss Account" — a face heading in its own
+ // right, with the same qualifier handling as the "Statement of ..." form.
+ var m4=t.match(/^(unconsolidated|consolidated|separate)?\s*(?:statement of\s+)?profit and loss account(?:\s+as at\b.*|\s+for the year\b.*|\s*)$/i);
+ if(m4)return{kind:'pl',qual:faceQualOf(m4[1])};
  return null;
 }
 function statementsScope(lines){
@@ -1888,6 +2158,11 @@ function statementsScope(lines){
     // An unqualified heading under a consolidated section heading is the
     // consolidated face, not the separate one.
     if(fh.qual==='none'){var prev=lines[k-1]?lines[k-1].trim():'';if(/consolidated/i.test(prev))continue;}
+    // G-8a: the heading must be followed by the face's own content — a
+    // six-year / analysis / segment-note heading is not a face, so the
+    // search moves on to the real face heading (Meezan's scope had
+    // anchored on a notes heading and read the segment note as the face).
+    if(!faceContentAfter(lines,k,fh.kind))continue;
     return k;
    }
   }
@@ -1917,9 +2192,15 @@ function statementsScope(lines){
   }
  }
  // PASS 3: the first face heading itself (SOFP or P&L, not consolidated).
+ // G-8a: the heading must be followed by the face's own content — for a
+ // report whose separate section re-uses the same headings, a contents
+ // entry or a summary heading must not become the scope start.
  if(start<0){
   var f=firstFaceAfter(-1);
-  if(f>=0)start=f;
+  if(f>=0){
+   var fk=faceHeadAt(lines,f);
+   if(fk&&(fk.kind==='pl'?faceContentAfter(lines,f,'pl'):faceContentAfter(lines,f,'sofp')))start=f;
+  }
  }
  if(start<0)return null;
  for(var j=start+1;j<lines.length;j++){
