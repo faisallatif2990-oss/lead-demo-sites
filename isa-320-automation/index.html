@@ -117,6 +117,7 @@ input[type=range]{width:100%}
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
       <div id="fsMsg" class="hint" style="margin-top:8px"></div>
       <div id="extractStatus"></div>
+      <pre id="debugText" style="display:none;white-space:pre-wrap;word-break:break-all"></pre>
       <p class="hint" style="margin-top:10px;color:var(--ink)"><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
     </div>
     <div class="card">
@@ -4085,6 +4086,11 @@ function applyNoFaces(src){
  var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='none';
 }
 function processText(text,src){
+ // DIAGNOSTIC ONLY (hidden unless ?debug=text is in the URL): show the raw
+ // extracted text exactly as the live pdf.js layer produced it, so a live
+ // failure can be diagnosed from the live text itself — never from a local
+ // re-extraction. No visible change to the tool otherwise.
+ try{if(/[?&]debug=text\b/.test(location.search)){var db=document.getElementById('debugText');if(db){db.textContent=text;db.style.display='block';}}}catch(e){}
  text=normText(text);
  detectedKind=analyzeKind(text);
  fillEntityPeriod(text);
