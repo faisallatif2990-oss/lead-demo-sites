@@ -524,7 +524,21 @@ var FIGLABELS={
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
 var LABELWORDS=/assets|equity|liabilit|revenue|sales|profit|loss|capital|reserve|income|expense|tax|surplus|deficit|funds/i;
-var SEGCUT=[/total\s+assets/i,/total\s+equity/i,/total\s+liabilities/i,/intangible\s+assets/i,/property,?\s+plant\s+and\s+equipment/i,/non-current\s+(assets|liabilities)/i,/current\s+(assets|liabilities)/i,/share\s+capital/i];
+var SEGCUT=[/total\s+assets/i,/total\s+equity/i,/total\s+liabilities/i,/intangible\s+assets/i,/property,?\s+plant\s+and\s+equipment/i,/non-current\s+(assets|liabilities)/i,/current\s+(assets|liabilities)/i,/share\s+capital/i,/stock\s+in\s+trade/i,/trade\s+debts?/i,/trade\s+receivables?/i,/cash\s+and\s+bank/i,/cash\s+in\s+hand/i,/long[-\s]?term\s+deposits?/i,/long[-\s]?term\s+investments?/i,/advances?,?\s+deposits?\s+and\s+prepayments/i,/stores?\s+(and|&)\s+spares/i,/short[-\s]?term\s+investments?/i,/other\s+receivables?/i];
+function segCutRest(rest){
+ // The segment of a merged line that belongs to the item whose label was
+ // matched: everything up to the next recognised caption on the same line.
+ // The browser's pdf.js text layer merges the two columns of a balance
+ // sheet onto ONE line whenever the horizontal gap between them is small,
+ // so the text after one item's label can carry the OTHER column's item —
+ // its caption and ITS figures (“… Gujranwala Group  Stock in trade
+ // 588,987,000”). A figure that stands after another item's caption belongs
+ // to that item, never to the matched one; readers take amounts and names
+ // only from their own segment of the line, exactly as the browser
+ // grouped it.
+ var cut=rest.length;SEGCUT.forEach(function(rx){var cm=rest.search(rx);if(cm>0&&cm<cut)cut=cm;});
+ return rest.slice(0,cut);
+}
 function numOnlyLine(s){
  // A figure line is ONE number alone OR a PAIR “X Y” — in a real two-column, two-year file every
  // figure line (subtotals and totals included) carries the current-year AND prior-year columns,
@@ -681,9 +695,7 @@ function findFig(text,labelRes,key){
   if(/^\s*(assets|equity)\s*$/i.test(line))continue;
   for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
    if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
-   var rest=line.slice(m.index+m[0].length);
-   var cut=rest.length;SEGCUT.forEach(function(rx){var cm=rest.search(rx);if(cm>0&&cm<cut)cut=cm;});
-   rest=rest.slice(0,cut);
+   var rest=segCutRest(line.slice(m.index+m[0].length));
    var v=firstNum(rest);
    if(v!==null)return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
    if(!candidate){
@@ -1178,10 +1190,21 @@ function findEqLoanText(lines){
   else if(/current\s+liabilit/i.test(l))sec='cl';
   else if(/non[-\s]?current\s+assets|current\s+assets/i.test(l))sec='assets';
   var m=l.match(LOAN_LABEL_RE);if(!m)continue;
-  if(/bank/i.test(l))continue;
-  var v=firstNum(l.slice(m.index+m[0].length));
+  // MERGED-LINE STANDARD (see segCutRest): the amount and the party are read
+  // ONLY from the loan's own segment of the line — the text up to the next
+  // recognised caption. Where the other column's item shares the line, its
+  // figures stand after its own caption, outside the loan's segment, so the
+  // loan line is amount-less here and the amount must come from the trial
+  // balance or the notes schedule under the LOAN AMOUNT SELECTION STANDARD
+  // (label + named party, validated by the accounting equation). The bank
+  // exclusion is judged on the loan's own segment too: a “bank” caption in
+  // the other column (“Cash and bank balances”) must not disqualify the loan.
+  var ownSeg=segCutRest(l.slice(m.index+m[0].length));
+  var ownLine=l.slice(0,m.index+m[0].length)+ownSeg;
+  if(/bank/i.test(ownLine))continue;
+  var v=firstNum(ownSeg);
   if(v===null){for(var n=i+1;n<Math.min(i+3,lines.length);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}if(LABELWORDS.test(lines[n]))break;}}
-  var pr=loanPartyRel(l);
+  var pr=loanPartyRel(ownLine);
   // Section by position, not only by the last heading seen (in a merged
   // two-column text the two sides' headings interleave): an equity total
   // printed AFTER the loan line, with no liabilities heading in between,
@@ -1212,20 +1235,32 @@ function sectionSums(lines){
  // the label-class sum stands in wherever section tracking found nothing.
  var sums={eq:null,ncl:null,cl:null};var cur=null;
  function add(k,v){if(v===null)return;sums[k]=(sums[k]===null?0:sums[k])+v;}
+ // Section-header phrases, in the order they are tested. A merged two-column
+ // line can carry an item of the section already open AND the next section's
+ // header on the SAME line (“Unappropriated profit 402,150,000 … Total
+ // non-current assets 1,435,400,000 …”): the item printed BEFORE the header
+ // phrase belongs to the section already open, and the header takes effect
+ // only for the lines that follow — the line is never swallowed whole as a
+ // header, which would drop the item from its section's sum (and with it
+ // the component sum the loan equation validation stands on).
+ var HDRPAIRS=[[/share capital and reserves|capital and reserves/i,'eq'],[/^\s*(funds|net assets)\s*$/i,'eq'],[/non[-\s]?current\s+liabilit/i,'ncl'],[/current\s+liabilit/i,'cl'],[/non[-\s]?current\s+assets|current\s+assets/i,'assets'],[/^\s*assets\s*$/i,'assets']];
  for(var i=0;i<lines.length;i++){
   var l=lines[i];
   if(/notes to the|trial balance|statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)/i.test(l)){cur=null;continue;}
-  var hit=null;
-  if(/share capital and reserves|capital and reserves/i.test(l)||/^\s*(funds|net assets)\s*$/i.test(l))hit='eq';
-  else if(/non[-\s]?current\s+liabilit/i.test(l))hit='ncl';
-  else if(/current\s+liabilit/i.test(l))hit='cl';
-  else if(/non[-\s]?current\s+assets|current\s+assets/i.test(l))hit='assets';
-  // A bare “ASSETS” heading ends the liabilities side even where the assets
-  // side carries no “non-current / current assets” sub-headings of its own —
-  // the asset items that follow it (they precede their own total line) must
-  // never be summed into the last liabilities section still open.
-  else if(/^\s*assets\s*$/i.test(l))hit='assets';
-  if(hit){cur=hit;continue;}
+  var hit=null,hitRe=null;
+  for(var hh=0;hh<HDRPAIRS.length;hh++){if(HDRPAIRS[hh][0].test(l)){hit=HDRPAIRS[hh][1];hitRe=HDRPAIRS[hh][0];break;}}
+  if(hit){
+   if(cur&&(cur in sums)){
+    var hp=l.search(hitRe);
+    var seg=hp>0?l.slice(0,hp):'';
+    var slp=seg.slice(0,seg.search(/\d/));
+    if(seg&&!/total|subtotal/i.test(slp)&&!(cur==='eq'&&LOAN_LABEL_RE.test(seg)&&!/bank/i.test(seg))){
+     var sv=firstNum(seg);if(sv===null)sv=figLineVal(seg);
+     add(cur,sv);
+    }
+   }
+   cur=hit;continue;
+  }
   if(!cur||!(cur in sums))continue;
   // A total/subtotal line is not an item — judged by the line's OWN label (the
   // text before its first figure), so a merged two-column line whose left item
@@ -1245,13 +1280,41 @@ function sectionSums(lines){
   for(var s5=bStart;s5<bEnd;s5++){
    var ll=lines[s5];var lp=ll.slice(0,ll.search(/\d/));
    if(/total|subtotal/i.test(lp))continue;
+   // Classify by the item's OWN leading label only: where a section header
+   // shares the merged line, the text after the header is the other column's
+   // item, and a header that LEADS the label part means the line's first
+   // figure belongs to that other column's item (e.g. “NON-CURRENT
+   // LIABILITIES  Cash and bank balances  100,000,000” — the cash figure is
+   // not a non-current liability and must never enter that class sum).
+   var hpos=-1;
+   for(var hx=0;hx<HDRPAIRS.length;hx++){var hm=lp.search(HDRPAIRS[hx][0]);if(hm>=0&&(hpos<0||hm<hpos))hpos=hm;}
+   if(hpos===0)continue;
+   if(hpos>0)lp=lp.slice(0,hpos);
+   if(!/\S/.test(lp))continue;
    var vv=firstNum(ll);if(vv===null)continue;
    if(LOAN_LABEL_RE.test(ll)&&!/bank/i.test(ll))continue;
    if(/capital|reserve|premium|surplus|un-?appropriated|retained|accumulated|fund\b/i.test(lp)&&!/work.?in.?progress|depreciation|amortisation/i.test(lp))addL('eq',vv);
    else if(/long[-\s]?term|non[-\s]?current|deferred|retirement/i.test(lp))addL('ncl',vv);
    else if(/payable|accrued|borrow|current portion|taxation|creditor|short[-\s]?term/i.test(lp))addL('cl',vv);
   }
-  ['eq','ncl','cl'].forEach(function(k){if(sums[k]===null&&lab[k]!==null)sums[k]=lab[k];});
+  // Witness reconciliation: each section's own PRINTED total on the face is
+  // the witness for its component sum. Where tracking lost an item behind a
+  // merged header line, or picked up the other column's item, the two sums
+  // disagree — the one that agrees EXACTLY with the printed total is the
+  // section's sum. Where neither agrees (e.g. the printed equity total
+  // already contains the loan, which both sums exclude), the tracked sum
+  // stands, with the label-class sum only where tracking found nothing.
+  var wit={eq:null,ncl:null,cl:null};
+  for(var s6=bStart;s6<bEnd;s6++){
+   var wl=lines[s6];
+   if(wit.ncl===null&&/total\s+non[-\s]?current\s+liabilit/i.test(wl))wit.ncl=firstNum(wl);
+   else if(wit.cl===null&&/total\s+current\s+liabilit/i.test(wl))wit.cl=firstNum(wl);
+   else if(wit.eq===null&&/total\s+(equity|funds|net assets)\b/i.test(wl)&&!/and\s+liabilit/i.test(wl))wit.eq=firstNum(wl);
+  }
+  ['eq','ncl','cl'].forEach(function(k){
+   if(wit[k]!==null&&lab[k]===wit[k]&&sums[k]!==wit[k])sums[k]=lab[k];
+   if(sums[k]===null&&lab[k]!==null)sums[k]=lab[k];
+  });
  }
  return sums;
 }
@@ -1288,7 +1351,7 @@ function findLoanElsewhere(lines){
  if(nStart>=0){
   for(var k=nStart+1;k<lines.length;k++){var nl=lines[k];
    var mm=nl.match(LOAN_LABEL_RE);if(!mm||/bank/i.test(nl))continue;
-   var v=firstNum(nl.slice(mm.index+mm[0].length));
+   var v=firstNum(segCutRest(nl.slice(mm.index+mm[0].length)));
    if(v!==null&&v>0){var pr2=loanPartyRel(nl);return{amount:v,party:pr2.party,relation:pr2.relation,source:'notes'};}
    for(var n2=k+1;n2<Math.min(k+3,lines.length);n2++){
     var pl=lines[n2];var pv=firstNum(pl);
@@ -1346,7 +1409,7 @@ function loanCandidates(lines){
   for(var k=nStart+1;k<lines.length;k++){var nl=lines[k];
    var mm=nl.match(LOAN_LABEL_RE);
    if(mm&&!/bank/i.test(nl)){
-    var v=firstNum(nl.slice(mm.index+mm[0].length));
+    var v=firstNum(segCutRest(nl.slice(mm.index+mm[0].length)));
     if(v!==null&&v>0&&!isTotalLine(nl)){var prh=loanPartyRel(nl);out.push({amount:v,party:prh.party,relation:prh.relation,source:'notes',own:true});}
     // A labelled loan line — heading or amount row — opens (or continues)
     // the loan schedule: the party rows of the same schedule may follow it.
