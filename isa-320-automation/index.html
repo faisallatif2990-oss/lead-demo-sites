@@ -114,7 +114,7 @@ input[type=range]{width:100%}
       <h3>Conclusion</h3>
       <p id="conclusion">No figures yet. Attach the client's financial statements in the Input section below — or type the figures by hand — and overall materiality, performance materiality and the clearly trivial threshold will be calculated here, with the benchmark applied automatically.</p>
       <div>
-        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 / 3 confirmed</span></p>
+        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 3 / 3 selected</span></p>
       </div>
     </div>
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
@@ -214,7 +214,7 @@ input[type=range]{width:100%}
   <section class="screen" id="s-flags">
     <div class="card">
       <h2>Qualitative flags — material by nature at any amount</h2>
-      <p class="hint">A flag is not a decision: every flagged item goes to the auditor, is never cleared by the clearly-trivial filter, and is never judged on amount alone. For each item, confirm whether it applies and record the <b>origin of the matter</b> — past practice or newly identified this year — before the report is generated.</p>
+      <p class="hint">A flag is not a decision: every flagged item goes to the auditor, is never cleared by the clearly-trivial filter, and is never judged on amount alone. For each item, confirm whether it applies. The three core matters are flagged by default and need nothing further — no origin of the matter and no separate auditor confirmation is recorded for them.</p>
       <div id="flagList"></div>
     </div>
   </section>
@@ -336,13 +336,15 @@ function detectType(){
  if(S.pbt>0)return{t:'profit',note:'Detected from data: profit-oriented (PBT is positive).'};
  return{t:S.type,note:'Detection inconclusive — auditor to confirm the entity type.'};
 }
-// FLAGS COUNTER RULE: only the THREE core qualitative flags count by default — the
-// counter reads “confirmed / 3”. The other twelve stay OPTIONAL: an optional flag joins
-// the count the moment the auditor selects it on Screen 3 (marks it “Yes — flagged”, or
-// confirms it), and leaves the count again if it is set back to “Not identified” while
-// unconfirmed. So 2 optionals selected → / 5; 3 optionals selected → / 6 — automatically.
+// FLAGS COUNTER RULE: only the THREE core qualitative flags count by default. The
+// three core flags carry no auditor-status and no origin fields — being flagged IS
+// their okay state, so each core flag counts as selected while it stays flagged. The
+// other twelve stay OPTIONAL: an optional flag joins the count the moment the auditor
+// selects it on Screen 3 (marks it “Yes — flagged”, or confirms it), and leaves the
+// count again if it is set back to “Not identified” while unconfirmed. So 2 optionals
+// selected → / 5; 3 optionals selected → / 6 — automatically.
 function flagCounted(f,i){return i<3||f.applies||f.confirmed;}
-function flagTotals(){var n=0,c=0;S.flags.forEach(function(f,i){if(flagCounted(f,i)){n++;if(f.confirmed)c++;}});return{c:c,n:n};}
+function flagTotals(){var n=0,c=0;S.flags.forEach(function(f,i){if(flagCounted(f,i)){n++;if(i<3?f.applies:f.confirmed)c++;}});return{c:c,n:n};}
 function render(){
  enforceBench();
  var o=overall(),p=perf(),t=trivial();
@@ -377,7 +379,7 @@ function render(){
  document.querySelector('#benchTable tbody').innerHTML=rows;
  // flags badge — 3 core flags + any optional flags the auditor has selected
  var ft=flagTotals();
- document.getElementById('flagBadge').textContent='Flags: '+ft.c+' / '+ft.n+' confirmed';
+ document.getElementById('flagBadge').textContent='Flags: '+ft.c+' / '+ft.n+' selected';
  refreshOutputLock();
 }
 function renderFlags(){
@@ -388,11 +390,16 @@ function renderFlags(){
  var otherWrap=null,otherList=null;
  S.flags.forEach(function(f,i){
   var d=document.createElement('details');if(i<3)d.open=true;
-  d.innerHTML='<summary>'+(i+1)+'. '+f.name+' '+(f.confirmed?'<span class="badge b-ok">Confirmed</span>':'<span class="badge b-warn">To confirm</span>')+'</summary>'+
+  // The THREE core flags carry ONLY the “Yes — flagged” choice: no origin of the
+  // matter and no auditor status — flagged is their okay state, and all three are
+  // flagged by default. The optional flags below keep their origin/status fields.
+  var badge=i<3?(f.applies?'<span class="badge b-ok">Flagged</span>':'<span class="badge b-navy">Not identified</span>'):(f.confirmed?'<span class="badge b-ok">Confirmed</span>':'<span class="badge b-warn">To confirm</span>');
+  var appSel='<div><label>Applies to this engagement?</label><select data-i="'+i+'" class="fApp"><option value="1"'+(f.applies?' selected':'')+'>Yes — flagged</option><option value="0"'+(!f.applies?' selected':'')+'>Not identified</option></select></div>';
+  d.innerHTML='<summary>'+(i+1)+'. '+f.name+' '+badge+'</summary>'+
   '<p class="hint">'+f.why+'</p>'+
-  '<div class="grid3"><div><label>Applies to this engagement?</label><select data-i="'+i+'" class="fApp"><option value="1"'+(f.applies?' selected':'')+'>Yes — flagged</option><option value="0"'+(!f.applies?' selected':'')+'>Not identified</option></select></div>'+
+  (i<3?appSel:'<div class="grid3">'+appSel+
   '<div><label>Origin of the matter</label><select data-i="'+i+'" class="fOrg"><option'+(f.origin==='Past practice'?' selected':'')+'>Past practice</option><option'+(f.origin==='Newly identified this year'?' selected':'')+'>Newly identified this year</option></select></div>'+
-  '<div><label>Auditor status</label><select data-i="'+i+'" class="fConf"><option value="0"'+(!f.confirmed?' selected':'')+'>To confirm</option><option value="1"'+(f.confirmed?' selected':'')+'>Confirmed by auditor</option></select></div></div>';
+  '<div><label>Auditor status</label><select data-i="'+i+'" class="fConf"><option value="0"'+(!f.confirmed?' selected':'')+'>To confirm</option><option value="1"'+(f.confirmed?' selected':'')+'>Confirmed by auditor</option></select></div></div>');
   if(i<3){el.appendChild(d);}
   else{
    if(!otherWrap){
@@ -403,7 +410,7 @@ function renderFlags(){
    otherList.appendChild(d);
   }
  });
- el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';render();};});
+ el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';renderFlags();render();};});
  el.querySelectorAll('.fOrg').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].origin=s.value;};});
  el.querySelectorAll('.fConf').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].confirmed=s.value==='1';renderFlags();render();};});
 }
@@ -928,7 +935,7 @@ document.getElementById('runAll').onclick=function(){
  notes.push('Qualitative flags raised: '+flagged.length+' — each is material by nature at any amount and is never cleared by the clearly trivial threshold.');
  if(S.revisions.length)notes.push('Revisions on record: '+S.revisions.length+' — performance materiality and the clearly trivial threshold have been recomputed from the revised overall amount (cascade applied); the effect on procedures is recorded in the log.');
  else notes.push('Revision log: no relevant revisions have been made.');
- if(S.flags.some(function(f,i){return flagCounted(f,i)&&!f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 3 — the report is not generated until each item is confirmed.');
+ if(S.flags.some(function(f,i){return i>=3&&flagCounted(f,i)&&!f.confirmed;}))needs.push('Confirm the auditor status of each optional qualitative flag selected on Screen 3 — the three core flags need no confirmation; being flagged is enough.');
  if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Dashboard).');
  if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 2).');
  var html='<h3>Chain check</h3><ul>'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
@@ -1081,9 +1088,9 @@ function buildXlsxBytes(){
  // Part 4 — Qualitative
  bandRow('Part 4 — Qualitative');
  rowXml(30,[{c:0,s:5,v:'Flag'},{c:1,s:5,v:'Why material by nature',mergeTo:2},{c:3,s:5,v:'Applies'},{c:4,s:5,v:'Origin of the matter'},{c:5,s:5,v:'Status'}]);
- S.flags.forEach(function(f){
-  rowXml(estH([[f.name,34],[f.why,31],[f.origin,13]]),[
-   {c:0,s:6,v:f.name},{c:1,s:6,v:f.why,mergeTo:2},{c:3,s:10,v:f.applies?'Flagged':'Not identified'},{c:4,s:6,v:f.origin},{c:5,s:6,v:f.confirmed?'Confirmed by auditor':'AUDITOR TO CONFIRM'}]);
+ S.flags.forEach(function(f,i){
+  rowXml(estH([[f.name,34],[f.why,31],[i<3?'—':f.origin,13]]),[
+   {c:0,s:6,v:f.name},{c:1,s:6,v:f.why,mergeTo:2},{c:3,s:10,v:f.applies?'Flagged':'Not identified'},{c:4,s:6,v:i<3?'—':f.origin},{c:5,s:6,v:i<3?(f.applies?'Flagged':'Not identified'):(f.confirmed?'Confirmed by auditor':'AUDITOR TO CONFIRM')}]);
  });
  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
  '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
@@ -1122,7 +1129,7 @@ function reportHTML(){
  var navy='background:#1F3864;color:#ffffff;font-family:Arial;text-align:center;padding:4px;';
  var navyL='background:#1F3864;color:#ffffff;font-family:Arial;text-align:left;padding:4px;';
  var bd='border:1px solid #1F3864;padding:3px;';
- var applied=S.flags.filter(function(f){return f.applies;});
+ var applied=S.flags.map(function(f,i){return{f:f,i:i};}).filter(function(x){return x.f.applies;});
  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:8mm}@page Section1{size:595.3pt 841.9pt;margin:22.7pt;mso-header-margin:14pt;mso-footer-margin:14pt}div.Section1{page:Section1}body{font-family:Georgia,serif;font-size:9pt;line-height:1.12;color:#16202b}p{margin:2px 0}h1{font-family:Arial;font-size:13pt;text-align:center;color:#1F3864;margin:1px}h2{'+navyL+'text-align:left;font-size:10pt;padding-left:12px;margin:4px 0 2px}table{border-collapse:collapse;width:100%;margin:2px 0}th{'+navy+'border:2.5pt solid #FFFFFF}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body><div class="Section1">'+
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
@@ -1130,7 +1137,7 @@ function reportHTML(){
  [['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return '<tr><td>'+benchLabel(x[0])+'</td><td class="n">'+fmt(benchAmount(x[0]))+'</td><td class="c" style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="n">'+fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td></tr>';}).join('')+'</table><p><b>Why chosen:</b> '+document.getElementById('wReason').value+'</p>'+
  '<p><b>Figure sources:</b><br>'+['pbt','rev','assets','equity'].map(function(k){return benchLabel(k)+' — '+figSrcText(k);}).join('<br>')+'</p>'+
  '<h2 style="text-align:left">&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>'+benchLabel(S.bench)+' × '+S.pct+'%</td><td class="n">'+fmt(overall())+'</td></tr><tr><td>Performance materiality</td><td>'+S.pmPct+'% of overall</td><td class="n">'+fmt(perf())+'</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall — accumulation filter only</td><td class="n">'+fmt(trivial())+'</td></tr></table>'+
- '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th><th>Origin of the matter</th></tr>'+applied.map(function(f){return '<tr><td>'+f.name+'</td><td>'+f.why+'</td><td>'+f.origin+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
+ '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th><th>Origin of the matter</th></tr>'+applied.map(function(x){return '<tr><td>'+x.f.name+'</td><td>'+x.f.why+'</td><td>'+(x.i<3?'—':x.f.origin)+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
  '<h2 style="text-align:left">&nbsp; 5 &nbsp; Revision Log</h2>'+(S.revisions.length?'<table><tr><th>Date</th><th>Trigger</th><th>Old overall (PKR)</th><th>New overall (PKR)</th><th>Reason</th></tr>'+S.revisions.map(function(r){return '<tr><td>'+r.date+'</td><td>'+r.trigger+'</td><td class="n">'+fmt(r.old)+'</td><td class="n">'+fmt(r.neu)+'</td><td>'+r.reason+'</td></tr>';}).join('')+'</table>':'<p>No relevant revisions have been made.</p>')+
  '<h2 style="text-align:left">&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></div></body></html>';
 }
@@ -1190,8 +1197,8 @@ document.getElementById('dlPdf').onclick=function(){
   para('Why chosen: '+document.getElementById('wReason').value,10);
   ['pbt','rev','assets','equity'].forEach(function(k){para('Figure source — '+benchLabel(k)+': '+figSrcText(k),9.5);});
   band('3  Materiality Levels');table(['Level','Basis','Amount (PKR)'],[['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',fmt(overall())],['Performance materiality',S.pmPct+'% of overall',fmt(perf())],['Clearly trivial threshold','5% of overall — accumulation filter only',fmt(trivial())]],[50,76,48],['l','l','r']);
-  band('4  Qualitative Considerations');var ap=S.flags.filter(function(f){return f.applies;});
-  if(ap.length){table(['Flag','Why material by nature','Origin of the matter'],ap.map(function(f){return[f.name,f.why,f.origin];}),[56,80,38],['l','l','l']);}else para('No qualitative matters flagged for this engagement.');
+  band('4  Qualitative Considerations');var ap=S.flags.map(function(f,i){return{f:f,i:i};}).filter(function(x){return x.f.applies;});
+  if(ap.length){table(['Flag','Why material by nature','Origin of the matter'],ap.map(function(x){return[x.f.name,x.f.why,x.i<3?'—':x.f.origin];}),[56,80,38],['l','l','l']);}else para('No qualitative matters flagged for this engagement.');
   band('5  Revision Log');if(S.revisions.length){table(['Date','Trigger','Old (PKR)','New (PKR)','Reason'],S.revisions.map(function(r){return[r.date,r.trigger,fmt(r.old),fmt(r.neu),r.reason];}),[24,32,32,32,54],['l','l','r','r','l']);}else para('No relevant revisions have been made.');
   band('6  Conclusion');para('Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.');
   var pages=doc.getNumberOfPages();
