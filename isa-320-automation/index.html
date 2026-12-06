@@ -106,7 +106,7 @@ input[type=range]{width:100%}
   <section class="screen on" id="s-dash">
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
-      <p>Attach the client's accounts (PDF or Excel) and press one button. The tool searches the whole file <b>by label</b> for revenue, profit before tax, total assets and equity, and shows the exact figures here for checking. The only judgement asked of you is the benchmark.</p>
+      <p>Attach the client's accounts (PDF or Excel) and press one button. The tool searches the whole file <b>by label</b> for revenue and profit before tax; where a file carries no “Total assets” / “Total equity” label it <b>computes</b> them instead — total assets from the assets-side footing (non-current + current subtotals, agreed to the balancing total) and equity by the accounting equation (balancing total − non-current − current liabilities) — and shows the working next to each figure here for checking. The only judgement asked of you is the benchmark.</p>
       <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures &amp; confirm the benchmark</span></div>
       <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
@@ -443,16 +443,64 @@ function docScale(text){
  if(/in millions/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
  return{mult:1,note:''};
 }
+function lastBigNum(str){
+ var re=/\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?|\(?-?\d{4,}(?:\.\d+)?\)?/g,m,last=null;
+ while((m=re.exec(str))!==null){var v=parseNum(m[0]);if(v!==null)last=v;}
+ return last;
+}
+function isNCA(l){return /non[-\s]?current\s+assets/i.test(l);}
+function isCA(l){return /current\s+assets/i.test(l)&&!/non[-\s]?current/i.test(l);}
+function subtotalCands(lines,pred){
+ var out=[];
+ for(var i=0;i<lines.length;i++){
+  if(!pred(lines[i]))continue;
+  var v=lastBigNum(lines[i]);if(v!==null)out.push(v);
+  for(var n=i+1;n<Math.min(i+4,lines.length);n++){
+   if(numOnlyLine(lines[n])){var v2=firstNum(lines[n]);if(v2!==null)out.push(v2);break;}
+  }
+ }
+ return out;
+}
+function sectionLast(lines,startPred,endPred){
+ var inSec=false,last=null;
+ for(var i=0;i<lines.length;i++){
+  if(startPred(lines[i])){inSec=true;continue;}
+  if(inSec&&endPred(lines[i]))break;
+  if(inSec&&numOnlyLine(lines[i])){var v=firstNum(lines[i]);if(v!==null)last=v;}
+ }
+ return last;
+}
 function bsFallback(text,key){
  var lines=text.split(/\n/);var i,j,m,h,n;
  if(key==='assets'){
-  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:false};}
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
+  // No “Total assets” label anywhere: build it from the non-current + current subtotals and agree the sum to the bare balancing total printed in the file (left total = right total).
+  var nca=subtotalCands(lines,isNCA),ca=subtotalCands(lines,isCA);
+  var secN=sectionLast(lines,isNCA,isCA);if(secN!==null)nca.push(secN);
+  var secC=sectionLast(lines,isCA,function(l){return /total\s+equity|total\s+liabilit/i.test(l);});if(secC!==null)ca.push(secC);
+  var totals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv=firstNum(lines[i]);if(tv!==null)totals.push(tv);}}
+  var best=null;
+  nca.forEach(function(a){ca.forEach(function(b){var s=a+b;if(totals.indexOf(s)>=0&&(!best||s>best.sum))best={sum:s,a:a,b:b};});});
+  if(best)return{value:best.sum,context:'Non-current assets '+fmt(best.a)+' + Current assets '+fmt(best.b)+' — agrees to the bare balance-sheet total '+fmt(best.sum)+' printed in the file (the file has no “Total assets” label)',confident:true};
+  if(nca.length&&ca.length)return{value:nca[nca.length-1]+ca[ca.length-1],context:'Non-current assets + Current assets subtotals added — the file has no “Total assets” label and no printed total to agree the sum to',confident:false};
  }
  if(key==='equity'){
+  // Equity is everything on the equity-and-liabilities side ABOVE the liabilities — share capital, all reserves (revenue, capital, demerger) and un-appropriated profit — not a label search.
+  var S=null;
   for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves/i);if(!h)continue;
-   var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null)return{value:hv,context:lines[j].trim().replace(/\s+/g,' ')+'  (section subtotal — the file has no “Total equity” label)',confident:false};
-   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var sv=firstNum(lines[n]);if(sv!==null)return{value:sv,context:'Share Capital and Reserves subtotal — the standalone total line under that section (the file has no “Total equity” label)',confident:false};}}
+   var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null){S=hv;break;}
+   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var sv=firstNum(lines[n]);if(sv!==null){S=sv;break;}}}
+   if(S!==null)break;
   }
+  // Accounting equation: Equity = balancing total − non-current liabilities − current liabilities.
+  var ncl=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
+  var cl=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
+  var tvals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv2=firstNum(lines[i]);if(tv2!==null)tvals.push(tv2);}var mm=lines[i].match(/total equity and liabilities/i);if(mm){var tv3=firstNum(lines[i].slice(mm.index+mm[0].length));if(tv3!==null)tvals.push(tv3);}}
+  var eqMatch=null,eqBest=null;
+  tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
+  if(S!==null&&eqMatch)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — agrees with the accounting equation: balancing total '+fmt(eqMatch.T)+' − non-current liabilities '+fmt(eqMatch.a)+' − current liabilities '+fmt(eqMatch.b)+' = '+fmt(S)+' (no “Total equity” label in the file)',confident:true};
+  if(S!==null)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — the footing of the equity section: share capital + all reserves + un-appropriated profit (the file has no “Total equity” label)',confident:true};
+  if(eqBest)return{value:eqBest.e,context:'Computed by the accounting equation (no “Total equity” label in the file): balancing total '+fmt(eqBest.T)+' − non-current liabilities '+fmt(eqBest.a)+' − current liabilities '+fmt(eqBest.b)+' = '+fmt(eqBest.e),confident:true};
  }
  return null;
 }
@@ -460,7 +508,10 @@ function extractAll(text){
  var sc=docScale(text);var found={};
  ['pbt','rev','assets','equity'].forEach(function(k){
   var f=findFig(text,FIGLABELS[k],k);
-  if(!f&&(k==='assets'||k==='equity'))f=bsFallback(text,k);
+  if(k==='assets'||k==='equity'){
+   var fb=bsFallback(text,k);
+   if(fb&&(!f||(!f.confident&&fb.confident)))f=fb;
+  }
   if(f)f={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};
   found[k]=f;
  });
@@ -649,21 +700,20 @@ document.getElementById('dlPdf').onclick=function(){
 };
 // Extraction self-test — 13 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft)
 var TESTCASES=[
- {name:"Hunza Sugar Mills (Pvt.) Limited — the owner's real draft accounts, Sep 2026 (two-column balance sheet, merged lines, no “Total assets” / “Total equity” labels, note numbers, loss in brackets)",kind:'Real PDF text',exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
+ {name:"Hunza Sugar Mills (Pvt.) Limited — the owner's real draft accounts, Sep 2026 (two-column balance sheet, merged lines, NO “Total assets”, “Total equity” or “Total equity and liabilities” label anywhere — assets must come from the assets-side footing, equity from the accounting equation)",kind:'Real PDF text',needConf:true,exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
   'Hunza Sugar Mills (Pvt.) Limited',
   'Statement of Financial Position as at 30 September 2026',
   'EQUITY AND LIABILITIES',
   'Share Capital and Reserves',
-  'Issued, subscribed and paid-up capital 1,500,000,000',
-  'Revenue Reserve 17 Intangible assets 62,555,701',
-  'Accumulated profit 7,083,583,052',
+  'Issued, subscribed and paid-up share capital 2,513,560,000',
+  'Capital reserve 21,850,382',
+  'Demerger reserve 6,048,172,670',
   '8,583,583,052',
-  'Non-current liabilities 5,000,000,000',
-  'Current liabilities 10,589,149,586',
-  'Total equity and liabilities 24,172,732,638',
+  'Non-current liabilities 57,159,098',
+  'Current liabilities 15,531,990,488',
   'ASSETS',
-  'Non-current assets 20,000,000,000',
-  'Current assets 4,172,732,638',
+  'Non-current assets 12,655,897,769',
+  'Current assets 11,516,834,869',
   '24,172,732,638',
   'Statement of Profit or Loss for the year ended 30 September 2026',
   'Sales - net 33 25,868,891,242',
@@ -704,7 +754,7 @@ function runSelfTest(){
   var ex=extractAll(tc.text);var rows='';
   [['pbt','Profit before tax'],['rev','Revenue'],['assets','Total assets'],['equity','Total equity']].forEach(function(pr){
    var k=pr[0];var exp=tc.exp[k];var got=ex.found[k]?ex.found[k].value:null;
-   var ok=(exp===got);total++;if(ok)passed++;
+   var ok=(exp===got)&&(!tc.needConf||exp===null||!!(ex.found[k]&&ex.found[k].confident));total++;if(ok)passed++;
    rows+='<tr><td>'+pr[1]+'</td><td class="num">'+(exp===null?'Not in file':fmt(exp))+'</td><td class="num">'+(got===null?'Not found':fmt(got))+'</td><td style="text-align:center">'+(ok?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';
   });
   if(tc.expOverall){
@@ -716,7 +766,7 @@ function runSelfTest(){
   }
   html+='<h3>Case '+(idx+1)+' — '+esc(tc.name)+' <span class="badge b-navy">'+tc.kind+'</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Figure</th><th>Expected (PKR)</th><th>Picked (PKR)</th><th>Result</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
  });
- document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — 13 cases × 4 figures, plus the Hunza waterfall check.</p>'+html;
+ document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — 13 cases × 4 figures, plus the Hunza waterfall check. Case 1 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing; accounting equation), not hunted by label.</p>'+html;
 }
 document.getElementById('runTest').onclick=runSelfTest;
 S._lastOverall=overall();
