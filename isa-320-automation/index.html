@@ -106,7 +106,7 @@ input[type=range]{width:100%}
   <section class="screen on" id="s-dash">
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
-      <p>Attach the client's accounts (PDF or Excel) and press one button. The tool searches the whole file <b>by label</b> for revenue and profit before tax; where a file carries no “Total assets” / “Total equity” label it <b>computes</b> them instead — total assets from the assets-side footing (non-current + current subtotals, agreed to the balancing total) and equity by the accounting equation (balancing total − non-current − current liabilities) — and shows the working next to each figure here for checking. The only judgement asked of you is the benchmark.</p>
+      <p>Attach the client's accounts (PDF or Excel) and press one button. The tool searches the whole file <b>by label</b> for revenue and profit before tax; where a file carries no “Total assets” / “Total equity” label it <b>computes</b> them instead — total assets from the assets-side footing (non-current + current subtotals, agreed to the balancing total) and equity by the accounting equation (balancing total − non-current − current liabilities). Two cross-checks run whenever the file carries the full set of statements: <b>equity is agreed to the closing total of the statement of changes in equity</b> — the equity on the balance-sheet face must equal that total, so either statement can supply the figure — and <b>profit before tax is agreed to the first figure of the cash-flow statement</b> when it is prepared under the indirect method, where that opening figure is profit before tax itself. The working is shown next to each figure here for checking. The only judgement asked of you is the benchmark.</p>
       <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures &amp; confirm the benchmark</span></div>
       <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
@@ -178,8 +178,8 @@ input[type=range]{width:100%}
       </div>
     </div>
     <div class="card">
-      <h2>Extraction self-test — 13 messy cases</h2>
-      <p class="hint">Case 1 is the owner's real file — Hunza Sugar Mills (Pvt.) Limited, draft accounts for September 2026 — followed by twelve deliberately messy raw-data cases (PDF-style text and Excel-style CSV) embedded in this page. Press the button: the same extractor used by the upload above runs on each case and reports, figure by figure, what it picked against what it should pick. Nothing here changes the engagement figures.</p>
+      <h2>Extraction self-test — 15 messy cases</h2>
+      <p class="hint">Case 1 is the owner's real file — Hunza Sugar Mills (Pvt.) Limited, draft accounts for September 2026 — followed by fourteen deliberately messy raw-data cases (PDF-style text and Excel-style CSV) embedded in this page, including a full five-statement set where equity is agreed to the statement of changes in equity and profit before tax to the indirect-method cash-flow statement. Press the button: the same extractor used by the upload above runs on each case and reports, figure by figure, what it picked against what it should pick. Nothing here changes the engagement figures.</p>
       <div class="btnrow"><button class="btn" id="runTest">Run self-test</button></div>
       <div id="testOut" style="margin-top:10px"></div>
     </div>
@@ -504,6 +504,36 @@ function bsFallback(text,key){
  }
  return null;
 }
+function cfPbt(text){
+ // Indirect-method cash-flow statement: the FIRST figure under operating activities is profit before tax itself — it must agree with the P&L face, and can supply PBT when the P&L face carries no PBT line.
+ var lines=text.split(/\n/);var start=-1;
+ for(var i=0;i<lines.length;i++){if(/statement of cash flows|cash flow statement/i.test(lines[i])){start=i;break;}}
+ if(start<0)return null;
+ var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}tax/i,/profit before taxation/i,/profit before tax/i,/\(loss\)\s*before\s*tax/i,/loss before taxation/i,/loss before tax/i,/(profit|loss)\s+before[^0-9\n]{0,45}tax/i];
+ for(var j=start+1;j<Math.min(start+16,lines.length);j++){
+  if(/cash flows from investing/i.test(lines[j]))break;
+  for(var r=0;r<res.length;r++){var m=lines[j].match(res[r]);if(!m)continue;
+   var v=firstNum(lines[j].slice(m.index+m[0].length));
+   if(v===null){for(var n=j+1;n<Math.min(j+3,lines.length);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}}}
+   if(v!==null)return{value:v,context:lines[j].trim().replace(/\s+/g,' ')};
+  }
+ }
+ return null;
+}
+function socieEquity(text){
+ // Statement of changes in equity: its CLOSING total must equal the equity on the balance-sheet face — either statement can supply the equity figure.
+ var lines=text.split(/\n/);var start=-1;
+ for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
+ if(start<0)return null;
+ var end=lines.length;
+ for(var j=start+1;j<lines.length;j++){if(/statement of (financial position|profit or loss|cash flows)|notes to the/i.test(lines[j])){end=j;break;}}
+ var bal=null,tot=null;
+ for(var k=start;k<end;k++){var l=lines[k];
+  if(/balance (at|as at)|closing balance/i.test(l)){var v=lastBigNum(l);if(v!==null)bal={value:v,context:l.trim().replace(/\s+/g,' ')};}
+  else if(/^\s*total\b/i.test(l)){var v2=lastBigNum(l);if(v2!==null)tot={value:v2,context:l.trim().replace(/\s+/g,' ')};}
+ }
+ return bal||tot;
+}
 function extractAll(text){
  var sc=docScale(text);var found={};
  ['pbt','rev','assets','equity'].forEach(function(k){
@@ -512,9 +542,29 @@ function extractAll(text){
    var fb=bsFallback(text,k);
    if(fb&&(!f||(!f.confident&&fb.confident)))f=fb;
   }
-  if(f)f={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};
   found[k]=f;
  });
+ // Cross-check 1 — PBT against the first figure of an indirect-method cash-flow statement.
+ var cfp=cfPbt(text);
+ if(cfp){
+  if(found.pbt){
+   if(cfp.value===found.pbt.value){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
+   else if(found.pbt.confident){found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs; the profit-or-loss figure is used';}
+  } else {
+   found.pbt={value:cfp.value,context:'Taken from the cash-flow statement — under the indirect method its first figure under operating activities is profit before tax: “'+cfp.context+'” (no profit-before-tax line was found on the profit-or-loss face)',confident:true};
+  }
+ }
+ // Cross-check 2 — equity against the closing total of the statement of changes in equity.
+ var soe=socieEquity(text);
+ if(soe){
+  if(found.equity){
+   if(soe.value===found.equity.value){found.equity.confident=true;found.equity.context+=' — cross-checked: agrees with the closing total of the statement of changes in equity: “'+soe.context+'”';}
+   else{found.equity.context+=' — note: the statement of changes in equity closes at '+fmt(soe.value)+', which differs from the balance-sheet face; the face figure is used — please check';}
+  } else {
+   found.equity={value:soe.value,context:'Taken from the statement of changes in equity — its closing total: “'+soe.context+'” (no equity total was found on the balance-sheet face; the closing total there must equal the equity on the face)',confident:true};
+  }
+ }
+ ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];if(f)found[k]={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};});
  return{found:found,scale:sc};
 }
 var pendingSuggest=null;
@@ -746,7 +796,43 @@ var TESTCASES=[
  {name:'PBT is a loss, revenue present (Turnover)',kind:'PDF text',exp:{pbt:-15000000,rev:850000000,assets:900000000,equity:300000000},text:[
   'Turnover 850,000,000','(Loss) before taxation (15,000,000)','Total assets 900,000,000','Total equity 300,000,000'].join('\n')},
  {name:'Figures only on the balance-sheet face — nothing on the P&L face',kind:'PDF text',exp:{pbt:null,rev:null,assets:1250000000,equity:620000000},text:[
-  'Statement of financial position','Total assets 1,250,000,000','Total equity 620,000,000','Total equity and liabilities 1,870,000,000'].join('\n')}
+  'Statement of financial position','Total assets 1,250,000,000','Total equity 620,000,000','Total equity and liabilities 1,870,000,000'].join('\n')},
+ {name:'All five statements — equity agreed to the statement of changes in equity, PBT agreed to the indirect-method cash-flow statement',kind:'PDF text',exp:{pbt:42000000,rev:850000000,assets:1250000000,equity:620000000},text:[
+  'Theta Mills (Pvt) Limited',
+  'Statement of profit or loss',
+  'Revenue 850,000,000',
+  'Profit before taxation 42,000,000',
+  'Statement of financial position',
+  'Total assets 1,250,000,000',
+  'Total equity 620,000,000',
+  'Statement of changes in equity',
+  'Balance at 1 July 2025 500,000,000 90,000,000 590,000,000',
+  'Profit for the year 30,000,000 30,000,000',
+  'Balance at 30 June 2026 500,000,000 120,000,000 620,000,000',
+  'Statement of cash flows',
+  'Cash flows from operating activities',
+  'Profit before taxation 42,000,000',
+  'Adjustments for non-cash items 5,000,000'].join('\n')},
+ {name:'Equity only in the statement of changes in equity; PBT only as the first cash-flow figure (indirect method) — no PBT line and no equity total on the faces',kind:'PDF text',exp:{pbt:-25000000,rev:700000000,assets:900000000,equity:600000000},text:[
+  'Omega Plastics (Pvt) Limited',
+  'Statement of financial position',
+  'Total assets 900,000,000',
+  'Share capital 400,000,000',
+  'Revenue reserve 150,000,000',
+  'Un-appropriated profit 50,000,000',
+  'Long-term loans 200,000,000',
+  'Trade and other payables 100,000,000',
+  'Statement of profit or loss',
+  'Revenue 700,000,000',
+  'Loss after taxation (30,000,000)',
+  'Statement of changes in equity',
+  'Balance at 1 July 2025 380,000,000 140,000,000 520,000,000',
+  'Balance at 30 June 2026 400,000,000 200,000,000 600,000,000',
+  'Statement of cash flows',
+  'Cash flows from operating activities',
+  'Loss before taxation (25,000,000)',
+  'Adjustments for:',
+  'Depreciation 10,000,000'].join('\n')}
 ];
 function runSelfTest(){
  var total=0,passed=0,html='';
@@ -766,7 +852,7 @@ function runSelfTest(){
   }
   html+='<h3>Case '+(idx+1)+' — '+esc(tc.name)+' <span class="badge b-navy">'+tc.kind+'</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Figure</th><th>Expected (PKR)</th><th>Picked (PKR)</th><th>Result</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
  });
- document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — 13 cases × 4 figures, plus the Hunza waterfall check. Case 1 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing; accounting equation), not hunted by label.</p>'+html;
+ document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall check. Case 1 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing; accounting equation), not hunted by label.</p>'+html;
 }
 document.getElementById('runTest').onclick=runSelfTest;
 S._lastOverall=overall();
