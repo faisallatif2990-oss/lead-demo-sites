@@ -626,7 +626,7 @@ var FIGLABELS={
  // Mark-up / return / interest earned — that top line IS its revenue,
  // whatever the business is called. "Earned" is the word that matters:
  // a mark-up / interest EXPENSED line is an expense and never matches.
- /mark[-\s]?up\s*\/\s*return\s*\/\s*interest\s+earned/i,/mark[-\s]?up\s*\/\s*interest\s+earned/i,/mark[-\s]?up\s+earned/i,/interest\s+earned/i,/return\s+earned/i,/fee\s+and\s+commission\s+income/i],
+ /mark[-\s\u2013\u2014\u2011]?up\s*\/\s*return\s*\/\s*interest\s+earned/i,/mark[-\s\u2013\u2014\u2011]?up\s*\/\s*interest\s+earned/i,/mark[-\s\u2013\u2014\u2011]?up\s+earned/i,/interest\s+earned/i,/return\s+earned/i,/fee\s+and\s+commission\s+income/i],
  assets:[/total assets/i,/^\s*assets\b/i],
  equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
@@ -1383,9 +1383,9 @@ function findRevenue(text){
  // (other income, after cost of sales) is never taken, and the arithmetic
  // and net passes above keep settling trading faces exactly as before.
  var firstExp=-1;
- for(var e1=0;e1<seg.length;e1++){if(/cost of (sales|revenue|services)|cost of goods sold|mark[-\s]?up\s*\/\s*return\s*\/\s*interest\s+expensed|mark[-\s]?up\s+expensed|interest\s+expensed|operating expenses|administrative expenses|finance cost/i.test(seg[e1])){firstExp=e1;break;}}
+ for(var e1=0;e1<seg.length;e1++){if(/cost of (sales|revenue|services)|cost of goods sold|mark[-\s\u2013\u2014\u2011]?up\s*\/\s*return\s*\/\s*interest\s+expensed|mark[-\s\u2013\u2014\u2011]?up\s+expensed|interest\s+expensed|operating expenses|administrative expenses|finance cost/i.test(seg[e1])){firstExp=e1;break;}}
  for(var t1=0;t1<cands.length;t1++){
-  if(!/(mark[-\s]?up|interest|return)\s+earned|fee\s+and\s+commission\s+income/i.test(cands[t1].line))continue;
+  if(!/(mark[-\s\u2013\u2014\u2011]?up|interest|return)\s+earned|fee\s+and\s+commission\s+income/i.test(cands[t1].line))continue;
   if(firstExp>=0&&cands[t1].i>=firstExp)continue;
   var tv1=plColVal(cands[t1].nums);
   if(tv1!==null&&tv1>0)return{value:tv1,context:cands[t1].line.trim().replace(/\s+/g,' ')+' — the FIRST income line of the profit-or-loss face (mark-up / return / interest earned): for a bank this top line is the revenue, before mark-up expensed — a “net” line below it is a subtotal after that expense, never the top line',confident:true};
@@ -1530,6 +1530,33 @@ function scaleOfHeader(h){
  if(/rupees|\brs\.?\b/i.test(h))return 1;
  return null;
 }
+// G-9 — SCALE FROM THE FACE'S OWN LINES: a scale word on its own
+// ("'000", "thousand", "million", "billion", "hundred") states the scale,
+// without any other word needed. regionScale scans a statement region's
+// first 60 lines, line by line and line-pair by line-pair (a declaration
+// split across two lines in pdf.js order still reads), and the FIRST strong
+// declaration in the region is that region's scale. The declaration sits
+// in the face's year-header row, which can sit 10-30 lines below the
+// heading — the old 8-line window missed it, so the whole face was read at
+// units and every figure came out ×1,000 too small (HUBCO, ATRL, UBL).
+// A bare "Rupees" line declares units only when no strong declaration
+// appears in those 60 lines.
+function scaleStrong(h){
+ if(/\bmillions?\b/i.test(h))return 1000000;
+ if(/\bbillions?\b/i.test(h))return 1000000000;
+ if(/['’‘]\s?000|in thousands?/i.test(h))return 1000;
+ if(/in hundreds?/i.test(h))return 100;
+ return null;
+}
+function regionScale(lines,start,end){
+ var lim=Math.min(start+60,end),plainRupees=false;
+ for(var i=start;i<lim;i++){
+  var s=scaleStrong(lines[i]);if(s!==null)return s;
+  if(i+1<lim){var s2=scaleStrong(lines[i]+' '+lines[i+1]);if(s2!==null)return s2;}
+  if(/rupees|\brs\.?\b/i.test(lines[i]))plainRupees=true;
+ }
+ return plainRupees?1:null;
+}
 var REGION_HEADS=[[/statement of financial position|balance sheet/i,'bs'],[/^financial position$/i,'bs'],[/statement of profit or loss|income statement|statement of financial performance|statement of income and expenditure/i,'pl'],[/^profit or loss$/i,'pl'],[/^profit and loss( account)?$/i,'pl'],[/^statement of p\s*&\s*l/i,'pl'],[/^p\s*&\s*l$/i,'pl'],[/statement of changes in equity/i,'eq'],[/statement of cash flows|cash flow statement/i,'cf'],[/statement of comprehensive income/i,'pl'],[/notes to the/i,'notes'],[/directors.? report|auditor/i,'report']];
 function isHeadingLine(l){
  var t=String(l).trim();
@@ -1548,8 +1575,9 @@ function prescaleText(text){
  starts.push(lines.length);
  var declared=[],mults=[];
  for(var r=0;r<starts.length-1;r++){
-  var hdr=lines.slice(starts[r],Math.min(starts[r]+8,starts[r+1])).join(' ');
-  var d=scaleOfHeader(hdr);
+  // G-9: the scale is read from the region's own lines (its year-header
+  // row), not from the first 8 lines below the heading — see regionScale.
+  var d=regionScale(lines,starts[r],starts[r+1]);
   declared.push(d);mults.push(d);
  }
  var distinct=[];declared.forEach(function(d){if(d!==null&&distinct.indexOf(d)<0)distinct.push(d);});
@@ -1652,6 +1680,39 @@ function subtotalCands(lines,pred){
   }
  }
  return out;
+}
+// FOOTING-PAIR FACE RULE (permanent, owner's rule): the balance-sheet
+// face is the place where the assets footing and the equity+liabilities
+// footing print the SAME total. When the heading-based search finds no
+// balancing total, the face is proved by that pair itself: a "Total
+// Assets" line and a "Total Equity and Liabilities" line whose
+// current-year figures are equal ARE the face, and the equal figure IS
+// total assets. A label whose figure sits on the following line (pdf.js
+// splits label and figures) is read from that line, as subtotalCands
+// does. The pair must stand near each other (same statement, a few
+// thousand lines at most in a long report).
+function footingPair(lines){
+ function lineVal(l){
+  var ns=figNums(l);if(!ns||!ns.length)return null;
+  if(DOC_COL_INDEX>0&&ns.length>DOC_COL_INDEX)return ns[DOC_COL_INDEX];
+  return ns[0];
+ }
+ function faceVal(i){
+  var v=lineVal(lines[i]);if(v!==null)return v;
+  for(var n=i+1;n<Math.min(i+4,lines.length);n++){
+   if(numOnlyLine(lines[n])){var v2=lineVal(lines[n]);if(v2!==null)return v2;break;}
+  }
+  return null;
+ }
+ var ta=[],te=[];
+ for(var i=0;i<lines.length;i++){
+  if(/total\s+assets/i.test(lines[i])){var v=faceVal(i);if(v!==null)ta.push({i:i,v:v});}
+  if(/total\s+equity\s*(and|&)\s*liabilities/i.test(lines[i])){var v2=faceVal(i);if(v2!==null)te.push({i:i,v:v2});}
+ }
+ for(var a=0;a<ta.length;a++)for(var b=0;b<te.length;b++){
+  if(ta[a].v===te[b].v&&Math.abs(ta[a].i-te[b].i)<4000)return{bal:ta[a].v,assetsLine:ta[a].i,eqLine:te[b].i};
+ }
+ return null;
 }
 function bsDerive(lines){
  // Footing-only statements (no subtotal or total labels at all): the bare footing row
@@ -2535,6 +2596,19 @@ function extractAll(text){
   var lines=text.split(/\n/);
   var secF=sectionSubs(lines);
   var bal=secF.bal;
+  // FOOTING-PAIR FACE RULE: the face is proved by the footing pair
+  // itself — the "Total assets" line and the "Total equity and
+  // liabilities" line printing the SAME current-year total. The pair
+  // supplies total assets ONLY when no pick exists at all: a summary or
+  // six-year table prints an agreeing pair of its own, so the pair must
+  // never overrule a pick the face search already produced (ATRL/Mari
+  // regressions, round 8). A missing pick is the pair's only case — the
+  // heading-based balancing total may exist and still be wrong (Systems),
+  // so the pair is not gated on it.
+  if(!found.assets){
+   var fp=footingPair(lines);
+   if(fp)found.assets={value:fp.bal,context:'Total assets — the balance-sheet face proved by its own footing: the "Total assets" line and the "Total equity and liabilities" line print the same total '+fmt(fp.bal)+' — the footing of the assets side IS total assets',confident:true};
+  }
   if(found.assets&&bal!==null&&found.assets.value!==bal){
    if(found.assets.value*1000===bal)found.assets={value:bal,context:found.assets.context+' — re-scaled ×1,000: the footing identity (Total assets = Equity + liabilities) failed by a factor of 1,000 at the first reading and holds at this scale',confident:found.assets.confident};
    else if(found.assets.value===bal*1000)found.assets={value:bal,context:found.assets.context+' — re-scaled ÷1,000: the footing identity (Total assets = Equity + liabilities) failed by a factor of 1,000 at the first reading and holds at this scale',confident:found.assets.confident};
