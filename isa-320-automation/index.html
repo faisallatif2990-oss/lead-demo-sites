@@ -1091,11 +1091,15 @@ function faceContentAfter(lines,start,kind){
  var lim=Math.min(lines.length,start+400);
  for(var i=start+1;i<lim;i++){
   var l=lines[i];
-  // G-8a: a RATIO row is never a face line — "Total Assets Turnover Ratio"
-  // carries the words "Total Assets" but its figure line is percentages
-  // (bare 2-digit numbers the counter reads as note numbers), and the old
-  // check passed OGDC's six-year heading on it.
-  if(/ratio/i.test(l))continue;
+  // G-9 (round 9): RATIO is a WORD, never a substring — the old
+  // /ratio/i matched any line carrying "operations" ("opeRATIO ns"),
+  // "corporation", "exploration" or "preparation", so every face line of
+  // a refinery (ATRL: "Profit before income tax ... from refinery
+  // operations") was skipped as a "ratio row", faceContentAfter found no
+  // face at all, the revenue fell to a whole-text summary line and came
+  // out 1,000x too small. A ratio row is recognised by the word "ratio"
+  // alone ("Total Assets Turnover Ratio").
+  if(/\bratio\b/i.test(l))continue;
   if(kind==='pl'){
    if(labelEarly(l,FIGLABELS.pbt)){
     if(isMultiFigRow(l))continue;
@@ -2010,6 +2014,26 @@ function bsFallback(text,key){
    return{value:footEq,context:'Computed from the balance-sheet footing (no "Total equity" label in the file): balancing total '+fmt(footT)+' − non-current liabilities '+fmt(secE.subs.ncl)+' − current liabilities '+fmt(secE.subs.cl)+' = '+fmt(footEq)+', agreeing with the equity section\u2019s own footing — the footing totals, never a first line of a block',confident:true};
   }
   var eqMatch=null,eqBest=null,eqComp=null;
+  // BANK "NET ASSETS" (round 9): a bank's SOFP face prints the equity as
+  // "NET ASSETS" (assets less liabilities) with no "Total equity" label
+  // (MCB face: NET ASSETS 270,259,340 = its total equity). It is read
+  // ONLY here, inside the balance-sheet face region, and ONLY when the
+  // face itself proves it — the footing residual (balancing total − NCL −
+  // CL), the equity section's own footing, or the component sum. A bare
+  // whole-text label search must never supply it: a "net assets" line in
+  // a note, a segment or a ratios block is not the face's equity (Mari's
+  // equity broke that way the first time this was tried).
+  var netAssetsVal=null,netAssetsLine='';
+  for(var na=0;na<lines.length;na++){
+   var nm=lines[na].match(/net\s+assets\b/i);if(!nm)continue;
+   if(/per\s+share/i.test(lines[na]))continue;
+   var nv=firstNum(lines[na].slice(nm.index+nm[0].length));
+   if(nv===null&&na+1<lines.length&&numOnlyLine(lines[na+1]))nv=firstNum(lines[na+1]);
+   if(nv!==null){netAssetsVal=nv;netAssetsLine=lines[na].trim().replace(/\s+/g,' ');break;}
+  }
+  if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq))){
+   return{value:netAssetsVal,context:netAssetsLine+' — this face prints the equity as NET ASSETS (assets less liabilities): it agrees with the face’s own footing, so it IS the total equity',confident:true};
+  }
   tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
   if(S!==null&&eqMatch)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — agrees with the accounting equation: balancing total '+fmt(eqMatch.T)+' − non-current liabilities '+fmt(eqMatch.a)+' − current liabilities '+fmt(eqMatch.b)+' = '+fmt(S)+' (no “Total equity” label in the file)',confident:true};
   if(eqComp)return{value:eqComp.e,context:'Computed by the accounting equation (no “Total equity” label in the file): balancing total '+fmt(eqComp.T)+' − non-current liabilities '+fmt(eqComp.a)+' − current liabilities '+fmt(eqComp.b)+' = '+fmt(eqComp.e)+', agreeing with the sum of the equity section lines (share capital + all reserves'+(loanHere&&loanHere.sec==='eq'&&loanAmtHere?', plus the equity-classified loan presented inside the equity section':'')+')',confident:true};
