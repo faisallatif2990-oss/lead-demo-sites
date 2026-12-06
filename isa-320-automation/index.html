@@ -178,8 +178,8 @@ input[type=range]{width:100%}
       </div>
     </div>
     <div class="card">
-      <h2>Extraction self-test — 15 messy cases</h2>
-      <p class="hint">Case 1 is the owner's real file — Hunza Sugar Mills (Pvt.) Limited, draft accounts for September 2026 — followed by fourteen deliberately messy raw-data cases (PDF-style text and Excel-style CSV) embedded in this page, including a full five-statement set where equity is agreed to the statement of changes in equity and profit before tax to the indirect-method cash-flow statement. Press the button: the same extractor used by the upload above runs on each case and reports, figure by figure, what it picked against what it should pick. Nothing here changes the engagement figures.</p>
+      <h2>Extraction self-test — 16 messy cases</h2>
+      <p class="hint">Case 1 is the owner's real file — Hunza Sugar Mills (Pvt.) Limited, draft accounts for September 2026 — followed by fifteen deliberately messy raw-data cases (PDF-style text and Excel-style CSV) embedded in this page, including a full five-statement set where equity is agreed to the statement of changes in equity and profit before tax to the indirect-method cash-flow statement, and an account-form two-column balance sheet in the real Hunza layout, where the assets subtotals are bare number lines, a liabilities subtotal sits between them in the text stream, and the balancing total is printed twice at the foot with no label. Press the button: the same extractor used by the upload above runs on each case and reports, figure by figure, what it picked against what it should pick. Nothing here changes the engagement figures.</p>
       <div class="btnrow"><button class="btn" id="runTest">Run self-test</button></div>
       <div id="testOut" style="margin-top:10px"></div>
     </div>
@@ -474,15 +474,65 @@ function bsFallback(text,key){
  var lines=text.split(/\n/);var i,j,m,h,n;
  if(key==='assets'){
   for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
-  // No “Total assets” label anywhere: build it from the non-current + current subtotals and agree the sum to the bare balancing total printed in the file (left total = right total).
-  var nca=subtotalCands(lines,isNCA),ca=subtotalCands(lines,isCA);
-  var secN=sectionLast(lines,isNCA,isCA);if(secN!==null)nca.push(secN);
-  var secC=sectionLast(lines,isCA,function(l){return /total\s+equity|total\s+liabilit/i.test(l);});if(secC!==null)ca.push(secC);
-  var totals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv=firstNum(lines[i]);if(tv!==null)totals.push(tv);}}
-  var best=null;
-  nca.forEach(function(a){ca.forEach(function(b){var s=a+b;if(totals.indexOf(s)>=0&&(!best||s>best.sum))best={sum:s,a:a,b:b};});});
-  if(best)return{value:best.sum,context:'Non-current assets '+fmt(best.a)+' + Current assets '+fmt(best.b)+' — agrees to the bare balance-sheet total '+fmt(best.sum)+' printed in the file (the file has no “Total assets” label)',confident:true};
-  if(nca.length&&ca.length)return{value:nca[nca.length-1]+ca[ca.length-1],context:'Non-current assets + Current assets subtotals added — the file has no “Total assets” label and no printed total to agree the sum to',confident:false};
+  // No “Total assets” label anywhere: total assets is the footing of the ASSETS side ONLY —
+  // non-current assets subtotal + current assets subtotal. First identify the liabilities-side
+  // subtotals (non-current liabilities, current liabilities) and the equity footing, exactly as
+  // the equity rule below does: a standalone number under a NON-CURRENT LIABILITIES / CURRENT
+  // LIABILITIES header belongs to that side and must NEVER enter the assets sum.
+  var nclA=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
+  var clA=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
+  var liabVals={};nclA.concat(clA).forEach(function(x){liabVals[x]=1;});
+  var Seq=null;
+  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves/i);if(!h)continue;
+   var hvS=firstNum(lines[j].slice(h.index+h[0].length));if(hvS!==null){Seq=hvS;break;}
+   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var svS=firstNum(lines[n]);if(svS!==null){Seq=svS;break;}}}
+   if(Seq!==null)break;
+  }
+  if(Seq!==null)liabVals[Seq]=1;
+  // Every standalone number line in the file, with its position.
+  var nums=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var nv=firstNum(lines[i]);if(nv!==null)nums.push({v:nv,i:i});}}
+  // The bare balancing total at the foot of the statement is printed on BOTH sides
+  // (assets total = equity-and-liabilities total), so it is the largest standalone
+  // number that appears at least twice in the file.
+  var counts={};nums.forEach(function(o){counts[o.v]=(counts[o.v]||0)+1;});
+  var balTotal=null;nums.forEach(function(o){if(counts[o.v]>=2&&(balTotal===null||o.v>balTotal))balTotal=o.v;});
+  // Candidate assets-side figures: standalone numbers plus any subtotal printed on an
+  // assets header line — with every liabilities-side / equity subtotal barred, so a
+  // liabilities subtotal can never be summed into the assets footing.
+  var pool=[];
+  nums.forEach(function(o){if(!liabVals[o.v])pool.push(o);});
+  for(i=0;i<lines.length;i++){if(isNCA(lines[i])||isCA(lines[i])){var hvA=lastBigNum(lines[i]);if(hvA!==null&&!liabVals[hvA])pool.push({v:hvA,i:i});}}
+  function pairTo(target){
+   for(var x=0;x<pool.length;x++){for(var y=0;y<pool.length;y++){
+    if(y===x)continue;
+    if(pool[x].v>0&&pool[y].v>0&&pool[x].v+pool[y].v===target)return pool[x].i<=pool[y].i?{a:pool[x].v,b:pool[y].v}:{a:pool[y].v,b:pool[x].v};
+   }}
+   return null;
+  }
+  if(balTotal!==null){
+   var pr1=pairTo(balTotal);
+   if(pr1)return{value:balTotal,context:'Non-current assets '+fmt(pr1.a)+' + Current assets '+fmt(pr1.b)+' — agrees to the bare balancing total '+fmt(balTotal)+' printed at the foot of the statement on both sides (the file has no “Total assets” label)',confident:true};
+  } else {
+   var totals=[];nums.forEach(function(o){if(totals.indexOf(o.v)<0)totals.push(o.v);});
+   var best=null;
+   totals.forEach(function(t){var pr=pairTo(t);if(pr&&(!best||t>best.sum))best={sum:t,a:pr.a,b:pr.b};});
+   if(best)return{value:best.sum,context:'Non-current assets '+fmt(best.a)+' + Current assets '+fmt(best.b)+' — agrees to the bare balance-sheet total '+fmt(best.sum)+' printed in the file (the file has no “Total assets” label)',confident:true};
+  }
+  // Last resort — section subtotals read side-aware: each assets section is scanned only
+  // until the next section header of any kind, so a number sitting under a liabilities
+  // header is never picked up as an assets subtotal.
+  function secSub(pred){
+   var inSec=false,last=null;
+   for(var q=0;q<lines.length;q++){
+    if(pred(lines[q])){inSec=true;var hvQ=lastBigNum(lines[q]);if(hvQ!==null&&!liabVals[hvQ])last=hvQ;continue;}
+    if(!inSec)continue;
+    if(/non[-\s]?current\s+(assets|liabilit)|current\s+(assets|liabilit)|share\s+capital\s+and\s+reserves|total\s+equity|statement of/i.test(lines[q]))break;
+    if(numOnlyLine(lines[q])){var vQ=firstNum(lines[q]);if(vQ!==null&&!liabVals[vQ])last=vQ;}
+   }
+   return last;
+  }
+  var sN=secSub(isNCA),sC=secSub(isCA);
+  if(sN!==null&&sC!==null)return{value:sN+sC,context:'Non-current assets '+fmt(sN)+' + Current assets '+fmt(sC)+' subtotals added — the file has no “Total assets” label'+(balTotal!==null?' and the sum could not be agreed to the printed balancing total '+fmt(balTotal):' and no printed total to agree the sum to'),confident:false};
  }
  if(key==='equity'){
   // Equity is everything on the equity-and-liabilities side ABOVE the liabilities — share capital, all reserves (revenue, capital, demerger) and un-appropriated profit — not a label search.
@@ -748,7 +798,7 @@ document.getElementById('dlPdf').onclick=function(){
  doc.setFontSize(8);doc.text(S.entity+' — Materiality Computation / Calculation · Page 1 of 1 (concise)',W/2,292,{align:'center'});
  doc.save('ISA-320-Materiality-Report.pdf');
 };
-// Extraction self-test — 13 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft)
+// Extraction self-test — 16 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft; case 16 = the same file's two-column account-form layout)
 var TESTCASES=[
  {name:"Hunza Sugar Mills (Pvt.) Limited — the owner's real draft accounts, Sep 2026 (two-column balance sheet, merged lines, NO “Total assets”, “Total equity” or “Total equity and liabilities” label anywhere — assets must come from the assets-side footing, equity from the accounting equation)",kind:'Real PDF text',needConf:true,exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
   'Hunza Sugar Mills (Pvt.) Limited',
@@ -832,7 +882,37 @@ var TESTCASES=[
   'Cash flows from operating activities',
   'Loss before taxation (25,000,000)',
   'Adjustments for:',
-  'Depreciation 10,000,000'].join('\n')}
+  'Depreciation 10,000,000'].join('\n')},
+ {name:'Account-form (two-column) balance sheet, Hunza layout — assets subtotals are bare number lines, the non-current liabilities subtotal (57,159,098) sits between them in the text stream, and the bare balancing total is printed twice at the foot with no label — the liabilities subtotal must NOT enter the assets footing, and the footing must agree to that twice-printed total',kind:'PDF text',needConf:true,exp:{pbt:-475146768,rev:25868891242,assets:24172732638,equity:8583583052},expOverall:258688912,text:[
+  'Hunza-style Sugar Mills (Pvt.) Limited',
+  'Statement of Financial Position as at 30 September 2026',
+  'EQUITY AND LIABILITIES',
+  'ASSETS',
+  'Share Capital and Reserves',
+  'NON-CURRENT ASSETS',
+  'Issued, subscribed and paid-up share capital 2,513,560,000',
+  'Property, plant and equipment 9,000,000,000',
+  'Capital reserve 21,850,382',
+  'Long-term investments 3,655,897,769',
+  'Demerger reserve 6,048,172,670',
+  '8,583,583,052',
+  '12,655,897,769',
+  'NON-CURRENT LIABILITIES',
+  'Retirement benefits - obligation',
+  '57,159,098',
+  '57,159,098',
+  'CURRENT ASSETS',
+  'Stocks in trade 6,000,000,000',
+  'Trade debts 5,516,834,869',
+  '11,516,834,869',
+  'CURRENT LIABILITIES',
+  'Trade and other payables',
+  '15,531,990,488',
+  '24,172,732,638',
+  '24,172,732,638',
+  'Statement of Profit or Loss for the year ended 30 September 2026',
+  'Sales - net 25,868,891,242',
+  'Profit/(Loss) Before Levies and Income Tax (475,146,768)'].join('\n')}
 ];
 function runSelfTest(){
  var total=0,passed=0,html='';
