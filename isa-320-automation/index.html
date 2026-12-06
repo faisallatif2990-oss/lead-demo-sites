@@ -106,7 +106,7 @@ input[type=range]{width:100%}
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
       <p>Attach the client's accounts (PDF or Excel) — the four figures are read by label.</p>
-      <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures &amp; confirm the benchmark</span></div>
+      <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures — the benchmark applies itself</span></div>
       <label>Financial statements file (PDF or Excel)</label>
       <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
       <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
@@ -158,15 +158,14 @@ input[type=range]{width:100%}
     <div id="benchPrompt" class="gate" style="margin-bottom:16px">
       <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
       <p id="benchSuggest"></p>
-      <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
       <div class="grid2" style="margin-top:10px">
-        <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+        <div><label>Other option — pick a different benchmark yourself (only if you want one)</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
         <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
       </div>
-      <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
+      <div class="btnrow"><button class="btn alt" id="useOwn">Apply other option</button></div>
       <p id="benchDone" style="font-weight:700"></p>
     </div>
-    <div class="card">
+    <div class="card" id="benchCompareCard" style="display:none">
       <h3 style="margin-top:0">All benchmarks compared</h3>
       <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -180,9 +179,8 @@ input[type=range]{width:100%}
       </div>
       <h3>Conclusion</h3>
       <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
-      <div class="grid2">
-        <div><h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p></div>
-        <div><h3>How the engine links together</h3><p class="hint">Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate &amp; Check” re-runs the whole chain and lists anything the auditor still has to confirm.</p></div>
+      <div>
+        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p>
       </div>
     </div>
     <div class="card" id="runCard" style="display:none">
@@ -251,6 +249,11 @@ var FLAGDEFS=[
  ['Qualitative disclosure likely to be material (e.g. liquidity, capital management)','ISA 320 A2 / ISA 450 A18.']
 ];
 FLAGDEFS.forEach(function(f,i){S.flags.push({name:f[0],why:f[1],applies:i<3,origin:i===0?'Newly identified this year':'Past practice',confirmed:false});});
+// Kept in the app's own data, not shown on the Dashboard (like the figure sources):
+// how the engine links together — benchmarks → overall → performance → clearly trivial
+// → qualitative flags → revision log; a revision cascades and the effect on the nature,
+// timing and extent of procedures must be recorded (ISA 320 paras 12–13).
+S.engineLinks='Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate & Check” re-runs the whole chain and lists anything the auditor still has to confirm.';
 function fmt(n){if(n===null||isNaN(n))return '—';var r=Math.round(n);return r<0?'('+Math.abs(r).toLocaleString('en-US')+')':r.toLocaleString('en-US');}
 function benchAmount(b){return b==='pbt'?S.pbt:b==='rev'?S.rev:b==='assets'?S.assets:S.equity;}
 function benchLabel(b){return b==='pbt'?'Profit before tax':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
@@ -330,7 +333,7 @@ function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 
 // Tabs
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
-document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();};
+document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2)bcc2.style.display='block';};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('resetSample').onclick=function(){location.reload();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
@@ -736,27 +739,32 @@ function applyFound(found,src,scaleNote){
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
  document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
- document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated. One step left: confirm the benchmark below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
+ document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated — the benchmark has been applied automatically below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
+ var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='block';
  document.querySelectorAll('[data-confirm]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-confirm');var inp=document.getElementById('cand_'+k);if(!inp||inp.value===''){if(inp)inp.focus();return;}
   document.getElementById(map[k]).value=+inp.value;S.src[k]={f:'',l:'Typed / confirmed by the auditor on the Dashboard'};readInputs();var dd=detectType();document.getElementById('detectNote').textContent=dd.note;render();showBenchPrompt();
   b.textContent='Confirmed ✓';b.disabled=true;inp.disabled=true;};});
 }
 function showBenchPrompt(){
+ // The default benchmark applies ITSELF — nobody clicks to accept it. Profit-making
+ // → profit before tax × 5%. Loss-making → revenue × 1%, so overall materiality is
+ // never left negative. The rest of the waterfall (no operations, non-profit) also
+ // applies automatically. The auditor acts only if he wants the Other option below.
  var w=waterfallPick();pendingSuggest=w;
+ S.bench=w.bench;S.pct=w.pct;render();
  document.getElementById('promptBench').value=w.bench;document.getElementById('promptPct').value=w.pct;
- var why=S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as the benchmark.':(!S.pbt&&!S.rev?'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.':'The entity is profit-oriented and profit before tax is positive, so it is the primary benchmark under the firm\u2019s waterfall.');
- document.getElementById('benchSuggest').innerHTML='Suggested benchmark: <b>'+benchLabel(w.bench)+' × '+w.pct+'%</b> &rarr; overall materiality <b>PKR '+fmt(benchAmount(w.bench)*w.pct/100)+'</b>. '+why+' Accept the suggestion, or pick a different benchmark and percentage yourself — the choice is the auditor\u2019s judgement (ISA 320 A4).';
+ var why=S.pbt<0?'Profit before tax is negative (a loss this year), so it cannot be used as a benchmark — the revenue default applies instead, and overall materiality is never left negative.':(!S.pbt&&!S.rev?'There is no profit and no revenue in these figures, so the balance-sheet benchmark applies.':(S.type==='nonprofit'?'The entity is non-profit, so the waterfall\u2019s non-profit default applies.':'The entity is profit-making and profit before tax is positive, so the profit default applies.'));
+ document.getElementById('benchSuggest').innerHTML='Applied automatically: <b>'+benchLabel(w.bench)+' × '+w.pct+'%</b> &rarr; overall materiality <b>PKR '+fmt(overall())+'</b>, performance materiality <b>PKR '+fmt(perf())+'</b>, clearly trivial <b>PKR '+fmt(trivial())+'</b>. '+why+' No action is needed — the figures are already updated. Only if you want a different benchmark, use the Other option below (ISA 320 A4).';
  document.getElementById('benchDone').textContent='';
- document.getElementById('benchPrompt').style.display='block';
+ var bp=document.getElementById('benchPrompt');bp.style.display='block';bp.classList.add('done');
 }
 function applyBench(bench,pct,how){
  S.bench=bench;S.pct=pct;render();
  document.getElementById('benchDone').textContent='Benchmark set ('+how+'): '+benchLabel(bench)+' × '+pct+'% → overall materiality PKR '+fmt(overall())+', performance materiality PKR '+fmt(perf())+', clearly trivial PKR '+fmt(trivial())+'. All parameters are updated.';
  gotoTab('dash');
 }
-document.getElementById('useSuggest').onclick=function(){if(pendingSuggest)applyBench(pendingSuggest.bench,pendingSuggest.pct,'suggested by the system');};
-document.getElementById('useOwn').onclick=function(){applyBench(document.getElementById('promptBench').value,+document.getElementById('promptPct').value||5,'chosen by the auditor');};
+document.getElementById('useOwn').onclick=function(){applyBench(document.getElementById('promptBench').value,+document.getElementById('promptPct').value||5,'chosen by the auditor under the Other option');};
 function processText(text,src){
  var ex=extractAll(text);var found=ex.found;
  var lines=text.split(/\n/);
@@ -827,40 +835,182 @@ document.getElementById('runAll').onclick=function(){
 // Exports
 function figSrcText(k){var s=S.src&&S.src[k];if(!s||!s.l)return 'Typed by the auditor on the Dashboard';var l=s.l.length>110?s.l.slice(0,110)+'…':s.l;return s.f?('Read from \u201C'+l+'\u201D in '+s.f):l;}
 function headerRows(){return [[S.entity],[S.period],['Subject: Materiality Computation / Calculation'],['Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)'],[]];}
+// Excel working paper — ONE sheet carrying all four parts, in the locked theme
+// (navy #1F3864 headings on white), with live formulas and print setup fitted to
+// one page. The .xlsx package is assembled directly (stored-zip + OOXML) so the
+// theme colours, borders, number formats and fit-to-page settings are genuinely
+// written into the file — a plain copy-paste data dump is what this replaces.
+function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+var CRC_T=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+ var enc=new TextEncoder();var parts=[];var central=[];var off=0;
+ function u16(v){return[v&255,(v>>8)&255];}
+ function u32(v){return[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];}
+ files.forEach(function(f){
+  var nb=enc.encode(f.name);var crc=crc32(f.data);var sz=f.data.length;
+  var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(nb.length),u16(0));
+  parts.push(new Uint8Array(lh),nb,f.data);central.push({nb:nb,crc:crc,sz:sz,off:off});
+  off+=lh.length+nb.length+sz;
+ });
+ var cdStart=off;
+ central.forEach(function(c){
+  var ch=[].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(c.crc),u32(c.sz),u32(c.sz),u16(c.nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(c.off));
+  parts.push(new Uint8Array(ch),c.nb);off+=ch.length+c.nb.length;
+ });
+ parts.push(new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(off-cdStart),u32(cdStart),u16(0))));
+ var total=0;parts.forEach(function(p){total+=p.length;});
+ var out=new Uint8Array(total);var pos=0;parts.forEach(function(p){out.set(p,pos);pos+=p.length;});
+ return out;
+}
+function buildXlsxBytes(){
+ var NAVY='FF1F3864';
+ var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+ '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+ '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0;(#,##0)"/></numFmts>'+
+ '<fonts count="5">'+
+ '<font><sz val="11"/><color rgb="FF262626"/><name val="Calibri"/></font>'+
+ '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'+
+ '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'+
+ '<font><b/><sz val="11"/><color rgb="'+NAVY+'"/><name val="Calibri"/></font>'+
+ '<font><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font>'+
+ '</fonts>'+
+ '<fills count="4">'+
+ '<fill><patternFill patternType="none"/></fill>'+
+ '<fill><patternFill patternType="gray125"/></fill>'+
+ '<fill><patternFill patternType="solid"><fgColor rgb="'+NAVY+'"/><bgColor rgb="'+NAVY+'"/></patternFill></fill>'+
+ '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor rgb="FFD9E2F3"/></patternFill></fill>'+
+ '</fills>'+
+ '<borders count="3">'+
+ '<border><left/><right/><top/><bottom/></border>'+
+ '<border><left style="thin"><color rgb="FFB4C2DF"/></left><right style="thin"><color rgb="FFB4C2DF"/></right><top style="thin"><color rgb="FFB4C2DF"/></top><bottom style="thin"><color rgb="FFB4C2DF"/></bottom></border>'+
+ '<border><left style="thin"><color rgb="'+NAVY+'"/></left><right style="thin"><color rgb="'+NAVY+'"/></right><top style="thin"><color rgb="'+NAVY+'"/></top><bottom style="thin"><color rgb="'+NAVY+'"/></bottom></border>'+
+ '</borders>'+
+ '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+ '<cellXfs count="15">'+
+ '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+ '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+ '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+ '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+ '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'+
+ '<xf numFmtId="0" fontId="2" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+ '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
+ '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
+ '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
+ '<xf numFmtId="164" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
+ '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>'+
+ '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
+ '<xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
+ '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>'+
+ '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'+
+ '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ // Style indices: 1 title · 2 subtitle · 3 subject · 4 section band · 5 header ·
+ // 6 text · 7 label · 8 number · 9 key number · 10 centre · 11/12/13 selected row · 14 note
+ var COLS=[34,20,12,20,14,54];var CL='ABCDEF';
+ var rowsXml='';var merges=[];var R=0;
+ function cellXml(ref,c){
+  if(c.f)return '<c r="'+ref+'" s="'+c.s+'"><f>'+c.f+'</f><v>'+c.v+'</v></c>';
+  if(c.t==='n')return '<c r="'+ref+'" s="'+c.s+'"><v>'+c.v+'</v></c>';
+  if(c.v===undefined||c.v===null||c.v==='')return '<c r="'+ref+'" s="'+c.s+'"/>';
+  return '<c r="'+ref+'" s="'+c.s+'" t="inlineStr"><is><t xml:space="preserve">'+xesc(c.v)+'</t></is></c>';
+ }
+ function rowXml(h,cells){
+  R++;var s='<row r="'+R+'" ht="'+h+'" customHeight="1">';
+  cells.forEach(function(c){
+   var ref=CL[c.c]+R;
+   if(c.mergeTo)merges.push(ref+':'+CL[c.mergeTo]+R);
+   s+=cellXml(ref,c);
+   if(c.mergeTo)for(var k=c.c+1;k<=c.mergeTo;k++)s+='<c r="'+CL[k]+R+'" s="'+c.s+'"/>';
+  });
+  s+='</row>';rowsXml+=s;return R;
+ }
+ function estH(pairs){var lines=1;pairs.forEach(function(p){var w=Math.max(6,p[1]-1);var l=Math.ceil(String(p[0]).length/w);if(l>lines)lines=l;});return Math.min(110,Math.round(lines*13.5+5));}
+ function bandRow(txt){rowXml(19,[{c:0,s:4,v:txt,mergeTo:5}]);}
+ function spacer(){rowXml(8,[]);}
+ // Title block — same header as the PDF and Word reports
+ rowXml(24,[{c:0,s:1,v:S.entity,mergeTo:5}]);
+ rowXml(16,[{c:0,s:2,v:S.period,mergeTo:5}]);
+ rowXml(16,[{c:0,s:3,v:'Subject: Materiality Computation / Calculation',mergeTo:5}]);
+ rowXml(15,[{c:0,s:2,v:'Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)',mergeTo:5}]);
+ spacer();
+ // Part 1 — Benchmarks (Computed column is a live formula: Amount × % ÷ 100)
+ bandRow('Part 1 — Benchmarks');
+ rowXml(19,[{c:0,s:5,v:'Benchmark'},{c:1,s:5,v:'Amount (PKR)'},{c:2,s:5,v:'% applied'},{c:3,s:5,v:'Computed (PKR)'},{c:4,s:5,v:'Selected'},{c:5,s:5,v:'Source — how the figure was obtained'}]);
+ var benchRow={};
+ [['pbt',5],['rev',1],['assets',1],['equity',1]].forEach(function(x){
+  var k=x[0];var sel=S.bench===k;var pct=sel?S.pct:x[1];var amt=benchAmount(k);
+  var r=rowXml(estH([[figSrcText(k),54],[benchLabel(k),34]]),[
+   {c:0,s:sel?11:7,v:benchLabel(k)},
+   {c:1,s:sel?12:8,t:'n',v:amt},
+   {c:2,s:sel?13:10,t:'n',v:pct},
+   {c:3,s:sel?12:8,f:'B'+(R+1)+'*C'+(R+1)+'/100',v:amt*pct/100},
+   {c:4,s:sel?13:10,v:sel?'Yes':'—'},
+   {c:5,s:sel?11:6,v:figSrcText(k)}]);
+  benchRow[k]=r;
+ });
+ rowXml(estH([['Why chosen (the five ISA 320 A4 factors): '+document.getElementById('wReason').value,152]]),[{c:0,s:14,v:'Why chosen (the five ISA 320 A4 factors): '+document.getElementById('wReason').value,mergeTo:5}]);
+ spacer();
+ // Part 2 — Decisions (amounts are live formulas linked to Part 1 on this sheet)
+ bandRow('Part 2 — Decisions');
+ rowXml(19,[{c:0,s:5,v:'Level'},{c:1,s:5,v:'Amount (PKR)'},{c:2,s:5,v:'Basis',mergeTo:5}]);
+ var oRow=rowXml(19,[{c:0,s:7,v:'Overall materiality'},{c:1,s:9,f:'D'+benchRow[S.bench],v:overall()},{c:2,s:6,v:benchLabel(S.bench)+' × '+S.pct+'%',mergeTo:5}]);
+ rowXml(19,[{c:0,s:7,v:'Performance materiality'},{c:1,s:9,f:'B'+oRow+'*'+(S.pmPct/100),v:perf()},{c:2,s:6,v:S.pmPct+'% of overall (firm range 55–70%)',mergeTo:5}]);
+ rowXml(19,[{c:0,s:7,v:'Clearly trivial threshold'},{c:1,s:9,f:'B'+oRow+'*0.05',v:trivial()},{c:2,s:6,v:'5% of overall — accumulation filter only',mergeTo:5}]);
+ rowXml(19,[{c:0,s:7,v:'Specific materiality'},{c:1,s:8},{c:2,s:6,v:'None set',mergeTo:5}]);
+ rowXml(estH([['Performance materiality — reason (ISA 320 A13): '+document.getElementById('pmReason').value,152]]),[{c:0,s:14,v:'Performance materiality — reason (ISA 320 A13): '+document.getElementById('pmReason').value,mergeTo:5}]);
+ spacer();
+ // Part 3 — Revision Log
+ bandRow('Part 3 — Revision Log');
+ rowXml(30,[{c:0,s:5,v:'Date'},{c:1,s:5,v:'Trigger'},{c:2,s:5,v:'Old overall (PKR)'},{c:3,s:5,v:'New overall (PKR)'},{c:4,s:5,v:'Reason'},{c:5,s:5,v:'Effect on procedures'}]);
+ if(!S.revisions.length)rowXml(19,[{c:0,s:6,v:'No relevant revisions have been made',mergeTo:5}]);
+ S.revisions.forEach(function(rv){
+  rowXml(estH([[rv.reason,14],[rv.trigger,20]]),[
+   {c:0,s:6,v:rv.date},{c:1,s:6,v:rv.trigger},{c:2,s:8,t:'n',v:rv.old},{c:3,s:8,t:'n',v:rv.neu},{c:4,s:6,v:rv.reason},{c:5,s:6,v:'Re-evaluate nature, timing and extent of procedures; recompute samples and thresholds.'}]);
+ });
+ spacer();
+ // Part 4 — Qualitative
+ bandRow('Part 4 — Qualitative');
+ rowXml(30,[{c:0,s:5,v:'Flag'},{c:1,s:5,v:'Why material by nature',mergeTo:2},{c:3,s:5,v:'Applies'},{c:4,s:5,v:'Origin of the matter'},{c:5,s:5,v:'Status'}]);
+ S.flags.forEach(function(f){
+  rowXml(estH([[f.name,34],[f.why,31],[f.origin,13]]),[
+   {c:0,s:6,v:f.name},{c:1,s:6,v:f.why,mergeTo:2},{c:3,s:10,v:f.applies?'Flagged':'Not identified'},{c:4,s:6,v:f.origin},{c:5,s:6,v:f.confirmed?'Confirmed by auditor':'AUDITOR TO CONFIRM'}]);
+ });
+ var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+ '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+ '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
+ '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>'+
+ '<sheetFormatPr defaultRowHeight="15"/>'+
+ '<cols>'+COLS.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols>'+
+ '<sheetData>'+rowsXml+'</sheetData>'+
+ (merges.length?'<mergeCells count="'+merges.length+'">'+merges.map(function(m){return '<mergeCell ref="'+m+'"/>';}).join('')+'</mergeCells>':'')+
+ '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>'+
+ '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>'+
+ '<headerFooter><oddFooter>&amp;CISA 320 — Materiality Working Paper · Page &amp;P of &amp;N</oddFooter></headerFooter>'+
+ '</worksheet>';
+ var enc=new TextEncoder();
+ var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ISA 320 Materiality" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="124519" fullCalcOnLoad="1"/></workbook>';
+ var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+ var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ var wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+ return zipStore([
+  {name:'[Content_Types].xml',data:enc.encode(ct)},
+  {name:'_rels/.rels',data:enc.encode(rels)},
+  {name:'xl/workbook.xml',data:enc.encode(wb)},
+  {name:'xl/_rels/workbook.xml.rels',data:enc.encode(wbRels)},
+  {name:'xl/worksheets/sheet1.xml',data:enc.encode(sheet)},
+  {name:'xl/styles.xml',data:enc.encode(styles)}
+ ]);
+}
 document.getElementById('dlXlsx').onclick=function(){
- var wb=XLSX.utils.book_new();
- var p1=headerRows().concat([['Part 1 — Benchmarks'],['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected','Source'],
-  ['Profit before tax',S.pbt,S.bench==='pbt'?S.pct:5,null,S.bench==='pbt'?'Yes':'',figSrcText('pbt')],
-  ['Revenue',S.rev,S.bench==='rev'?S.pct:1,null,S.bench==='rev'?'Yes':'',figSrcText('rev')],
-  ['Total assets',S.assets,S.bench==='assets'?S.pct:1,null,S.bench==='assets'?'Yes':'',figSrcText('assets')],
-  ['Equity',S.equity,S.bench==='equity'?S.pct:1,null,S.bench==='equity'?'Yes':'',figSrcText('equity')],
-  [],['Why chosen (five A4 factors)'],[document.getElementById('wReason').value]]);
- var ws1=XLSX.utils.aoa_to_sheet(p1);
- [7,8,9,10].forEach(function(r){ws1['D'+r]={t:'n',f:'B'+r+'*C'+r+'/100'};});
- [7,8,9,10].forEach(function(r){['B','D'].forEach(function(col){if(ws1[col+r])ws1[col+r].z='#,##0;(#,##0)';});});
- XLSX.utils.book_append_sheet(wb,ws1,'Part 1 Benchmarks');
- var p2=headerRows().concat([['Part 2 — Decisions'],['Level','Basis','Amount (PKR)'],
-  ['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',overall()],
-  ['Performance materiality',S.pmPct+'% of overall — '+document.getElementById('pmReason').value,perf()],
-  ['Clearly trivial threshold','5% of overall — accumulation filter only',trivial()],
-  ['Specific materiality','None set','']]);
- var ws2=XLSX.utils.aoa_to_sheet(p2);ws2['C7']={t:'n',f:'\u0027Part 1 Benchmarks\u0027!D'+(S.bench==='pbt'?7:S.bench==='rev'?8:S.bench==='assets'?9:10)};ws2['C8']={t:'n',f:'C7*'+(S.pmPct/100)};ws2['C9']={t:'n',f:'C7*0.05'};[7,8,9].forEach(function(r){if(ws2['C'+r])ws2['C'+r].z='#,##0;(#,##0)';});
- XLSX.utils.book_append_sheet(wb,ws2,'Part 2 Decisions');
- var p3=headerRows().concat([['Part 3 — Revision Log'],['Date','Trigger','Old overall (PKR)','New overall (PKR)','Reason','Effect on procedures']]);
- if(!S.revisions.length)p3.push(['No relevant revisions have been made','','','','','']);
- S.revisions.forEach(function(r){p3.push([r.date,r.trigger,r.old,r.neu,r.reason,'Re-evaluate nature, timing and extent of procedures; recompute samples and thresholds.']);});
- var ws3=XLSX.utils.aoa_to_sheet(p3);for(var rr=8;rr<=p3.length;rr++){['C','D'].forEach(function(col){if(ws3[col+rr]&&typeof ws3[col+rr].v==='number')ws3[col+rr].z='#,##0;(#,##0)';});}
- XLSX.utils.book_append_sheet(wb,ws3,'Part 3 Revision Log');
- var p4=headerRows().concat([['Part 4 — Qualitative'],['Flag','Why material by nature','Applies','Origin of the matter','Status']]);
- S.flags.forEach(function(f){p4.push([f.name,f.why,f.applies?'Flagged':'Not identified',f.origin,f.confirmed?'Confirmed by auditor':'AUDITOR TO CONFIRM']);});
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(p4),'Part 4 Qualitative');
- XLSX.writeFile(wb,'ISA-320-Materiality-Working-Paper.xlsx');
+ var bytes=buildXlsxBytes();window.__lastXlsxBytes=bytes;
+ var blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Working-Paper.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 };
 function reportHTML(){
- var navy='background:#0f2a44;color:#ffffff;font-family:Arial;text-align:center;padding:7px;';
- var bd='border:1px solid #0f2a44;padding:6px;';
+ var navy='background:#1F3864;color:#ffffff;font-family:Arial;text-align:center;padding:7px;';
+ var bd='border:1px solid #1F3864;padding:6px;';
  var applied=S.flags.filter(function(f){return f.applies;});
- return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:9mm}body{font-family:Georgia,serif;color:#16202b}h1{font-family:Arial;font-size:16pt;text-align:center;color:#0f2a44;margin:2px}h2{'+navy+'font-size:12pt;text-align:left;padding-left:14px}table{border-collapse:collapse;width:100%}th{'+navy+'border:1px solid #0f2a44}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body>'+
+ return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:9mm}body{font-family:Georgia,serif;color:#16202b}h1{font-family:Arial;font-size:16pt;text-align:center;color:#1F3864;margin:2px}h2{'+navy+'font-size:12pt;text-align:left;padding-left:14px}table{border-collapse:collapse;width:100%}th{'+navy+'border:1px solid #1F3864}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body>'+
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2>&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
  '<h2>&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
@@ -876,52 +1026,66 @@ document.getElementById('dlDoc').onclick=function(){
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Report.doc';a.click();
 };
 document.getElementById('dlPdf').onclick=function(){
- var jsPDF=window.jspdf.jsPDF;var doc=new jsPDF({unit:'mm',format:'a4'});
+ var jsPDF=window.jspdf.jsPDF;
+ // Locked theme: navy #1F3864 headings on white — the same theme as Word and Excel.
  // Locked page geometry: A4 with a real 18mm margin on every side. Nothing is drawn
  // outside M..W-M horizontally or TOP..BOT vertically, so no text or figure can ever
  // run to the edge of the page or spill out of its own table cell.
- var W=210,H=297,M=18,CW=W-2*M,TOP=18,BOT=H-18;var y=TOP;
- function newPage(){doc.addPage();y=TOP;}
- function need(h){if(y+h>BOT)newPage();}
- function band(txt){need(25);doc.setFillColor(15,42,68);doc.rect(M,y,CW,8,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(txt,W/2,y+5.6,{align:'center'});doc.setTextColor(22,32,43);y+=12;}
- function para(txt,size){doc.setFont('times','normal');doc.setFontSize(size||10.5);var lines=doc.splitTextToSize(txt,CW);for(var i=0;i<lines.length;i++){need(4.8);doc.text(lines[i],M,y);y+=4.6;}y+=2;}
- function isNum(t){return /\d/.test(t)&&/^[\d,—()\-.%]+$/.test(t);}
- // Table with FIXED per-column widths (mm, summing to CW). Every cell is wrapped with
- // splitTextToSize to its own column width minus padding, and the row height grows to
- // fit the tallest wrapped cell — so a long value wraps INSIDE its cell instead of
- // running into the next one. Numbers are right-aligned, headers centred, and a row
- // that would cross the bottom margin moves to a new page under a repeated header.
- function table(head,rows,widths,aligns){
-  function headerRow(){doc.setFont('helvetica','bold');doc.setFontSize(9);var hl=head.map(function(h,i){return doc.splitTextToSize(h,widths[i]-3);});var hh=0;hl.forEach(function(l){hh=Math.max(hh,l.length);});hh=hh*4+2.6;need(hh);doc.setFillColor(15,42,68);doc.rect(M,y,CW,hh,'F');doc.setTextColor(255,255,255);var x=M;head.forEach(function(h,i){hl[i].forEach(function(ln,j){doc.text(ln,x+widths[i]/2,y+4.1+j*4,{align:'center'});});x+=widths[i];});doc.setTextColor(22,32,43);y+=hh;}
-  headerRow();
-  rows.forEach(function(r){
-   doc.setFont('times','normal');doc.setFontSize(9.5);
-   var cells=r.map(function(c,i){return doc.splitTextToSize(String(c),widths[i]-3.6);});
-   var nl=0;cells.forEach(function(l){nl=Math.max(nl,l.length);});
-   var rh=nl*4.2+2.8;
-   if(y+rh>BOT){newPage();headerRow();doc.setFont('times','normal');doc.setFontSize(9.5);}
-   doc.setDrawColor(15,42,68);var x=M;
-   r.forEach(function(c,i){doc.rect(x,y,widths[i],rh);var al=aligns?aligns[i]:(isNum(String(c))?'r':'l');cells[i].forEach(function(ln,j){var ly=y+4.5+j*4.2;if(al==='r')doc.text(ln,x+widths[i]-1.8,ly,{align:'right'});else if(al==='c')doc.text(ln,x+widths[i]/2,ly,{align:'center'});else doc.text(ln,x+1.8,ly);});x+=widths[i];});
-   y+=rh;
-  });
-  y+=3;
+ // CONCISE — ONE PAGE: the report is laid out, measured, and re-laid with every
+ // vertical measure and font size scaled by a single factor until the whole report
+ // fits exactly one page. No content or figure is dropped — the presentation is
+ // condensed, not the substance.
+ function buildPdf(SC){
+  var doc=new jsPDF({unit:'mm',format:'a4'});
+  var W=210,H=297,M=18,CW=W-2*M,TOP=18,BOT=H-18;var y=TOP;
+  function newPage(){doc.addPage();y=TOP;}
+  function need(h){if(y+h>BOT)newPage();}
+  function band(txt){need(11*SC+1);doc.setFillColor(31,56,100);doc.rect(M,y,CW,8*SC,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11*SC);doc.text(txt,W/2,y+5.6*SC,{align:'center'});doc.setTextColor(22,32,43);y+=11.5*SC;}
+  function para(txt,size){doc.setFont('times','normal');doc.setFontSize((size||10.5)*SC);var lines=doc.splitTextToSize(txt,CW);for(var i=0;i<lines.length;i++){need(4.8*SC);doc.text(lines[i],M,y);y+=4.6*SC;}y+=2*SC;}
+  function isNum(t){return /\d/.test(t)&&/^[\d,—()\-.%]+$/.test(t);}
+  // Table with FIXED per-column widths (mm, summing to CW). Every cell is wrapped with
+  // splitTextToSize to its own column width minus padding, and the row height grows to
+  // fit the tallest wrapped cell — so a long value wraps INSIDE its cell instead of
+  // running into the next one. Numbers are right-aligned inside their own cells,
+  // headers centred, and a row that would cross the bottom margin moves to a new
+  // page under a repeated header.
+  function table(head,rows,widths,aligns){
+   function headerRow(){doc.setFont('helvetica','bold');doc.setFontSize(9*SC);var hl=head.map(function(h,i){return doc.splitTextToSize(h,widths[i]-3);});var hh=0;hl.forEach(function(l){hh=Math.max(hh,l.length);});hh=hh*4*SC+2.6*SC;need(hh);doc.setFillColor(31,56,100);doc.rect(M,y,CW,hh,'F');doc.setTextColor(255,255,255);var x=M;head.forEach(function(h,i){hl[i].forEach(function(ln,j){doc.text(ln,x+widths[i]/2,y+(4.1+j*4)*SC,{align:'center'});});x+=widths[i];});doc.setTextColor(22,32,43);y+=hh;}
+   headerRow();
+   rows.forEach(function(r){
+    doc.setFont('times','normal');doc.setFontSize(9.5*SC);
+    var cells=r.map(function(c,i){return doc.splitTextToSize(String(c),widths[i]-3.6);});
+    var nl=0;cells.forEach(function(l){nl=Math.max(nl,l.length);});
+    var rh=nl*4.2*SC+2.8*SC;
+    if(y+rh>BOT){newPage();headerRow();doc.setFont('times','normal');doc.setFontSize(9.5*SC);}
+    doc.setDrawColor(31,56,100);var x=M;
+    r.forEach(function(c,i){doc.rect(x,y,widths[i],rh);var al=aligns?aligns[i]:(isNum(String(c))?'r':'l');cells[i].forEach(function(ln,j){var ly=y+(4.5+j*4.2)*SC;if(al==='r')doc.text(ln,x+widths[i]-1.8,ly,{align:'right'});else if(al==='c')doc.text(ln,x+widths[i]/2,ly,{align:'center'});else doc.text(ln,x+1.8,ly);});x+=widths[i];});
+    y+=rh;
+   });
+   y+=3*SC;
+  }
+  function titleLine(txt,font,style,size,lh){doc.setFont(font,style);doc.setFontSize(size*SC);var ls=doc.splitTextToSize(txt,CW);ls.forEach(function(ln){need(lh*SC);doc.text(ln,W/2,y,{align:'center'});y+=lh*SC;});}
+  doc.setTextColor(31,56,100);titleLine(S.entity,'helvetica','bold',15,6.5);
+  doc.setTextColor(22,32,43);titleLine(S.period,'times','normal',11,6);
+  doc.setTextColor(31,56,100);titleLine('Subject: Materiality Computation / Calculation','helvetica','bold',11,5.5);
+  doc.setTextColor(22,32,43);titleLine('Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)','times','italic',9.5,5);y+=3*SC;
+  band('1  Executive Summary of the Materiality Determination');para(document.getElementById('conclusion').textContent);
+  band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
+  para('Why chosen: '+document.getElementById('wReason').value,10);
+  ['pbt','rev','assets','equity'].forEach(function(k){para('Figure source — '+benchLabel(k)+': '+figSrcText(k),9.5);});
+  band('3  Materiality Levels');table(['Level','Basis','Amount (PKR)'],[['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',fmt(overall())],['Performance materiality',S.pmPct+'% of overall',fmt(perf())],['Clearly trivial threshold','5% of overall — accumulation filter only',fmt(trivial())]],[50,76,48],['l','l','r']);
+  band('4  Qualitative Considerations');var ap=S.flags.filter(function(f){return f.applies;});
+  if(ap.length){table(['Flag','Why material by nature','Origin of the matter'],ap.map(function(f){return[f.name,f.why,f.origin];}),[56,80,38],['l','l','l']);}else para('No qualitative matters flagged for this engagement.');
+  band('5  Revision Log');if(S.revisions.length){table(['Date','Trigger','Old (PKR)','New (PKR)','Reason'],S.revisions.map(function(r){return[r.date,r.trigger,fmt(r.old),fmt(r.neu),r.reason];}),[24,32,32,32,54],['l','l','r','r','l']);}else para('No relevant revisions have been made.');
+  band('6  Conclusion');para('Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.');
+  var pages=doc.getNumberOfPages();
+  return {doc:doc,pages:pages,used:(pages-1)*(BOT-TOP)+(y-TOP),pageH:BOT-TOP};
  }
- function titleLine(txt,font,style,size,lh){doc.setFont(font,style);doc.setFontSize(size);var ls=doc.splitTextToSize(txt,CW);ls.forEach(function(ln){need(lh);doc.text(ln,W/2,y,{align:'center'});y+=lh;});}
- doc.setTextColor(15,42,68);titleLine(S.entity,'helvetica','bold',15,6.5);
- doc.setTextColor(22,32,43);titleLine(S.period,'times','normal',11,6);
- doc.setTextColor(15,42,68);titleLine('Subject: Materiality Computation / Calculation','helvetica','bold',11,5.5);
- doc.setTextColor(22,32,43);titleLine('Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)','times','italic',9.5,5);y+=3;
- band('1  Executive Summary of the Materiality Determination');para(document.getElementById('conclusion').textContent);
- band('2  Benchmark');table(['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected'],[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){return[benchLabel(x[0]),fmt(benchAmount(x[0])),(S.bench===x[0]?S.pct:x[1])+'%',fmt(benchAmount(x[0])*(S.bench===x[0]?S.pct:x[1])/100),S.bench===x[0]?'Yes':'—'];}),[42,38,24,38,32],['l','r','c','r','c']);
- para('Why chosen: '+document.getElementById('wReason').value,10);
- ['pbt','rev','assets','equity'].forEach(function(k){para('Figure source — '+benchLabel(k)+': '+figSrcText(k),9.5);});
- band('3  Materiality Levels');table(['Level','Basis','Amount (PKR)'],[['Overall materiality',benchLabel(S.bench)+' × '+S.pct+'%',fmt(overall())],['Performance materiality',S.pmPct+'% of overall',fmt(perf())],['Clearly trivial threshold','5% of overall — accumulation filter only',fmt(trivial())]],[50,76,48],['l','l','r']);
- band('4  Qualitative Considerations');var ap=S.flags.filter(function(f){return f.applies;});
- if(ap.length){table(['Flag','Why material by nature','Origin of the matter'],ap.map(function(f){return[f.name,f.why,f.origin];}),[56,80,38],['l','l','l']);}else para('No qualitative matters flagged for this engagement.');
- band('5  Revision Log');if(S.revisions.length){table(['Date','Trigger','Old (PKR)','New (PKR)','Reason'],S.revisions.map(function(r){return[r.date,r.trigger,fmt(r.old),fmt(r.neu),r.reason];}),[24,32,32,32,54],['l','l','r','r','l']);}else para('No relevant revisions have been made.');
- band('6  Conclusion');para('Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.');
+ var built=buildPdf(1),sc=1,tries=0;
+ while(built.pages>1&&tries<4){sc=sc*(built.pageH/Math.max(built.used,1))*0.995;built=buildPdf(sc);tries++;}
+ var doc=built.doc;window.__lastPdf=doc;
  var pages=doc.getNumberOfPages();
- for(var pi=1;pi<=pages;pi++){doc.setPage(pi);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(90,107,125);var ft=doc.splitTextToSize(S.entity+' — Materiality Computation / Calculation · Page '+pi+' of '+pages,CW)[0];doc.text(ft,W/2,H-10,{align:'center'});}
+ for(var pi=1;pi<=pages;pi++){doc.setPage(pi);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(90,107,125);var ft=doc.splitTextToSize(S.entity+' — Materiality Computation / Calculation · Page '+pi+' of '+pages,174)[0];doc.text(ft,105,287,{align:'center'});}
  doc.save('ISA-320-Materiality-Report.pdf');
 };
 // Extraction self-test — 16 messy cases embedded in the page (case 1 = the owner's real Hunza Sugar Mills draft; case 16 = the same file's two-column account-form layout)
