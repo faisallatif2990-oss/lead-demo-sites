@@ -648,6 +648,17 @@ function figLineVal(line){
  if(!ns.length)return null;
  return (DOC_COL_INDEX>0&&ns.length>DOC_COL_INDEX)?ns[DOC_COL_INDEX]:ns[0];
 }
+function labelLineFigure(l){
+ // A label line's own figure: normally the first number — except a
+ // share-capital line, whose first numbers are the SHARE COUNTS
+ // ("3,100,010,000 (2024: 3,700,010,000) shares of Rs 10 each ... 31,000,100"):
+ // the figures are the LAST pair on the line, current year first in the pair.
+ // Taking the first number there reads a share count (3.1 billion) as a
+ // figure and poisons every component sum it enters.
+ var ns=figNums(l);
+ if(/shares of/i.test(l)&&ns.length>=2)return ns[ns.length-2];
+ return firstNum(l);
+}
 function colNums(line){
  // Numbers of a PURE figure line (no letters at all) — a label line returns null. In the merged
  // two-column balance sheet a pure figure line can carry FOUR comma-formatted numbers.
@@ -732,7 +743,10 @@ function sectionSubs(lines){
   for(var q=0;q<HDRS.length;q++){var mm2=l.match(HDRS[q][0]);if(mm2){hit=HDRS[q][1];hm=mm2;break;}}
   if(hit){cur=hit;var hv=firstNum(l.slice(hm.index+hm[0].length));if(hv!==null&&hv!==bal)lists[cur].push(hv);continue;}
   if(cur&&figs[i]!==null&&figs[i]!==bal)lists[cur].push(figs[i]);
-  else if(cur&&!/total/i.test(l)){var lv=firstNum(l);if(lv!==null&&lv!==bal)lists[cur].push(lv);}
+  // An AUTHORISED-share-capital line is a disclosure, never an equity
+  // component: its figure (the authorised amount) is not part of total
+  // equity and must never enter a component sum.
+  else if(cur&&!/total/i.test(l)&&!/authorized/i.test(l)){var lv=labelLineFigure(l);if(lv!==null&&lv!==bal)lists[cur].push(lv);}
  }
  var subs={};Object.keys(lists).forEach(function(k){subs[k]=lists[k].length?lists[k][lists[k].length-1]:null;});
  return{subs:subs,lists:lists,bal:bal,figs:figs};
@@ -754,6 +768,13 @@ function pickFooting(sec){
 var REVPRI=[/total\s+revenue/i,/revenue\s+from\s+taxes/i,/total\s+sales/i,/gross\s+revenue/i];
 function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
+ // BALANCE-SHEET FACE ONLY (permanent rule): "Total assets" and "Total
+ // equity" are read from the statement-of-financial-position face — never
+ // from a note schedule, a segment note or a highlights table that happens
+ // to carry the same words ("Total assets 80,530 ..." in a note is not the
+ // face's total). The footing derivation (bsFallback) is the fallback when
+ // the face carries no such label.
+ if(key==='assets'||key==='equity')lines=bsRegionLines(lines);
  if(key==='rev'){
   // Revenue is the TOTAL line, never one of its components: where a statement
   // builds revenue up from parts (tax revenue + transfers and grants =
@@ -1093,9 +1114,16 @@ function findPbt(text){
  return findFig(text,FIGLABELS.pbt,'pbt');
 }
 function docScale(text){
- if(/['’]000|in thousands/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
- if(/in millions/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
- if(/in hundreds/i.test(text))return{mult:100,note:"Scale note in the file: figures are in hundreds — every figure has been multiplied by 100."};
+ // SCALE WORDS (permanent rule G-2): the declaration may read "in thousand"
+ // (singular — "Rupees in thousand") or "in thousands", "Rs in Million" or
+ // "in millions", "in hundreds" or "in hundred", "Rs '000" or "Rs'000" — all
+ // of them state the same scale and must all be recognised. The old patterns
+ // matched only the plural and the unspaced "'000", so a file headed
+ // "(Rupees in thousand)" was read at units and every figure (and the
+ // overall materiality) came out ×1,000 too small.
+ if(/['’]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
+ if(/in millions?/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
+ if(/in hundreds?/i.test(text))return{mult:100,note:"Scale note in the file: figures are in hundreds — every figure has been multiplied by 100."};
  return{mult:1,note:''};
 }
 // PER-REGION SCALE STANDARD: figures are read at the scale EACH FACE declares.
@@ -1112,9 +1140,9 @@ function docScale(text){
 // plain “Rupees” declares units and is never re-scaled. With fewer than two
 // distinct declared scales the legacy single-scale behaviour stands.
 function scaleOfHeader(h){
- if(/in millions/i.test(h))return 1000000;
- if(/['’]000|in thousands/i.test(h))return 1000;
- if(/in hundreds/i.test(h))return 100;
+ if(/in millions?/i.test(h))return 1000000;
+ if(/['’]\s?000|in thousands?/i.test(h))return 1000;
+ if(/in hundreds?/i.test(h))return 100;
  if(/rupees|\brs\.?\b/i.test(h))return 1;
  return null;
 }
@@ -1272,8 +1300,31 @@ function bsDeriveByLabels(lines){
  if(derived>0&&derived===eqS)return{bal:bal,equity:derived,ncl:nclS,cl:clS};
  return null;
 }
+function bsRegionLines(lines){
+ // The balance-sheet face's own lines only: from its heading to the next
+ // statement's heading. Figures and labels outside the face (notes, the
+ // profit-or-loss face, a highlights page) must never enter the footing
+ // arithmetic — a year ("2025") standing next to the words "current
+ // liabilities" in a note is not a subtotal. With no heading the whole
+ // text is the region (a header-less face).
+ var start=-1,end=lines.length;
+ for(var i=0;i<lines.length;i++){
+  if(/statement of financial position|balance sheet/i.test(lines[i])){
+   var rem=lines[i].replace(/statement of financial position|balance sheet/i,'');
+   // A contents entry carries only its page number after the phrase — that
+   // is not the face. (A face heading followed on the SAME line by "as at
+   // December 31, 2025" carries words after the phrase and is the face; a
+   // remainder of bare spaces is the face too — the test needs a DIGIT.)
+   if(rem&&/\d/.test(rem)&&/^\s*[\d.\-–—\s]+$/.test(rem))continue;
+   start=i;break;
+  }
+ }
+ if(start<0)return lines;
+ for(var j=start+1;j<lines.length;j++){if(/statement of (profit or loss|cash flows|changes in equity|comprehensive income)|notes to the|trial balance/i.test(lines[j])){end=j;break;}}
+ return lines.slice(start,end);
+}
 function bsFallback(text,key){
- var lines=text.split(/\n/);var i,j,m,h,n;
+ var lines=bsRegionLines(text.split(/\n/));var i,j,m,h,n;
  if(key==='assets'){
   for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
   // MERGED two-column footing (the real Hunza pdf.js layout): both sides of the balance sheet
@@ -1364,7 +1415,7 @@ function bsFallback(text,key){
  if(key==='equity'){
   // Equity is everything on the equity-and-liabilities side ABOVE the liabilities — share capital, all reserves (revenue, capital, demerger) and un-appropriated profit — not a label search.
   var S=null;
-  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves/i);if(!h)continue;
+  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves|capital and reserves/i);if(!h)continue;
    var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null){S=hv;break;}
    for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var sv=firstNum(lines[n]);if(sv!==null){S=sv;break;}}}
    if(S!==null)break;
@@ -1419,6 +1470,22 @@ function bsFallback(text,key){
   // trial balance: the liability subtotals then exclude it, so the residual
   // is equity INCLUDING the loan, which is the owner's rule.
   var compTargetLoan=(ssE.eq!==null&&loanAmtHere)?ssE.eq+loanAmtHere:null;
+  // FOOTING-FIRST (permanent rule F-2): the liability figures the equation
+  // uses are the FOOTING subtotals of the balance-sheet face — the last
+  // figure of each liabilities section — never a first line of a block and
+  // never a stray candidate from outside the face. When the face prints
+  // both footing subtotals, the equation result from them is tried first:
+  // it stands whenever it agrees with the equity section's own footing,
+  // the share-capital-and-reserves subtotal, or the equity component sum.
+  var footEq=null,footT=null;
+  if(secE.subs.ncl!==null&&secE.subs.cl!==null){
+   var pkF=pickFooting(secE);
+   footT=pkF?pkF.sum:(secE.bal!==null?secE.bal:null);
+   if(footT!==null){var fe=footT-secE.subs.ncl-secE.subs.cl;if(fe>0)footEq=fe;}
+  }
+  if(footEq!==null&&(footEq===S||footEq===secE.subs.eq||(ssE.eq!==null&&footEq===ssE.eq)||(loanHere&&loanHere.sec==='eq'&&loanAmtHere&&ssE.eq!==null&&footEq===ssE.eq+loanAmtHere))){
+   return{value:footEq,context:'Computed from the balance-sheet footing (no "Total equity" label in the file): balancing total '+fmt(footT)+' − non-current liabilities '+fmt(secE.subs.ncl)+' − current liabilities '+fmt(secE.subs.cl)+' = '+fmt(footEq)+', agreeing with the equity section\u2019s own footing — the footing totals, never a first line of a block',confident:true};
+  }
   var eqMatch=null,eqBest=null,eqComp=null;
   tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
   if(S!==null&&eqMatch)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — agrees with the accounting equation: balancing total '+fmt(eqMatch.T)+' − non-current liabilities '+fmt(eqMatch.a)+' − current liabilities '+fmt(eqMatch.b)+' = '+fmt(S)+' (no “Total equity” label in the file)',confident:true};
@@ -1530,8 +1597,35 @@ function normText(text){
  // inside figures (“1 234 567”) are untouched.
  return String(text).split(/\n/).map(function(l){return l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ');}).join('\n');
 }
+function statementsScope(lines){
+ var start=-1,end=lines.length;
+ for(var i=0;i<lines.length;i++){
+  var t=lines[i].trim();
+  if(/^(separate|unconsolidated) financial statements$/i.test(t)&&isHeadingLine(lines[i])){start=i;break;}
+ }
+ if(start<0)return null;
+ for(var j=start+1;j<lines.length;j++){
+  var t2=lines[j].trim();
+  if(/^consolidated financial statements$/i.test(t2)&&isHeadingLine(lines[j])){end=j;break;}
+ }
+ return{start:start,end:end};
+}
 function extractAll(text){
  text=normText(text);
+ // SECTION SCOPE — SEPARATE vs CONSOLIDATED (permanent rule G-1): a full
+ // annual report prints its financials section-wise — a STANDALONE
+ // (separate) set and a CONSOLIDATED set, each with its own faces — with
+ // summary / highlights pages before them. The extractor reads ONLY the
+ // separate set: from the "Separate Financial Statements" section heading
+ // to the "Consolidated Financial Statements" section heading (or the end
+ // of the text). The headings are standalone heading lines — a mention
+ // inside a sentence ("the separate and consolidated financial statements
+ // of the Company") is never a section heading, and a contents entry
+ // carries its page number after the phrase, so it never matches the exact
+ // heading text. With no separate section the whole text is read, as
+ // before; a file carrying only consolidated statements is unchanged.
+ var _scp=statementsScope(text.split(/\n/));
+ if(_scp)text=text.split(/\n/).slice(_scp.start,_scp.end).join('\n');
  DOC_SPACE_GROUPED=/\d{1,3}(?: \d{3}){2,}/.test(text);
  // Per-region scales first: when the file's statements declare different
  // scales, each region is re-scaled to units before any finder runs and no
@@ -1650,23 +1744,38 @@ function extractAll(text){
    // The gate bites only on a loan printed INSIDE a liabilities section:
    // a loan standing in the equity section, or in its own block outside
    // the liabilities totals, is equity-classified by its presentation.
-   var loanCorrob=(loanT.sec!=='ncl')||(soe&&soe.value===compSum+loanAmt)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt);
+   // LOAN CORROBORATION (permanent rule): a loan is added to equity ONLY
+   // when it stands IN the equity section on the face (then its presentation
+   // classifies it), or when a face check proves it — the SOCE closing total
+   // includes it, or the accounting-equation residual (balancing total −
+   // printed liability subtotals) equals components + loan. A loan printed
+   // inside LIABILITIES, or on the ASSETS side, is recorded but NEVER added
+   // on presentation alone: where the face foots exactly WITHOUT the loan in
+   // equity, the loan stays in liabilities. (The old rule added it in the
+   // E === components branch and in the fall-through branch without any
+   // proof — that is how a non-current-liabilities loan, and a "loans to
+   // related parties" asset line, got counted into equity.)
+   var loanCorrob=(loanT.sec==='eq')||(soe&&soe.value===compSum+loanAmt)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt);
    if(compSum!==null&&E===compSum+loanAmt){
     eqB={base:compSum,loan:mkLoan(),soce:null,baseContext:found.equity.context};
    } else if(compSum!==null&&E===compSum){
-    // The face equity total is the component sum alone: the loan stands
-    // outside it (in the liabilities block or its own block) and is added
-    // exactly once under the standing determination. (The corroboration
-    // measures above stay computed for the record; the one case the faces
-    // themselves settle is the E === compSum + loan branch above, where
-    // the printed total already contains the loan.)
-    eqB={base:compSum,loan:mkLoan(),soce:null,baseContext:found.equity.context};
-    found.equity={value:E+loanAmt,context:found.equity.context,confident:found.equity.confident};
+    if(loanCorrob){
+     eqB={base:compSum,loan:mkLoan(),soce:null,baseContext:found.equity.context};
+     found.equity={value:E+loanAmt,context:found.equity.context,confident:found.equity.confident};
+    } else {
+     var nl0=mkLoan();nl0.included=false;nl0.counted=false;
+     eqB={base:compSum,loan:nl0,soce:null,baseContext:found.equity.context};
+    }
    } else if(loanT.sec==='eq'&&E>loanAmt){
     eqB={base:E-loanAmt,loan:mkLoan(),soce:null,baseContext:found.equity.context};
    } else {
-    eqB={base:E,loan:mkLoan(),soce:null,baseContext:found.equity.context};
-    found.equity={value:E+loanAmt,context:found.equity.context,confident:found.equity.confident};
+    if(loanCorrob&&!(soe&&soe.value===E)){
+     eqB={base:E,loan:mkLoan(),soce:null,baseContext:found.equity.context};
+     found.equity={value:E+loanAmt,context:found.equity.context,confident:found.equity.confident};
+    } else {
+     var nl1=mkLoan();nl1.included=false;nl1.counted=false;
+     eqB={base:E,loan:nl1,soce:null,baseContext:found.equity.context};
+    }
    }
   }
  }
@@ -1862,7 +1971,10 @@ function loanPartyRel(label){
 // expressly NOT subordinated.
 function isEqLoanLabel(l){
  if(!/\bloan|\bfinancing\b/i.test(l))return false;
- if(/bank|short[-\s]?term|current portion|markup|interest|unwinding|receivable|finance (cost|income)|loan\s+to\b|repayable on demand|not subordinated/i.test(l))return false;
+ // A loan TO a related party is an ASSET (money lent out), never an
+ // equity-classified loan — the exclusion must match the plural too
+ // ("Long term loans to related parties" is an asset line).
+ if(/bank|short[-\s]?term|current portion|markup|interest|unwinding|receivable|finance (cost|income)|loans?\s+to\b|repayable on demand|not subordinated/i.test(l))return false;
  if(/subordinat/i.test(l))return true;
  if(/classified as (part of )?equity|equity[-\s]?classified/i.test(l))return true;
  if(/long[-\s]?term/i.test(l)&&/(from|associated|related|director|shareholder|holding)/i.test(l))return true;
@@ -1981,20 +2093,28 @@ function sectionSums(lines){
     var seg=hp>0?l.slice(0,hp):'';
     var slp=seg.slice(0,seg.search(/\d/));
     if(seg&&!/total|subtotal/i.test(slp)&&!(cur==='eq'&&isEqLoanLabel(seg))){
-     var sv=firstNum(seg);if(sv===null)sv=figLineVal(seg);
+     var sv=labelLineFigure(seg);if(sv===null)sv=figLineVal(seg);
      add(cur,sv);
     }
    }
    cur=hit;continue;
   }
   if(!cur||!(cur in sums))continue;
+  // An AUTHORISED-share-capital line is a disclosure, never an equity
+  // component: its figure (the authorised amount) is not part of total
+  // equity and must never enter a component sum.
+  if(/authorized/i.test(l))continue;
   // A total/subtotal line is not an item — judged by the line's OWN label (the
   // text before its first figure), so a merged two-column line whose left item
   // is a component and whose right side carries a “Total …” label still counts
   // its left-hand component figure.
   var labPart=l.slice(0,l.search(/\d/));if(/total|subtotal/i.test(labPart))continue;
   if(cur==='eq'&&isEqLoanLabel(l))continue;
-  var v=firstNum(l);if(v===null)v=figLineVal(l);
+  var v=labelLineFigure(l);if(v===null)v=figLineVal(l);
+  // A bare figure line that EQUALS the section's running sum IS the section's
+  // printed subtotal, already counted in its items — never add it again (it
+  // made the equity component sum come out as components + their own total).
+  if(v!==null&&numOnlyLine(l)&&sums[cur]!==null&&v===sums[cur])continue;
   add(cur,v);
  }
  // Label-class sums over the balance-sheet region (see the note above).
@@ -2017,7 +2137,8 @@ function sectionSums(lines){
    if(hpos===0)continue;
    if(hpos>0)lp=lp.slice(0,hpos);
    if(!/\S/.test(lp))continue;
-   var vv=firstNum(ll);if(vv===null)continue;
+   if(/authorized/i.test(lp))continue;
+   var vv=labelLineFigure(ll);if(vv===null)continue;
    if(isEqLoanLabel(ll))continue;
    if(/capital|reserve|premium|surplus|un-?appropriated|retained|accumulated|fund\b/i.test(lp)&&!/work.?in.?progress|depreciation|amortisation/i.test(lp))addL('eq',vv);
    else if(/long[-\s]?term|non[-\s]?current|deferred|retirement/i.test(lp))addL('ncl',vv);
@@ -2198,11 +2319,16 @@ function soceMsg(b,total){
 }
 function eqContext(b,total){
  if(!b)return '';
+ // The party name is shown once: a party already carrying its relationship
+ // in brackets ("Gujranwala Group (associated company)") must not gain a
+ // second "(associated company)" from the relation suffix.
+ var partyTxt=(b.loan&&b.loan.party)||'';
+ if(b.loan&&b.loan.relation){var rp=new RegExp('\\s*\\('+b.loan.relation.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\)\\s*$','i');partyTxt=partyTxt.replace(rp,'');}
  var s;
  if(b.loan&&b.loan.counted===false){
-  s='Equity: share capital and reserves '+fmt(b.base)+' = Total equity '+fmt(total)+'. A long-term loan from '+b.loan.party+(b.loan.relation?' ('+b.loan.relation+')':'')+' of '+fmt(b.loan.amount)+' is presented inside liabilities on the face and the face foots without it in equity, so it is NOT added to equity.';
+  s='Equity: share capital and reserves '+fmt(b.base)+' = Total equity '+fmt(total)+'. A long-term loan from '+partyTxt+(b.loan.relation?' ('+b.loan.relation+')':'')+' of '+fmt(b.loan.amount)+' is presented inside liabilities on the face and the face foots without it in equity, so it is NOT added to equity.';
  } else if(b.loan){
-  s='Equity build-up: share capital and reserves '+fmt(b.base)+' + equity-classified long-term loan from '+b.loan.party+(b.loan.relation?' ('+b.loan.relation+')':'')+' '+fmt(b.loan.amount);
+  s='Equity build-up: share capital and reserves '+fmt(b.base)+' + equity-classified long-term loan from '+partyTxt+(b.loan.relation?' ('+b.loan.relation+')':'')+' '+fmt(b.loan.amount);
   s+=b.loan.included?' — included in Total equity under the standing determination that long-term loans from related parties / directors / associated companies are equity-classified':' — REMOVED from equity by the auditor (not equity-classified for this client)';
   s+=b.loan.source==='face'?' (the loan was read from the statement of financial position face)':(b.loan.source==='tb'?' (the loan line on the statement of financial position face is unreadable in the file, so the amount is taken from the trial balance for the same loan)':' (the loan line on the statement of financial position face is unreadable in the file, so the amount is taken from the notes schedule for the same loan)');
   s+=' = Total equity '+fmt(total)+'.';
