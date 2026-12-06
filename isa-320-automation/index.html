@@ -626,14 +626,21 @@ function numOnlyLine(s){
  // balancing total. Where a pair stands, the figure is the FIRST number (see firstNum).
  var t=String(s).trim();
  if(/^\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?(?:\s+\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?)?$/.test(t))return true;
- return /^\(?-?[\d][\d,.\s]*\)?-?$/.test(t);
+ if(/^\(?-?[\d][\d,.\s]*\)?-?$/.test(t))return true;
+ // A note number plus BRACKETED figures ("34 (98,702,737) (150,919,315)")
+ // is a figure line too: strip every comma-grouped figure (optionally
+ // bracketed) and every 1–2 digit note number; what remains must be only
+ // spaces and bracket punctuation. (Letters anywhere mean it is a label
+ // or prose line, never a figure line.)
+ var stripped=t.replace(/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?/g,'').replace(/\b\d{1,2}\b/g,'');
+ return /^[\(\)\s-]*$/.test(stripped);
 }
 function figNums(line){
  // Every substantial number in a line, in order — comma-grouped (Western or
  // Indian grouping, validated by parseNum), space-grouped, 5+ plain digits,
  // or any number carrying a decimal fraction (a millions file prints
  // “5,983.25”); note numbers (1–2 digits) and bare years are not figures.
- var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;
+ var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;
  while((m=re.exec(String(line)))!==null){var v=parseNum(m[0]);if(v!==null)out.push(v);}
  return out;
 }
@@ -650,14 +657,40 @@ function figLineVal(line){
 }
 function labelLineFigure(l){
  // A label line's own figure: normally the first number — except a
- // share-capital line, whose first numbers are the SHARE COUNTS
+ // share-capital line, whose numbers before "shares of" are SHARE COUNTS
  // ("3,100,010,000 (2024: 3,700,010,000) shares of Rs 10 each ... 31,000,100"):
- // the figures are the LAST pair on the line, current year first in the pair.
- // Taking the first number there reads a share count (3.1 billion) as a
- // figure and poisons every component sum it enters.
- var ns=figNums(l);
- if(/shares of/i.test(l)&&ns.length>=2)return ns[ns.length-2];
+ // only the numbers AFTER the "shares of Rs X each" phrase are amounts —
+ // the last pair there, current year first. In pdf.js text the counts sit
+ // on a line of their own ("3,100,010,000 (2024: 3,700,010,000) shares of
+ // Rs 10 each") with the amounts on the NEXT line — such a line carries NO
+ // figure at all, and taking its first number reads a share count
+ // (3.1 billion) as a figure and poisons every component sum it enters.
+ // A bare line that is a single four-digit year ("2024", split from the
+ // "2025 2024" column header) is a header fragment, never a labelled
+ // item's figure — it entered component sums as the year itself.
+ var t=String(l).trim();
+ if(/^\d{4}$/.test(t)&&+t>=1900&&+t<=2099)return null;
+ if(/shares of/i.test(l)){
+  var after=l.split(/shares of/i).slice(1).join(' shares of ');
+  var ans=figNums(after);
+  if(ans.length>=2)return ans[ans.length-2];
+  if(ans.length===1)return ans[0];
+  return null;
+ }
  return firstNum(l);
+}
+function shareBlockFig(lines,i){
+ // A bare figure line that directly follows a share-count / authorised-
+ // capital line belongs to that disclosure block (the authorised amount),
+ // never to a component and never to a subtotal. In pdf.js text the
+ // authorised block splits across lines: "Authorized share capital" /
+ // "3,100,010,000 (2024: 3,700,010,000) shares of Rs 10 each" /
+ // "5 31,000,100 37,000,100" — the last line's figures are the AUTHORISED
+ // amount, not issued capital, and must never enter a component sum or be
+ // read as the section's subtotal.
+ if(!numOnlyLine(lines[i]))return false;
+ for(var q=i-1;q>=Math.max(0,i-2);q--){if(lines[q]&&lines[q].trim())return /authori[sz]ed|shares of/i.test(lines[q]);}
+ return false;
 }
 function colNums(line){
  // Numbers of a PURE figure line (no letters at all) — a label line returns null. In the merged
@@ -734,6 +767,9 @@ function sectionSubs(lines){
  for(var i=0;i<lines.length;i++){
   var l=lines[i];
   if(/statement of (profit or loss|cash flows|changes in equity|financial performance|income and expenditure)|notes to the/i.test(l)){cur=null;continue;}
+  // The authorised share-capital block's own figure line (see shareBlockFig)
+  // is a disclosure, never a section figure.
+  if(shareBlockFig(lines,i))continue;
   // A grand-total line (“TOTAL ASSETS”, “TOTAL EQUITY AND LIABILITIES”) is the
   // footing of the whole statement — it closes the current section and its
   // figure is NEVER a section subtotal (left in, it made equity come out
@@ -766,6 +802,37 @@ function pickFooting(sec){
  return{a:a,b:b,sum:a+b,agree:null};
 }
 var REVPRI=[/total\s+revenue/i,/revenue\s+from\s+taxes/i,/total\s+sales/i,/gross\s+revenue/i];
+function firstFigInText(str){
+ // First figure in a string, never a bare year inside prose: a bare
+ // four-digit year (1900–2099) followed by prose words is a date, not a
+ // figure ("Sales Tax Act, 1990, which was" — 1990 is the Act's year, and
+ // reading it as revenue gave 1,990,000). A bare year-like token on a
+ // caption-only line ("Sales 2191 2078" in a '000 file) IS a figure — it
+ // carries no prose after it — but it is kept apart from real figures and
+ // used only when the string carries no real figure at all, exactly as
+ // firstNum does. Note numbers (1–2 digits) are never figures.
+ var s=String(str);
+ var re=/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?|\(?-?\d{1,3}(?: \d{3}){2,}(?!\s*,\d)(?:\.\d+)?\)?-?|\(?-?\d{5,}(?:\.\d+)?\)?-?|\(?-?\d+\.\d+\)?-?|\(?-?\d{3,4}\)?-?/g,m,cands=[],yearLikes=[];
+ while((m=re.exec(s))!==null){
+  var tok=m[0],v=parseNum(tok);
+  if(v===null)continue;
+  var bare=/^\(?-?\d{4}\)?-?$/.test(tok.trim());
+  if(bare&&v>=1900&&v<=2099){
+   var after=s.slice(m.index+tok.length);
+   if((after.match(/[A-Za-z]{2,}/g)||[]).length>=1)continue;
+   yearLikes.push(v);continue;
+  }
+  cands.push(v);
+ }
+ if(!cands.length)cands=yearLikes;
+ if(!cands.length)return null;
+ // The number in the CURRENT-YEAR position wins, exactly as firstNum
+ // does: first in a current-year-first file, second in a prior-year-first
+ // file (DOC_COL_INDEX). Returning the first number unconditionally read
+ // the comparative column as the current year wherever the file prints
+ // the prior year first (Q06: 753,801,000 instead of 816,288,000).
+ return (DOC_COL_INDEX>0&&cands.length>DOC_COL_INDEX)?cands[DOC_COL_INDEX]:cands[0];
+}
 function findFig(text,labelRes,key){
  var lines=text.split(/\n/);var candidate=null;
  // BALANCE-SHEET FACE ONLY (permanent rule): "Total assets" and "Total
@@ -788,7 +855,7 @@ function findFig(text,labelRes,key){
    for(var pi=0;pi<lines.length;pi++){var pl2=lines[pi];
     if(sweep===0&&!/total|gross/i.test(pl2))continue;
     for(var pr2=0;pr2<REVPRI.length;pr2++){var pm2=pl2.match(REVPRI[pr2]);if(!pm2)continue;
-     var prest=pl2.slice(pm2.index+pm2[0].length);var pv=firstNum(prest);
+     var prest=pl2.slice(pm2.index+pm2[0].length);var pv=firstFigInText(prest);
      if(pv!==null)return{value:pv,context:pl2.trim().replace(/\s+/g,' '),confident:true};
     }
    }
@@ -802,13 +869,22 @@ function findFig(text,labelRes,key){
   if(key==='rev'&&/total\s+income/i.test(line))continue;
   for(var ri=0;ri<labelRes.length;ri++){var m=line.match(labelRes[ri]);if(!m)continue;
    if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
+   // A caption word mentioned inside a prose sentence ("the Federal Board
+   // of Revenue ('FBR') on the issue for condonation ...") is not a
+   // caption line: where more than a few words precede the match on the
+   // line and no figure precedes it, the line is narrative, not a face
+   // line — skip it (a year inside that sentence, e.g. "1990", was read as
+   // the figure). A merged line carries the other item's FIGURE before the
+   // match, so it is never skipped by this test.
+   var before=line.slice(0,m.index);
+   if((before.match(/[A-Za-z]{2,}/g)||[]).length>6&&!/\d/.test(before))break;
    var rest=segCutRest(line.slice(m.index+m[0].length));
-   var v=firstNum(rest);
+   var v=firstFigInText(rest);
    if(v!==null)return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
    if(!candidate){
     for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
      if(LABELWORDS.test(lines[nl]))break;
-     var v2=firstNum(lines[nl]);
+     var v2=firstFigInText(lines[nl]);
      if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};break;}
     }
    }
@@ -923,6 +999,22 @@ function findRevenue(text){
  var reg=plRegion(lines);
  var seg=lines.slice(reg.start,reg.end);
  PL_COLK=-1;
+ // SPLIT LABEL / FIGURE LINES (permanent rule): in pdf.js text a face's
+ // labels and figures often sit on SEPARATE lines ("Sales" on one line,
+ // "33 170,057,696 238,422,133" on the next). A caption line that carries
+ // no figure of its own takes its figures from the bare figure line
+ // directly below it — never from a later line, and never from a line
+ // that opens a new caption.
+ function numsBelow(idx){
+  var ns=figNums(seg[idx]);
+  if(ns.length)return ns;
+  for(var nb=idx+1;nb<Math.min(idx+3,seg.length);nb++){
+   if(!seg[nb].trim())continue;
+   if(numOnlyLine(seg[nb]))return figNums(seg[nb]);
+   break;
+  }
+  return ns;
+ }
  var cands=[];
  for(var i=0;i<seg.length;i++){
   var l=seg[i];var hit=false;
@@ -931,7 +1023,7 @@ function findRevenue(text){
   for(var r=0;r<FIGLABELS.rev.length;r++){if(FIGLABELS.rev[r].test(l)){hit=true;break;}}
   if(!hit)continue;
   if(/^revenue\s+reserve/i.test(l))continue;
-  cands.push({i:i,line:l,nums:figNums(l)});
+  cands.push({i:i,line:l,nums:numsBelow(i)});
  }
  // REVENUE COMPONENTS (permanent rule): where the face prints revenue only
  // as component lines (local sales + export sales, etc.) with NO combined
@@ -942,7 +1034,7 @@ function findRevenue(text){
  for(var ci2=0;ci2<seg.length;ci2++){
   var cl2=seg[ci2];
   if(/cost of|total|other income|returns|discounts/i.test(cl2))continue;
-  if(/(local|export|domestic|overseas|foreign)\s+(sales|revenue)/i.test(cl2))compLines.push({i:ci2,line:cl2,nums:figNums(cl2)});
+  if(/(local|export|domestic|overseas|foreign)\s+(sales|revenue)/i.test(cl2))compLines.push({i:ci2,line:cl2,nums:numsBelow(ci2)});
  }
  if(compLines.length>=2){
   var csum=0,cok=true;
@@ -967,9 +1059,9 @@ function findRevenue(text){
  var tradingFace=seg.some(function(l){return /cost of (sales|revenue|services)|gross profit/i.test(l);});
  for(var ni3=0;ni3<seg.length&&!tradingFace;ni3++){
   if(!/total\s+income/i.test(seg[ni3]))continue;
-  var ntv=plColVal(figNums(seg[ni3]));if(ntv===null||ntv<=0)continue;
+  var ntv=plColVal(numsBelow(ni3));if(ntv===null||ntv<=0)continue;
   var oiv=null;
-  for(var nj3=0;nj3<seg.length;nj3++){if(/other income/i.test(seg[nj3])){oiv=plColVal(figNums(seg[nj3]));break;}}
+  for(var nj3=0;nj3<seg.length;nj3++){if(/other income/i.test(seg[nj3])){oiv=plColVal(numsBelow(nj3));break;}}
   if(oiv===null)continue;
   for(var nk3=0;nk3<cands.length;nk3++){
    if(!/donation|grant|fees?\b|zakat|contribution/i.test(cands[nk3].line))continue;
@@ -1001,12 +1093,12 @@ function findRevenue(text){
   if(rn)return rn;
   return null;
  }
- var cos=null,gp=null;
+ var cos=null,gp=null,cosI=-1,gpI=-1;
  for(var j=0;j<seg.length;j++){
-  if(cos===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(seg[j]))cos=seg[j];
-  if(gp===null&&/gross (profit|surplus)/i.test(seg[j]))gp=seg[j];
+  if(cos===null&&/cost of (sales|revenue|services)|cost of goods sold/i.test(seg[j])){cos=seg[j];cosI=j;}
+  if(gp===null&&/gross (profit|surplus)/i.test(seg[j])){gp=seg[j];gpI=j;}
  }
- var cosNums=cos?figNums(cos):[],gpNums=gp?figNums(gp):[];
+ var cosNums=cos?numsBelow(cosI):[],gpNums=gp?numsBelow(gpI):[];
  var hdr=seg.slice(0,8).join(' ');
  var hasYears=false;
  for(var y=0;y<Math.min(10,seg.length);y++){var yt=seg[y].match(/(?:19|20)\d\d/g);if(yt&&yt.length>=2){hasYears=true;break;}}
@@ -1021,14 +1113,16 @@ function findRevenue(text){
   for(var c2=0;c2<cands.length;c2++){
    var ns2=cands[c2].nums;
    for(var k2=ns2.length-1;k2>=0;k2--){
-    if(cosNums.length>k2&&gpNums.length>k2&&ns2[k2]-cosNums[k2]===gpNums[k2]){PL_COLK=k2;return{value:ns2[k2],context:cands[c2].line.trim().replace(/\s+/g,' ')+' — the column of the segmented face whose own arithmetic holds (revenue − cost of sales = gross profit)',confident:true};}
+    // Cost of sales is printed in brackets (negative) in many files — the
+    // face's arithmetic is revenue − |cost of sales| = gross profit.
+    if(cosNums.length>k2&&gpNums.length>k2&&ns2[k2]-Math.abs(cosNums[k2])===gpNums[k2]){PL_COLK=k2;return{value:ns2[k2],context:cands[c2].line.trim().replace(/\s+/g,' ')+' — the column of the segmented face whose own arithmetic holds (revenue − cost of sales = gross profit)',confident:true};}
    }
   }
  }
  var cosV=plColVal(cosNums),gpV=plColVal(gpNums);
  if(cosV!==null&&gpV!==null){
   var win=null,winNet=null;
-  cands.forEach(function(c){var v=plColVal(c.nums);if(v===null||v-cosV!==gpV)return;if(/\bnet\b/i.test(c.line))winNet=winNet||{c:c,v:v};else win=win||{c:c,v:v};});
+  cands.forEach(function(c){var v=plColVal(c.nums);if(v===null||v-Math.abs(cosV)!==gpV)return;if(/\bnet\b/i.test(c.line))winNet=winNet||{c:c,v:v};else win=win||{c:c,v:v};});
   var w=winNet||win;
   if(w)return{value:w.v,context:w.c.line.trim().replace(/\s+/g,' ')+' — validated by the face’s own arithmetic: revenue − cost of sales = gross profit',confident:true};
  }
@@ -1323,6 +1417,39 @@ function bsRegionLines(lines){
  for(var j=start+1;j<lines.length;j++){if(/statement of (profit or loss|cash flows|changes in equity|comprehensive income)|notes to the|trial balance/i.test(lines[j])){end=j;break;}}
  return lines.slice(start,end);
 }
+function findEqSubtotal(lines,pat){
+ // The printed subtotal of the equity ("Capital and Reserves") section.
+ // The subtotal is the figure on a "Total ... reserves/equity" line, or
+ // the bare figure line that CLOSES the section — NEVER the first bare
+ // figure line after the heading. In pdf.js text the authorised
+ // share-capital block splits across lines ("Authorized share capital" /
+ // "3,100,010,000 ... shares of Rs 10 each" / "5 31,000,100 37,000,100"),
+ // so the first bare line after the heading is the AUTHORISED amount
+ // (31,000,100), and the reserves' own figure line precedes the subtotal
+ // too. A bare figure line that directly follows a share-count /
+ // authorised line belongs to that disclosure block and is never a
+ // candidate. Among the remaining candidates the subtotal is the one that
+ // agrees with the equity component sum; otherwise the last candidate
+ // before the next section heading (a memorandum line printed after the
+ // subtotal can defeat "last" — the component sum is the discriminator).
+ var compSum=null;try{var ss0=sectionSums(lines);compSum=ss0?ss0.eq:null;}catch(e){compSum=null;}
+ for(var j=0;j<lines.length;j++){
+  var h=lines[j].match(pat);if(!h)continue;
+  var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null)return hv;
+  var cands=[];
+  for(var n=j+1;n<Math.min(j+13,lines.length);n++){
+   if(!/and\s+liabilit/i.test(lines[n])){
+    var tm=lines[n].match(/total\s+(share capital and reserves|capital and reserves|equity)\b/i);
+    if(tm){var tv=firstNum(lines[n].slice(tm.index+tm[0].length));if(tv!==null)return tv;}
+   }
+   if(/non[-\\s]?current\s+liabilit|current\s+liabilit|total\s+equity|statement of/i.test(lines[n]))break;
+   if(numOnlyLine(lines[n])&&!shareBlockFig(lines,n)){var cv=firstNum(lines[n]);if(cv!==null)cands.push(cv);}
+  }
+  for(var ci=0;ci<cands.length;ci++){if(compSum!==null&&cands[ci]===compSum)return cands[ci];}
+  if(cands.length)return cands[cands.length-1];
+ }
+ return null;
+}
 function bsFallback(text,key){
  var lines=bsRegionLines(text.split(/\n/));var i,j,m,h,n;
  if(key==='assets'){
@@ -1357,12 +1484,7 @@ function bsFallback(text,key){
   var nclA=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
   var clA=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
   var liabVals={};nclA.concat(clA).forEach(function(x){liabVals[x]=1;});
-  var Seq=null;
-  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves/i);if(!h)continue;
-   var hvS=firstNum(lines[j].slice(h.index+h[0].length));if(hvS!==null){Seq=hvS;break;}
-   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var svS=firstNum(lines[n]);if(svS!==null){Seq=svS;break;}}}
-   if(Seq!==null)break;
-  }
+  var Seq=findEqSubtotal(lines,/share capital and reserves/i);
   if(Seq!==null)liabVals[Seq]=1;
   // Every standalone number line in the file, with its position.
   var nums=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var nv=firstNum(lines[i]);if(nv!==null)nums.push({v:nv,i:i});}}
@@ -1414,12 +1536,7 @@ function bsFallback(text,key){
  }
  if(key==='equity'){
   // Equity is everything on the equity-and-liabilities side ABOVE the liabilities — share capital, all reserves (revenue, capital, demerger) and un-appropriated profit — not a label search.
-  var S=null;
-  for(j=0;j<lines.length;j++){h=lines[j].match(/share capital and reserves|capital and reserves/i);if(!h)continue;
-   var hv=firstNum(lines[j].slice(h.index+h[0].length));if(hv!==null){S=hv;break;}
-   for(n=j+1;n<Math.min(j+13,lines.length);n++){if(numOnlyLine(lines[n])){var sv=firstNum(lines[n]);if(sv!==null){S=sv;break;}}}
-   if(S!==null)break;
-  }
+  var S=findEqSubtotal(lines,/share capital and reserves|capital and reserves/i);
   // Accounting equation: Equity = balancing total − non-current liabilities − current liabilities.
   var ncl=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
   var cl=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
@@ -1626,7 +1743,11 @@ function extractAll(text){
  // before; a file carrying only consolidated statements is unchanged.
  var _scp=statementsScope(text.split(/\n/));
  if(_scp)text=text.split(/\n/).slice(_scp.start,_scp.end).join('\n');
- DOC_SPACE_GROUPED=/\d{1,3}(?: \d{3}){2,}/.test(text);
+ DOC_SPACE_GROUPED=/(?:^|[^\d,])\d{1,3}(?: \d{3}){2,}/.test(text);
+ // The run must start after a non-digit, non-comma boundary: a run spotted
+ // inside a comma figure's tail ("237,236 988 161" in a merged note line) is
+ // two comma figures run together, not a space-grouped figure, and must never
+ // flip the whole document's number parsing.
  // Per-region scales first: when the file's statements declare different
  // scales, each region is re-scaled to units before any finder runs and no
  // document-wide multiplier is applied afterwards.
@@ -2102,8 +2223,10 @@ function sectionSums(lines){
   if(!cur||!(cur in sums))continue;
   // An AUTHORISED-share-capital line is a disclosure, never an equity
   // component: its figure (the authorised amount) is not part of total
-  // equity and must never enter a component sum.
+  // equity and must never enter a component sum. The same holds for its
+  // own bare figure line on the next line (see shareBlockFig).
   if(/authorized/i.test(l))continue;
+  if(shareBlockFig(lines,i))continue;
   // A total/subtotal line is not an item — judged by the line's OWN label (the
   // text before its first figure), so a merged two-column line whose left item
   // is a component and whose right side carries a “Total …” label still counts
