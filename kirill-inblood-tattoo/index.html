@@ -74,7 +74,7 @@
   .hero-media{position:absolute;inset:0}
   .hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
   .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.05) 34%,rgba(0,0,0,.55) 68%,rgba(7,7,7,.96) 100%)}
-  .hero-in{position:relative;z-index:2;width:100%;padding:110px 0 34px}
+  .hero-in{position:relative;z-index:2;width:100%;padding:110px 20px 34px}
   .hero-kicker{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:clamp(15px,2.4vw,21px);transform:rotate(-2deg);display:inline-block;margin-bottom:6px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
   .hero h1{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(74px,17.5vw,218px);line-height:.92;letter-spacing:.005em;color:#fff;text-shadow:0 6px 44px rgba(0,0,0,.65)}
   .hero h1 .acid{color:var(--acid)}
@@ -91,7 +91,7 @@
   .sec-kicker{font-family:'Permanent Marker',cursive;color:var(--acid);font-size:17px;transform:rotate(-1.6deg);display:inline-block}
   .sec-head h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(34px,5.4vw,56px);line-height:1.02;margin-top:6px}
   .sec-head p{color:var(--ink-soft);max-width:640px;margin:12px 0 0}
-  .splash{position:relative}
+  .splash{position:relative;overflow:hidden}
   .splash::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(182,255,46,.09) 0%,rgba(182,255,46,0) 62%);pointer-events:none}
 
   .paths{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
@@ -182,7 +182,8 @@
   .contact-links{display:flex;gap:10px;flex-wrap:wrap}
 
   footer.site{border-top:1px solid var(--line);margin-top:84px}
-  .footer-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 0;flex-wrap:wrap}
+  .footer-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 0;flex-wrap:nowrap}
+  .footer-in p{min-width:0}
   .footer-in p{margin:0;color:var(--ink-dim);font-size:13px}
   .footer-links{display:flex;gap:18px;align-items:center}
   .footer-links button{background:none;border:0;color:var(--ink-soft);font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:0}
@@ -272,8 +273,17 @@
     .form-row{grid-template-columns:1fr}
     .form-card,.confirm-card{padding:22px}
     section.block{padding:62px 0 4px}
-    .footer-in{justify-content:center;text-align:center}
+    .footer-in{justify-content:space-between;text-align:left}
     .piece img{aspect-ratio:4/4.2}
+  }
+  @media (max-width:480px){
+    /* compact header: brand + "Your Booking" pill + Book must fit one line at 320px */
+    .header-in{gap:10px}
+    .header-actions{gap:8px}
+    .brand .word{font-size:21px}
+    .pill-bookings{padding:6px 10px;font-size:12px}
+    .pill-bookings .dot{display:none}
+    header.site .btn-small{padding:8px 12px;font-size:12.5px}
   }
 </style>
 </head>
@@ -468,7 +478,7 @@
         <div class="rule"><span class="n">rule 01</span><h3>Appointment only</h3><p>No walk-ins. Every session is booked ahead, here or by Instagram DM, so the design is ready before you sit down.</p></div>
         <div class="rule"><span class="n">rule 02</span><h3>One artist</h3><p>Every piece is designed and tattooed by Kirill himself — nobody else touches your tattoo.</p></div>
         <div class="rule"><span class="n">rule 03</span><h3>Custom sketch — free</h3><p>Your design is drawn for you before the session, at no charge. You approve the sketch before any needle touches skin.</p></div>
-        <div class="rule"><span class="n">rule 04</span><h3>Come clean</h3><p>No alcohol, coffee or energy drinks before your session, and no blood-thinning medicines — they raise blood and lymph flow and wash the ink out. Coffee is the worst offender.</p></div>
+        <div class="rule"><span class="n">rule 04</span><h3>Come clean</h3><p>No alcohol, drugs, coffee or energy drinks before your session, and no blood-thinning medicines — they raise blood and lymph flow and wash the ink out. Coffee is the worst offender.</p></div>
         <div class="rule"><span class="n">rule 05</span><h3>Arrive ready</h3><p>18+ only, no exceptions. Arrive rested, not hungry, and in loose clothes over the tattoo site.</p></div>
         <div class="rule"><span class="n">rule 06</span><h3>Health first</h3><p>Some conditions rule a tattoo out — blood-clotting problems, hepatitis or HIV, diabetes, epilepsy, pregnancy and others (full list in the FAQ). If anything sounds like you, say so in your booking.</p></div>
       </div>
@@ -505,7 +515,7 @@
         <div class="info-card">
           <h3>Forbidden — before &amp; during healing</h3>
           <ul>
-            <li><b>Alcohol, coffee and energy drinks</b> — they raise blood and lymph flow and wash the ink out. Coffee is the worst offender.</li>
+            <li><b>Alcohol, drugs, coffee and energy drinks</b> — they raise blood and lymph flow and wash the ink out. Coffee is the worst offender.</li>
             <li><b>Blood-thinning medicines</b> — aspirin and painkillers do the same.</li>
             <li><b>Sport</b> — pigment is pushed out with sweat.</li>
             <li><b>Steaming</b> — no sauna, no hot bath over the tattoo.</li>
