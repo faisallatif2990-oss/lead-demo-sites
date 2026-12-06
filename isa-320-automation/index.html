@@ -106,6 +106,28 @@ input[type=range]{width:100%}
 
   <!-- DASHBOARD -->
   <section class="screen on" id="s-dash">
+    <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
+      <h2>Input — Upload your PDF / financial statements</h2>
+      <p>Start here, on the Dashboard itself — no need to go to a separate screen. Attach the client's accounts (PDF or Excel) and press one button. Revenue, profit before tax, total assets and equity are found in the file <b>by their labels</b> — every client's layout is different, so the tool searches the whole document for labels like “Profit before taxation”, “Total revenue”, “Total assets” and “Total equity”, wherever they appear. The figures appear right here for you to check, and every parameter below updates by itself. The only thing the tool asks you is the benchmark judgement.</p>
+      <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Check figures &amp; confirm the benchmark</span></div>
+      <label>Financial statements file (PDF or Excel) — Upload your PDF</label>
+      <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
+      <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
+      <div id="fsMsg" class="hint" style="margin-top:8px"></div>
+      <div id="extractStatus"></div>
+      <div id="benchPrompt" class="gate" style="display:none;margin-top:14px">
+        <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
+        <p id="benchSuggest"></p>
+        <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+          <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
+        </div>
+        <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
+        <p id="benchDone" style="font-weight:700"></p>
+      </div>
+      <p class="hint" style="margin-top:10px">Every figure shows the line it was read from, right here on the Dashboard, so you can check it at once. If the tool is not sure about a figure, it shows you what it found and asks you to confirm or type it — a figure is never guessed. To correct a figure by hand, use tab 2 · Inputs. Files are read on this device only; nothing is uploaded.</p>
+    </div>
     <div class="card">
       <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
       <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
@@ -129,9 +151,19 @@ input[type=range]{width:100%}
 
   <!-- INPUTS -->
   <section class="screen" id="s-inputs">
+    <div class="card" style="order:-1;border:2px solid var(--navy)">
+      <h2>Input lives on the Dashboard</h2>
+      <p>The upload option — <b>Upload your PDF</b> — is now on the Dashboard itself, at the very top, so the first screen you see is the Dashboard with the Input on it. Attach your file there, press <b>Extract figures &amp; Calculate Materiality</b>, and check the figures right there. Use this screen only to correct a figure by hand if it was not found or was misread.</p>
+      <div class="btnrow"><button class="btn" id="goDashUpload">Go to Dashboard — Upload your PDF</button></div>
+    </div>
     <div class="card">
       <h2>Engagement &amp; financial figures</h2>
-      <p class="hint">These boxes fill automatically from the file you attach above — you only type here if a figure was not found or was misread.</p>
+      <p class="hint">Each figure is asked <b>once</b>. The upload on the Dashboard fills these boxes by itself — and as soon as it does, the boxes hide, because the extracted figures are already shown on the Dashboard for checking. Open them again only to correct a figure that was misread.</p>
+      <div id="figFilledBar" style="display:none">
+        <p id="figFilledText" style="font-weight:700"></p>
+        <div class="btnrow"><button class="btn alt" id="showManualFig">Correct a figure by hand</button></div>
+      </div>
+      <div id="manualFigWrap">
       <div class="grid2">
         <div><label>Entity name</label><input type="text" id="inEntity" value="Sample Textiles (Pvt) Limited"/></div>
         <div><label>Period of accounts</label><input type="text" id="inPeriod" value="For the year ended 30 June 2026"/></div>
@@ -158,28 +190,7 @@ input[type=range]{width:100%}
         <div><label>Equity (PKR)</label><input type="number" id="inEquity" value="620000000"/></div>
       </div>
       <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
-    </div>
-    <div class="card" style="order:-1;border:2px solid var(--navy)">
-      <h2>Start here — attach your financial statements</h2>
-      <p>Attach the client's accounts (PDF or Excel) and press one button. Revenue, profit before tax, total assets and equity are found in the file <b>by their labels</b> — every client's layout is different, so the tool searches the whole document for labels like “Profit before taxation”, “Total revenue”, “Total assets” and “Total equity”, wherever they appear. Every parameter on this page then updates by itself. The only thing the tool asks you is the benchmark judgement.</p>
-      <div class="steps"><span>1 · Attach file</span><span>2 · Extract &amp; calculate</span><span>3 · Confirm the benchmark</span></div>
-      <label>Financial statements file (PDF or Excel)</label>
-      <input type="file" id="fsFile" accept=".xlsx,.xls,.csv,.pdf"/>
-      <div class="btnrow"><button class="bigbtn" id="calcFromFile">Extract figures &amp; Calculate Materiality</button></div>
-      <div id="fsMsg" class="hint" style="margin-top:8px"></div>
-      <div id="extractStatus"></div>
-      <div id="benchPrompt" class="gate" style="display:none;margin-top:14px">
-        <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
-        <p id="benchSuggest"></p>
-        <div class="btnrow"><button class="btn" id="useSuggest">Use the suggested benchmark</button></div>
-        <div class="grid2" style="margin-top:10px">
-          <div><label>Or choose it yourself — benchmark</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
-          <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
-        </div>
-        <div class="btnrow"><button class="btn alt" id="useOwn">Use my choice</button></div>
-        <p id="benchDone" style="font-weight:700"></p>
       </div>
-      <p class="hint" style="margin-top:10px">Every figure shows the line it was read from. If the tool is not sure about a figure, it shows you what it found and asks you to confirm or type it — a figure is never guessed. Files are read on this device only; nothing is uploaded.</p>
     </div>
   </section>
 
@@ -191,13 +202,9 @@ input[type=range]{width:100%}
       <div class="flow" id="flow"></div>
       <h3>All benchmarks compared</h3>
       <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
-      <div class="grid2">
-        <div><label>Benchmark used (auditor may change)</label><select id="wBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
-        <div><label>Percentage applied (%)</label><input type="number" id="wPct" step="0.1" value="5"/></div>
-      </div>
+      <p style="font-size:16px">Benchmark applied: <b id="wBenchShown">Profit before tax × 5%</b> — chosen <b>once</b>, on the Dashboard. There is no second benchmark question here: the waterfall runs itself from that single choice and highlights the step it lands on.</p>
       <label style="margin-top:10px">Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
       <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
-      <div class="btnrow"><button class="btn" id="applyWaterfall">Apply benchmark &amp; percentage</button></div>
     </div>
   </section>
 
@@ -214,33 +221,7 @@ input[type=range]{width:100%}
       <input type="range" id="pmRange" min="55" max="70" value="60"/>
       <label>Reason for the performance-materiality percentage (ISA 320 A13 — understanding of the entity, prior misstatements, current expectations)</label>
       <textarea id="pmReason" rows="2">No history of significant uncorrected misstatements and controls are understood to be operating; 60% keeps aggregation risk appropriately low for a first-cycle application of this module.</textarea>
-      <h3>Specific materiality (lower level for a particular class — optional)</h3>
-      <div class="grid2">
-        <div><label>Class / assertion (e.g. directors' remuneration, related parties)</label><input type="text" id="specClass" placeholder="Leave blank if none"/></div>
-        <div><label>Specific level (PKR)</label><input type="number" id="specAmt" placeholder="—"/></div>
-      </div>
-      <label>Reason for the lower level (qualitative nature)</label>
-      <textarea id="specReason" rows="2" placeholder="Why this class is material by nature at a lower amount…"></textarea>
-      <h3>Revision log</h3>
-      <p id="revLogText">No relevant revisions have been made.</p>
-      <div id="revEntries"></div>
-      <div class="grid2">
-        <div><label>Record a revision — trigger</label><select id="revTrigger"><option>Change in circumstances</option><option>New information</option><option>Change in understanding from further procedures</option><option>Actual results differ from anticipated</option><option>Final figures replace draft figures</option></select></div>
-        <div><label>Reason</label><input type="text" id="revReason" placeholder="Why materiality is being revised"/></div>
-      </div>
-      <div class="btnrow"><button class="btn alt" id="addRevision">Add revision entry (uses current overall as the new amount)</button></div>
-    </div>
-    <div class="card gate" id="gateCard">
-      <h2 style="margin-top:0">Auditor-input gate — ISA 320 (mandatory)</h2>
-      <p class="hint">ISA 320 is a judgement standard: this section is not complete without the auditor's own input. The gate lives here in the tool / working paper only — it never appears in the client-facing report.</p>
-      <div class="checkline"><input type="checkbox" id="g1"/><label for="g1" style="margin:0">I confirm the benchmark and percentage above are my determination, considering the five A4 factors.</label></div>
-      <div class="checkline"><input type="checkbox" id="g2"/><label for="g2" style="margin:0">I confirm the performance-materiality percentage and its A13 reason.</label></div>
-      <div class="checkline"><input type="checkbox" id="g3"/><label for="g3" style="margin:0">I confirm every qualitative flag's status and origin (Screen 5) before the report is generated.</label></div>
-      <div class="grid2" style="margin-top:10px">
-        <div><label>Auditor name</label><input type="text" id="gName" placeholder="e.g. Engagement auditor"/></div>
-        <div><label>Date</label><input type="text" id="gDate" value="6 December 2026"/></div>
-      </div>
-      <p id="gateMsg" style="font-weight:700">Gate: OPEN items remain — exports unlock when all three confirmations and the auditor name are complete.</p>
+      <p class="hint" style="margin-top:10px">That is all this screen asks. The auditor confirmations, the revision log and specific materiality are <b>not</b> repeated here — they live behind the download gate on Screen 6 and appear only when you press a Download button.</p>
     </div>
   </section>
 
@@ -264,6 +245,35 @@ input[type=range]{width:100%}
         <div class="kpi light"><small>PDF report</small><b style="font-size:16px">Concise · A4</b><br><span class="hint">Generated on this device in the locked navy format.</span><div class="btnrow"><button class="btn dl" id="dlPdf">Download PDF</button></div></div>
       </div>
       <p id="dlMsg" style="font-weight:700;margin-top:12px"></p>
+      <div id="gatePanel" style="display:none;margin-top:14px">
+        <div class="gate" id="gateCard">
+          <h3 style="margin-top:0">Before the download — auditor confirmations (ISA 320 gate)</h3>
+          <p class="hint">These confirmations are asked <b>once</b>, here at the download gate — nowhere else in the tool. Complete them and press the Download button again. The gate stays in the Excel working paper only; it never appears in the Word / PDF report.</p>
+          <div class="checkline"><input type="checkbox" id="g1"/><label for="g1" style="margin:0">I confirm the benchmark and percentage are my determination, considering the five A4 factors.</label></div>
+          <div class="checkline"><input type="checkbox" id="g2"/><label for="g2" style="margin:0">I confirm the performance-materiality percentage and its A13 reason.</label></div>
+          <div class="checkline"><input type="checkbox" id="g3"/><label for="g3" style="margin:0">I confirm every qualitative flag's status and origin (Screen 5) before the report is generated.</label></div>
+          <div class="grid2" style="margin-top:10px">
+            <div><label>Auditor name</label><input type="text" id="gName" placeholder="e.g. Engagement auditor"/></div>
+            <div><label>Date</label><input type="text" id="gDate" value="6 December 2026"/></div>
+          </div>
+          <p id="gateMsg" style="font-weight:700">Gate: OPEN items remain — downloads unlock when all three confirmations and the auditor name are complete.</p>
+          <h3>Specific materiality (lower level for a particular class — optional)</h3>
+          <div class="grid2">
+            <div><label>Class / assertion (e.g. directors' remuneration, related parties)</label><input type="text" id="specClass" placeholder="Leave blank if none"/></div>
+            <div><label>Specific level (PKR)</label><input type="number" id="specAmt" placeholder="—"/></div>
+          </div>
+          <label>Reason for the lower level (qualitative nature)</label>
+          <textarea id="specReason" rows="2" placeholder="Why this class is material by nature at a lower amount…"></textarea>
+          <h3>Revision log</h3>
+          <p id="revLogText">No relevant revisions have been made.</p>
+          <div id="revEntries"></div>
+          <div class="grid2">
+            <div><label>Record a revision — trigger</label><select id="revTrigger"><option>Change in circumstances</option><option>New information</option><option>Change in understanding from further procedures</option><option>Actual results differ from anticipated</option><option>Final figures replace draft figures</option></select></div>
+            <div><label>Reason</label><input type="text" id="revReason" placeholder="Why materiality is being revised"/></div>
+          </div>
+          <div class="btnrow"><button class="btn alt" id="addRevision">Add revision entry (uses current overall as the new amount)</button></div>
+        </div>
+      </div>
       <h3>Materiality as the engine</h3>
       <p class="hint">The amounts determined here are the yardstick the rest of the audit work reads: performance materiality is the tolerable-misstatement basis for sampling, the clearly trivial threshold governs accumulation only, and every uncorrected misstatement is finally evaluated against overall materiality — by size <b>and</b> by nature. If materiality is revised, the revision log records the trigger and the cascade re-opens the procedure plan.</p>
     </div>
@@ -325,6 +335,7 @@ function render(){
  document.getElementById('rPerfBasis').textContent=S.pmPct+'% of overall (firm range 55–70%)';
  document.getElementById('rPerf').textContent=fmt(p);document.getElementById('rTrivial').textContent=fmt(t);
  document.getElementById('pmVal').textContent=S.pmPct;
+ var wbs=document.getElementById('wBenchShown');if(wbs)wbs.textContent=benchLabel(S.bench)+' × '+S.pct+'%';
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected under the firm\u2019s waterfall for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
  // flow
  var steps=[
@@ -337,7 +348,7 @@ function render(){
  document.getElementById('flow').innerHTML=fh;
  // bench table
  var rows=[['pbt',5],['rev',1],['assets',1],['equity',1]].map(function(x){
-  var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Input financials (Screen 2)</td></tr>';}).join('');
+  var amt=benchAmount(x[0]);return '<tr class="'+(S.bench===x[0]?'sel':'')+'"><td>'+benchLabel(x[0])+'</td><td class="num">'+fmt(amt)+'</td><td style="text-align:center">'+(S.bench===x[0]?S.pct:x[1])+'%</td><td class="num">'+fmt(amt*(S.bench===x[0]?S.pct:x[1])/100)+'</td><td style="text-align:center">'+(S.bench===x[0]?'Yes':'—')+'</td><td>Dashboard upload</td></tr>';}).join('');
  document.querySelector('#benchTable tbody').innerHTML=rows;
  // revision log
  document.getElementById('revLogText').textContent=S.revisions.length?'':'No relevant revisions have been made.';
@@ -364,11 +375,10 @@ function renderFlags(){
 }
 function gateOk(){return document.getElementById('g1').checked&&document.getElementById('g2').checked&&document.getElementById('g3').checked&&document.getElementById('gName').value.trim()!=='';}
 function gateCheck(){
- var ok=gateOk();var card=document.getElementById('gateCard');if(card)card.className='card gate'+(ok?' done':'');
- var m=document.getElementById('gateMsg');if(m)m.textContent=ok?'Gate: COMPLETE — ISA 320 auditor input recorded. Exports are unlocked.':'Gate: OPEN items remain — exports unlock when all three confirmations and the auditor name are complete.';
+ var ok=gateOk();var card=document.getElementById('gateCard');if(card)card.className='gate'+(ok?' done':'');
+ var m=document.getElementById('gateMsg');if(m)m.textContent=ok?'Gate: COMPLETE — ISA 320 auditor input recorded. Press any Download button again to get your file.':'Gate: OPEN items remain — downloads unlock when all three confirmations and the auditor name are complete.';
  var b=document.getElementById('gateBadge');if(b){b.textContent=ok?'Auditor gate — complete':'Auditor gate — pending';b.className='badge '+(ok?'b-ok':'b-warn');}
- document.querySelectorAll('.dl').forEach(function(x){x.disabled=!ok;});
- var dm=document.getElementById('dlMsg');if(dm)dm.textContent=ok?'':'Complete the auditor gate on Screen 4 to unlock downloads.';
+ var dm=document.getElementById('dlMsg');if(dm&&!ok)dm.textContent='Press any Download button — the auditor confirmation panel opens here, at the gate, and nowhere else.';
 }
 function readInputs(){
  S.entity=document.getElementById('inEntity').value||S.entity;
@@ -377,15 +387,17 @@ function readInputs(){
  S.pbt=+document.getElementById('inPBT').value||0;S.rev=+document.getElementById('inRev').value||0;
  S.assets=+document.getElementById('inAssets').value||0;S.equity=+document.getElementById('inEquity').value||0;
 }
-function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;document.getElementById('wBench').value=w.bench;document.getElementById('wPct').value=w.pct;}
+function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 
 // Tabs
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
+var goDashBtn=document.getElementById('goDashUpload');if(goDashBtn){goDashBtn.onclick=function(){gotoTab('dash');var c=document.getElementById('dashUploadCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});var f=document.getElementById('fsFile');if(f)setTimeout(function(){f.focus();},350);};}
 document.getElementById('recalc').onclick=function(){readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
 document.getElementById('resetSample').onclick=function(){location.reload();};
-document.getElementById('applyWaterfall').onclick=function(){S.bench=document.getElementById('wBench').value;S.pct=+document.getElementById('wPct').value||S.pct;render();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
+var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBtn.onclick=function(){document.getElementById('manualFigWrap').style.display='block';document.getElementById('figFilledBar').style.display='none';};}
+function openGatePanel(){var p=document.getElementById('gatePanel');if(p)p.style.display='block';gotoTab('outputs');var c=document.getElementById('gateCard');if(c)setTimeout(function(){c.scrollIntoView({behavior:'smooth',block:'start'});},60);var dm=document.getElementById('dlMsg');if(dm)dm.textContent='One step first: complete the auditor confirmations in the panel below, then press Download again.';}
 ['g1','g2','g3'].forEach(function(id){document.getElementById(id).onchange=gateCheck;});
 document.getElementById('gName').oninput=gateCheck;
 document.getElementById('addRevision').onclick=function(){
@@ -429,6 +441,8 @@ function applyFound(found,src){
    rows+='<div class="xrow"><div><b>'+benchLabel(k)+'</b><small>Not found in this file. Type the figure from the accounts, then press Confirm — it is never guessed.</small></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="cand_'+k+'" placeholder="Type figure" style="width:150px"/><button class="btn" data-confirm="'+k+'">Confirm</button></span></div>';
   }});
  readInputs();var d=detectType();document.getElementById('detectNote').textContent=d.note;render();
+ var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
+ if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — PBT PKR '+fmt(S.pbt)+' · Revenue PKR '+fmt(S.rev)+' · Total assets PKR '+fmt(S.assets)+' · Equity PKR '+fmt(S.equity)+'. The manual boxes are hidden so nothing is asked twice; the same figures are shown on the Dashboard for checking.';}
  document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+rows;
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated. One step left: confirm the benchmark below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
@@ -445,7 +459,7 @@ function showBenchPrompt(){
  document.getElementById('benchPrompt').style.display='block';
 }
 function applyBench(bench,pct,how){
- S.bench=bench;S.pct=pct;document.getElementById('wBench').value=bench;document.getElementById('wPct').value=pct;render();
+ S.bench=bench;S.pct=pct;render();
  document.getElementById('benchDone').textContent='Benchmark set ('+how+'): '+benchLabel(bench)+' × '+pct+'% → overall materiality PKR '+fmt(overall())+', performance materiality PKR '+fmt(perf())+', clearly trivial PKR '+fmt(trivial())+'. All parameters are updated.';
  gotoTab('dash');
 }
@@ -505,7 +519,7 @@ document.getElementById('runAll').onclick=function(){
  if(S.flags.some(function(f){return !f.confirmed;}))needs.push('Confirm every qualitative flag\u2019s status and origin on Screen 5 — the report is not generated until each item is confirmed.');
  if(!document.getElementById('wReason').value.trim())needs.push('Record the benchmark reason — all five ISA 320 A4 factors (Screen 3).');
  if(!document.getElementById('pmReason').value.trim())needs.push('Record the performance-materiality reason (ISA 320 A13 — Screen 4).');
- if(!gateOk())needs.push('Complete the mandatory auditor-input gate on Screen 4 (three confirmations + auditor name) — ISA 320 is not complete without the auditor\u2019s own input.');
+ if(!gateOk())needs.push('Complete the mandatory auditor-input gate — it opens on Screen 6 (Outputs) when you press a Download button (three confirmations + auditor name). It is asked once, there, and nowhere else.');
  var html='<h3>Chain check</h3><ul>'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
  html+=needs.length?'<h3>Still needed from the auditor</h3><ul>'+needs.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>':'<p><b>All ISA 320 checks pass.</b> The determination is complete and the three outputs on Screen 6 are unlocked.</p>';
  var rc=document.getElementById('runCard');rc.style.display='block';document.getElementById('runOut').innerHTML=html;
@@ -517,7 +531,7 @@ document.getElementById('runAll').onclick=function(){
 // Exports
 function headerRows(){return [[S.entity],[S.period],['Subject: Materiality Computation / Calculation'],['Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)'],[]];}
 document.getElementById('dlXlsx').onclick=function(){
- if(!gateOk())return;
+ if(!gateOk()){openGatePanel();return;}
  var wb=XLSX.utils.book_new();
  var p1=headerRows().concat([['Part 1 — Benchmarks'],['Benchmark','Amount (PKR)','% applied','Computed (PKR)','Selected','Source'],
   ['Profit before tax',S.pbt,S.bench==='pbt'?S.pct:5,null,S.bench==='pbt'?'Yes':'','Input financials'],
@@ -561,12 +575,12 @@ function reportHTML(){
  '<h2>&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></body></html>';
 }
 document.getElementById('dlDoc').onclick=function(){
- if(!gateOk())return;
+ if(!gateOk()){openGatePanel();return;}
  var blob=new Blob(['\ufeff'+reportHTML()],{type:'application/msword'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ISA-320-Materiality-Report.doc';a.click();
 };
 document.getElementById('dlPdf').onclick=function(){
- if(!gateOk())return;
+ if(!gateOk()){openGatePanel();return;}
  var jsPDF=window.jspdf.jsPDF;var doc=new jsPDF({unit:'mm',format:'a4'});
  var W=210,M=12,CW=W-2*M;var y=14;
  function band(txt){doc.setFillColor(15,42,68);doc.rect(M,y,CW,8,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('  '+txt,M+2,y+5.5);doc.setTextColor(22,32,43);y+=12;}
