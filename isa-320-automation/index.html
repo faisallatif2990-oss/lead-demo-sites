@@ -103,6 +103,20 @@ input[type=range]{width:100%}
 
   <!-- DASHBOARD -->
   <section class="screen on" id="s-dash">
+    <div class="card">
+      <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
+      <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="kpi"><small>Overall Materiality</small><b id="kOverall">PKR 2,100,000</b><br><span id="kOverallBasis" style="font-size:13px">Profit before tax × 5%</span></div>
+        <div class="kpi light"><small>Performance Materiality (60%)</small><b id="kPerf">PKR 1,260,000</b><br><span class="hint">Firm range 55–70% of overall</span></div>
+        <div class="kpi light"><small>Clearly Trivial (5%)</small><b id="kTrivial">PKR 105,000</b><br><span class="hint">Accumulation filter only — never a conclusion of immateriality</span></div>
+      </div>
+      <h3>Conclusion</h3>
+      <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
+      <div>
+        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p>
+      </div>
+    </div>
     <div class="card" id="dashUploadCard" style="border:2px solid var(--navy)">
       <h2>Input — Upload your PDF / financial statements</h2>
       <p>Attach the client's accounts (PDF or Excel) — the four figures are read by label.</p>
@@ -119,9 +133,27 @@ input[type=range]{width:100%}
       <label>Why this benchmark — the five ISA 320 A4 factors (users' focus · nature of entity · industry &amp; life-cycle · ownership / financing · volatility)</label>
       <textarea id="wReason" rows="3">Users focus on profit before tax as the key performance measure; the entity is a profit-oriented textile manufacturer in a stable stage of its life-cycle; it is equity-financed with no dominant lender benchmark; PBT has been stable and positive, so it is not volatile.</textarea>
     </div>
+    <div id="benchPrompt" class="gate" style="margin-bottom:16px">
+      <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
+      <p id="benchSuggest"></p>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Other option — pick a different benchmark yourself (only if you want one)</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
+        <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
+      </div>
+      <div class="btnrow"><button class="btn alt" id="useOwn">Apply other option</button></div>
+      <p id="benchDone" style="font-weight:700"></p>
+    </div>
+    <div class="card" id="benchCompareCard" style="display:none">
+      <h3 style="margin-top:0">All benchmarks compared</h3>
+      <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+    </div>
     <div class="card">
-      <h2>Figures — the engagement inputs</h2>
-      <p class="hint">Filled automatically by the upload above. After an upload these boxes hide — the extracted figures are shown in the upload card for checking — and reopen only to correct a figure by hand.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0">Figures by hand — the engagement inputs</h2>
+        <button class="btn alt" id="figDropBtn" aria-expanded="false">Show figures by hand ▾</button>
+      </div>
+      <div id="figDropBody" style="display:none">
+      <p class="hint">Closed by default — the figures are filled automatically by the upload above and shown in the upload card for checking. Open this only to type the figures, or correct one, by hand.</p>
       <div id="figFilledBar" style="display:none">
         <p id="figFilledText" style="font-weight:700"></p>
         <div class="btnrow"><button class="btn alt" id="showManualFig">Correct a figure by hand</button></div>
@@ -152,35 +184,8 @@ input[type=range]{width:100%}
         <div><label>Total assets (PKR)</label><input type="number" id="inAssets" value="1250000000"/></div>
         <div><label>Equity (PKR)</label><input type="number" id="inEquity" value="620000000"/></div>
       </div>
-      <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button><button class="btn alt" id="resetSample">Restore sample figures</button></div>
+      <div class="btnrow"><button class="btn" id="recalc">Recalculate materiality</button></div>
       </div>
-    </div>
-    <div id="benchPrompt" class="gate" style="margin-bottom:16px">
-      <h3 style="margin-top:0">One judgement is yours — the benchmark</h3>
-      <p id="benchSuggest"></p>
-      <div class="grid2" style="margin-top:10px">
-        <div><label>Other option — pick a different benchmark yourself (only if you want one)</label><select id="promptBench"><option value="pbt">Profit before tax</option><option value="rev">Revenue</option><option value="assets">Total assets</option><option value="equity">Equity</option></select></div>
-        <div><label>Percentage applied (%)</label><input type="number" id="promptPct" step="0.1" value="5"/></div>
-      </div>
-      <div class="btnrow"><button class="btn alt" id="useOwn">Apply other option</button></div>
-      <p id="benchDone" style="font-weight:700"></p>
-    </div>
-    <div class="card" id="benchCompareCard" style="display:none">
-      <h3 style="margin-top:0">All benchmarks compared</h3>
-      <div style="overflow-x:auto"><table id="benchTable"><thead><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th><th>Source</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div class="card">
-      <h2 id="dEntity">Sample Textiles (Pvt) Limited</h2>
-      <div class="hint" id="dPeriod">For the year ended 30 June 2026 · Subject: Materiality Computation / Calculation · Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</div>
-      <div class="grid3" style="margin-top:14px">
-        <div class="kpi"><small>Overall Materiality</small><b id="kOverall">PKR 2,100,000</b><br><span id="kOverallBasis" style="font-size:13px">Profit before tax × 5%</span></div>
-        <div class="kpi light"><small>Performance Materiality (60%)</small><b id="kPerf">PKR 1,260,000</b><br><span class="hint">Firm range 55–70% of overall</span></div>
-        <div class="kpi light"><small>Clearly Trivial (5%)</small><b id="kTrivial">PKR 105,000</b><br><span class="hint">Accumulation filter only — never a conclusion of immateriality</span></div>
-      </div>
-      <h3>Conclusion</h3>
-      <p id="conclusion">Overall materiality of PKR 2,100,000 has been determined on profit before tax, the benchmark users focus on for this profit-oriented entity. Performance materiality is set at 60% to keep aggregation risk at an appropriately low level. Amounts below overall materiality may still be material by nature — see the qualitative flags.</p>
-      <div>
-        <h3>Determination status</h3><p><span class="badge b-ok">ISA 320 — Calculated</span> <span class="badge b-navy" id="flagBadge">Flags: 0 confirmed</span></p>
       </div>
     </div>
     <div class="card" id="runCard" style="display:none">
@@ -254,6 +259,26 @@ FLAGDEFS.forEach(function(f,i){S.flags.push({name:f[0],why:f[1],applies:i<3,orig
 // → qualitative flags → revision log; a revision cascades and the effect on the nature,
 // timing and extent of procedures must be recorded (ISA 320 paras 12–13).
 S.engineLinks='Benchmarks → overall materiality → performance materiality → clearly trivial threshold → qualitative flags → revision log. A revision to overall materiality cascades: performance materiality and the clearly trivial threshold are recomputed, and the effect on the nature, timing and extent of procedures must be recorded (ISA 320 paras 12–13). “Recalculate & Check” re-runs the whole chain and lists anything the auditor still has to confirm.';
+// The “Why chosen” reason is written from THIS entity's own figures, never carried over
+// from another engagement: for a loss year (e.g. Hunza) the old profit-based wording
+// would be wrong, so until the auditor types his own reason the text is regenerated
+// from the actual benchmark and figures on every render, and the PDF, Word and Excel
+// reports all take this same text.
+var whyAuto=true;
+document.getElementById('wReason').addEventListener('input',function(){whyAuto=false;});
+function dynamicWhy(){
+ var factors=' The five ISA 320 A4 factors were considered: users\u2019 focus, the nature of the entity, its stage in the life-cycle, ownership and financing, and the volatility of the benchmark.';
+ if(S.bench==='rev'){
+  if(S.pbt<0)return 'Profit before tax is a loss of PKR '+fmt(-S.pbt)+' this year, so profit before tax is not a usable benchmark — a percentage of a loss would produce a negative materiality. Users focus on revenue of PKR '+fmt(S.rev)+' as the measure of the scale of the entity\u2019s operations, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
+  return 'Revenue of PKR '+fmt(S.rev)+' is the measure users focus on for this entity, so revenue \u00D7 '+S.pct+'% is applied.'+factors;
+ }
+ if(S.bench==='assets'){
+  if(S.type==='nonprofit')return 'The entity is non-profit and its financial statements are for general use, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
+  return 'There is no profit and no revenue in these figures, so users focus on the balance sheet; total assets of PKR '+fmt(S.assets)+' \u00D7 '+S.pct+'% is applied.'+factors;
+ }
+ if(S.bench==='equity')return 'The entity is non-profit and its financial statements are used by the owners, so users focus on equity of PKR '+fmt(S.equity)+'; equity \u00D7 '+S.pct+'% is applied.'+factors;
+ return 'Users focus on profit before tax as the key performance measure; profit before tax of PKR '+fmt(S.pbt)+' is positive for this profit-oriented entity, so profit before tax \u00D7 '+S.pct+'% is applied.'+factors;
+}
 function fmt(n){if(n===null||isNaN(n))return '—';var r=Math.round(n);return r<0?'('+Math.abs(r).toLocaleString('en-US')+')':r.toLocaleString('en-US');}
 function benchAmount(b){return b==='pbt'?S.pbt:b==='rev'?S.rev:b==='assets'?S.assets:S.equity;}
 function benchLabel(b){return b==='pbt'?'Profit before tax':b==='rev'?'Revenue':b==='assets'?'Total assets':'Equity';}
@@ -298,6 +323,7 @@ function render(){
  document.getElementById('rPerf').textContent=fmt(p);document.getElementById('rTrivial').textContent=fmt(t);
  document.getElementById('pmVal').textContent=S.pmPct;
  var wbs=document.getElementById('wBenchShown');if(wbs)wbs.textContent=benchLabel(S.bench)+' × '+S.pct+'%';
+ var wr=document.getElementById('wReason');if(wr&&whyAuto)wr.value=dynamicWhy();
  document.getElementById('conclusion').textContent='Overall materiality of PKR '+fmt(o)+' has been determined on '+benchLabel(S.bench).toLowerCase()+', the benchmark selected for this entity. Performance materiality is set at '+S.pmPct+'% (PKR '+fmt(p)+') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR '+fmt(t)+' is an accumulation filter only. Amounts below overall materiality may still be material by nature — see the qualitative flags.';
  // flow
  var steps=[
@@ -317,7 +343,11 @@ function render(){
  document.getElementById('flagBadge').textContent='Flags: '+conf+' / '+S.flags.length+' confirmed';
 }
 function renderFlags(){
- var el=document.getElementById('flagList');el.innerHTML='';
+ var el=document.getElementById('flagList');
+ var prevOtherOpen=false;var owOld=document.getElementById('otherFlagsWrap');if(owOld)prevOtherOpen=owOld.open;
+ el.innerHTML='';
+ var qh=document.createElement('h3');qh.style.marginTop='0';qh.textContent='Qualitative materiality';el.appendChild(qh);
+ var otherWrap=null,otherList=null;
  S.flags.forEach(function(f,i){
   var d=document.createElement('details');if(i<3)d.open=true;
   d.innerHTML='<summary>'+(i+1)+'. '+f.name+' '+(f.confirmed?'<span class="badge b-ok">Confirmed</span>':'<span class="badge b-warn">To confirm</span>')+'</summary>'+
@@ -325,7 +355,15 @@ function renderFlags(){
   '<div class="grid3"><div><label>Applies to this engagement?</label><select data-i="'+i+'" class="fApp"><option value="1"'+(f.applies?' selected':'')+'>Yes — flagged</option><option value="0"'+(!f.applies?' selected':'')+'>Not identified</option></select></div>'+
   '<div><label>Origin of the matter</label><select data-i="'+i+'" class="fOrg"><option'+(f.origin==='Past practice'?' selected':'')+'>Past practice</option><option'+(f.origin==='Newly identified this year'?' selected':'')+'>Newly identified this year</option></select></div>'+
   '<div><label>Auditor status</label><select data-i="'+i+'" class="fConf"><option value="0"'+(!f.confirmed?' selected':'')+'>To confirm</option><option value="1"'+(f.confirmed?' selected':'')+'>Confirmed by auditor</option></select></div></div>';
-  el.appendChild(d);
+  if(i<3){el.appendChild(d);}
+  else{
+   if(!otherWrap){
+    otherWrap=document.createElement('details');otherWrap.id='otherFlagsWrap';otherWrap.open=prevOtherOpen;
+    otherWrap.innerHTML='<summary>Other options — suggested qualitative flags</summary><p class="hint">Further suggested matters that are material by nature when they arise on this engagement. Open one to confirm whether it applies and to record the origin of the matter.</p>';
+    otherList=document.createElement('div');otherWrap.appendChild(otherList);el.appendChild(otherWrap);
+   }
+   otherList.appendChild(d);
+  }
  });
  el.querySelectorAll('.fApp').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].applies=s.value==='1';};});
  el.querySelectorAll('.fOrg').forEach(function(s){s.onchange=function(){S.flags[+s.dataset.i].origin=s.value;};});
@@ -344,9 +382,10 @@ function autoWaterfall(){var w=waterfallPick();S.bench=w.bench;S.pct=w.pct;}
 document.getElementById('tabs').addEventListener('click',function(e){if(e.target.dataset.s){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===e.target);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+e.target.dataset.s);});}});
 document.getElementById('recalc').onclick=function(){readInputs();var mw2=document.getElementById('manualFigWrap');if(mw2&&mw2.style.display!=='none'){['pbt','rev','assets','equity'].forEach(function(k){S.src[k]={f:'',l:'Typed by the auditor in the Figures boxes on the Dashboard'};});}var d=detectType();document.getElementById('detectNote').textContent=d.note;autoWaterfall();render();var bcc2=document.getElementById('benchCompareCard');if(bcc2&&S.uploaded)bcc2.style.display='block';};
 document.getElementById('inType').onchange=function(){readInputs();autoWaterfall();render();};
-document.getElementById('resetSample').onclick=function(){location.reload();};
 document.getElementById('pmRange').oninput=function(){S.pmPct=+this.value;render();};
-var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBtn.onclick=function(){document.getElementById('manualFigWrap').style.display='block';document.getElementById('figFilledBar').style.display='none';};}
+function setFigDrop(open){var b=document.getElementById('figDropBody');if(b)b.style.display=open?'block':'none';var db=document.getElementById('figDropBtn');if(db){db.textContent=open?'Hide figures by hand ▴':'Show figures by hand ▾';db.setAttribute('aria-expanded',open?'true':'false');}}
+var figDropBtn=document.getElementById('figDropBtn');if(figDropBtn){figDropBtn.onclick=function(){var b=document.getElementById('figDropBody');setFigDrop(!b||b.style.display==='none');};}
+var showFigBtn=document.getElementById('showManualFig');if(showFigBtn){showFigBtn.onclick=function(){setFigDrop(true);document.getElementById('manualFigWrap').style.display='block';document.getElementById('figFilledBar').style.display='none';};}
 
 // File parsing helpers
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -1038,11 +1077,11 @@ document.getElementById('dlXlsx').onclick=function(){
 };
 function reportHTML(){
  enforceBench();
- var navy='background:#1F3864;color:#ffffff;font-family:Arial;text-align:center;padding:5px;';
- var navyL='background:#1F3864;color:#ffffff;font-family:Arial;text-align:left;padding:5px;';
- var bd='border:1px solid #1F3864;padding:4px;';
+ var navy='background:#1F3864;color:#ffffff;font-family:Arial;text-align:center;padding:4px;';
+ var navyL='background:#1F3864;color:#ffffff;font-family:Arial;text-align:left;padding:4px;';
+ var bd='border:1px solid #1F3864;padding:3px;';
  var applied=S.flags.filter(function(f){return f.applies;});
- return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:9mm}body{font-family:Georgia,serif;font-size:9.5pt;line-height:1.18;color:#16202b}p{margin:3px 0}h1{font-family:Arial;font-size:14pt;text-align:center;color:#1F3864;margin:2px}h2{'+navyL+'font-size:10.5pt;padding-left:14px;margin:5px 0 3px}table{border-collapse:collapse;width:100%;margin:3px 0}th{'+navy+'border:1px solid #1F3864}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body>'+
+ return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:8mm}@page Section1{size:595.3pt 841.9pt;margin:22.7pt;mso-header-margin:14pt;mso-footer-margin:14pt}div.Section1{page:Section1}body{font-family:Georgia,serif;font-size:9pt;line-height:1.12;color:#16202b}p{margin:2px 0}h1{font-family:Arial;font-size:13pt;text-align:center;color:#1F3864;margin:1px}h2{'+navyL+'font-size:10pt;padding-left:12px;margin:4px 0 2px}table{border-collapse:collapse;width:100%;margin:2px 0}th{'+navy+'border:1px solid #1F3864}td{'+bd+'}td.n{text-align:right}.c{text-align:center}</style></head><body><div class="Section1">'+
  '<h1>'+S.entity+'</h1><p class="c" style="text-align:center">'+S.period+'</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 · All amounts in Pakistan Rupees (PKR)</p>'+
  '<h2>&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>'+document.getElementById('conclusion').textContent+'</p>'+
  '<h2>&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>'+
@@ -1051,7 +1090,7 @@ function reportHTML(){
  '<h2>&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>'+benchLabel(S.bench)+' × '+S.pct+'%</td><td class="n">'+fmt(overall())+'</td></tr><tr><td>Performance materiality</td><td>'+S.pmPct+'% of overall</td><td class="n">'+fmt(perf())+'</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall — accumulation filter only</td><td class="n">'+fmt(trivial())+'</td></tr></table>'+
  '<h2>&nbsp; 4 &nbsp; Qualitative Considerations</h2>'+(applied.length?'<table><tr><th>Flag</th><th>Why material by nature</th><th>Origin of the matter</th></tr>'+applied.map(function(f){return '<tr><td>'+f.name+'</td><td>'+f.why+'</td><td>'+f.origin+'</td></tr>';}).join('')+'</table>':'<p>No qualitative matters flagged for this engagement.</p>')+
  '<h2>&nbsp; 5 &nbsp; Revision Log</h2>'+(S.revisions.length?'<table><tr><th>Date</th><th>Trigger</th><th>Old overall (PKR)</th><th>New overall (PKR)</th><th>Reason</th></tr>'+S.revisions.map(function(r){return '<tr><td>'+r.date+'</td><td>'+r.trigger+'</td><td class="n">'+fmt(r.old)+'</td><td class="n">'+fmt(r.neu)+'</td><td>'+r.reason+'</td></tr>';}).join('')+'</table>':'<p>No relevant revisions have been made.</p>')+
- '<h2>&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></body></html>';
+ '<h2>&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></div></body></html>';
 }
 document.getElementById('dlDoc').onclick=function(){
  var blob=new Blob(['\ufeff'+reportHTML()],{type:'application/msword'});
