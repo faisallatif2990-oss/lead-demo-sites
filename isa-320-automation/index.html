@@ -334,17 +334,30 @@ function guardOutput(){
 }
 var detectedKind=null;
 function analyzeKind(text){
- // The entity KIND is read from the file's own statement language: IPSAS / public-sector
- // faces (statement of financial performance, net assets) and non-profit faces
- // (income and expenditure, surplus, funds) — so the waterfall can reach the public-sector
- // and non-profit branches from the upload itself, not only from the manual dropdown.
- if(/statement of financial performance|total net assets|\bnet assets\b/i.test(text))return 'public';
- // Non-profit faces speak of FUNDS (capital fund, general fund, accumulated fund,
- // total funds) and of income and expenditure — NEVER of a bare “surplus”: every
- // ordinary company carries a “Surplus on revaluation of property, plant and
- // equipment” reserve, and reading that word as a non-profit signal flipped
- // profit-making companies onto the equity benchmark (the benchmark-slip defect).
- if(/statement of income and expenditure|income and expenditure account|accumulated fund|capital fund|general fund|total funds|non-?profit|not-for-profit/i.test(text))return 'nonprofit';
+ // The entity KIND is read from the file's own statement FACES — their
+ // titles and their balancing totals — NEVER from a stray word in the
+ // notes, the directors' report or an award citation. A scheme note saying
+ // "net assets transferred" is not a public-sector face, a report praising
+ // "financial performance" is not a Statement of Financial Performance,
+ // and an award for a "non-profit partnership" is not a non-profit entity:
+ // the bare phrases "net assets" and "non-profit" anywhere in the text
+ // flipped a listed profit-making company onto the public-sector (assets)
+ // benchmark, and then onto the non-profit benchmark. Titles must stand
+ // alone as short heading lines; totals must be short label lines carrying
+ // their figure — a narrative sentence never qualifies.
+ var lines=text.split(/\n/);
+ for(var i=0;i<lines.length;i++){
+  var t=lines[i].trim();
+  if(t.length<70&&/^statement of financial performance\b/i.test(t))return 'public';
+  if(t.length<70&&/^statement of income and expenditure\b/i.test(t))return 'nonprofit';
+  if(t.length<70&&/^income and expenditure account\b/i.test(t))return 'nonprofit';
+  var m=t.match(/total\s+net\s+assets/i);
+  if(m&&t.length<90&&firstNum(t.slice(m.index+m[0].length))!==null)return 'public';
+  // Fund totals are face totals, not prose: "Total funds 5,000,000" on a
+  // short label line with its figure; a sentence mentioning a fund is not.
+  var mf=t.match(/(accumulated fund|capital fund|general fund|total funds)/i);
+  if(mf&&t.length<90&&firstNum(t.slice(mf.index+mf[0].length))!==null)return 'nonprofit';
+ }
  return null;
 }
 function isTrialBalance(text){
@@ -563,9 +576,10 @@ function firstNum(str){
   cands.push({idx:idx,raw:raw,v:v});
  }
  var cm,re=/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?/g;
- while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;commaSpans.push([cm.index,cm.index+cm[0].length]);consider(cm.index,cm[0]);}
+ while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;if(str.slice(cm.index+cm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;commaSpans.push([cm.index,cm.index+cm[0].length]);consider(cm.index,cm[0]);}
  var gm,re2=DOC_SPACE_GROUPED?/\(?-?\d{1,3}(?: \d{3})+(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,}(?:\.\d+)?\)?-?/g;
  while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;
+  if(str.slice(gm.index+gm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;
   // A space-grouped match that overlaps or abuts a comma-grouped number is
   // not a figure at all: it is the tail of one year column stitched to the
   // head of the next (“674,396,000 662,360,000” must never yield “000 662”).
@@ -575,6 +589,8 @@ function firstNum(str){
   consider(gm.index,gm[0]);}
  var pm,re3=/\(?-?\d+(?:\.\d+)?\)?-?/g;
  while((pm=re3.exec(str))!==null){var pp=str[pm.index-1];if(pp&&/\d/.test(pp))continue;
+  // A percentage is never an amount (see figNums): “0.34%” is a ratio.
+  if(str.slice(pm.index+pm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;
   // A fragment of a comma-grouped number is never a plain figure: a group after
   // a comma (“,000” — including a decimal tail “,000.00”, whose digit count is
   // not 3) belongs to the comma pass, and so does the head before a comma.
@@ -624,6 +640,14 @@ function numOnlyLine(s){
  // figure line (subtotals and totals included) carries the current-year AND prior-year columns,
  // so a finder that only accepts a single number alone will never see a subtotal or the bare
  // balancing total. Where a pair stands, the figure is the FIRST number (see firstNum).
+ // A bare line of only one or two digits is a NOTE NUMBER ("7", "11"), never
+ // a figure: in pdf.js text every face prints its note numbers on their own
+ // lines, and the subtotal collectors used to take the first such line under
+ // a section heading as the section's subtotal (FFC: both the non-current and
+ // the current liabilities read as "7" — the note number of the first item —
+ // so the accounting equation returned the balancing total minus 14,000).
+ var t0=String(s).trim();
+ if(/^\d{1,2}$/.test(t0))return false;
  var t=String(s).trim();
  if(/^\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?(?:\s+\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?)?$/.test(t))return true;
  if(/^\(?-?[\d][\d,.\s]*\)?-?$/.test(t))return true;
@@ -640,8 +664,11 @@ function figNums(line){
  // Indian grouping, validated by parseNum), space-grouped, 5+ plain digits,
  // or any number carrying a decimal fraction (a millions file prints
  // “5,983.25”); note numbers (1–2 digits) and bare years are not figures.
- var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;
- while((m=re.exec(String(line)))!==null){var v=parseNum(m[0]);if(v!==null)out.push(v);}
+ // A PERCENTAGE IS NEVER AN AMOUNT: a number immediately followed by %
+ // is a ratio, not a figure — a narrative line ("assets remained negligible
+ // at 0.34%") must never hand back 0.34 as the assets figure.
+ var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;var s=String(line);
+ while((m=re.exec(s))!==null){var nx=s.slice(m.index+m[0].length).replace(/^\s+/,'');if(nx.charAt(0)==='%')continue;var v=parseNum(m[0]);if(v!==null)out.push(v);}
  return out;
 }
 function figLineVal(line){
@@ -816,6 +843,8 @@ function firstFigInText(str){
  while((m=re.exec(s))!==null){
   var tok=m[0],v=parseNum(tok);
   if(v===null)continue;
+  // A percentage is never an amount: “0.34%” is a ratio, not a figure.
+  if(s.slice(m.index+tok.length).replace(/^\s+/,'').charAt(0)==='%')continue;
   var bare=/^\(?-?\d{4}\)?-?$/.test(tok.trim());
   if(bare&&v>=1900&&v<=2099){
    var after=s.slice(m.index+tok.length);
@@ -1215,7 +1244,7 @@ function docScale(text){
  // matched only the plural and the unspaced "'000", so a file headed
  // "(Rupees in thousand)" was read at units and every figure (and the
  // overall materiality) came out ×1,000 too small.
- if(/['’]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
+ if(/['’‘]\s?000|in thousands?/i.test(text))return{mult:1000,note:"Scale note in the file: figures are in '000 — every figure has been multiplied by 1,000."};
  if(/in millions?/i.test(text))return{mult:1000000,note:"Scale note in the file: figures are in millions — every figure has been multiplied by 1,000,000."};
  if(/in hundreds?/i.test(text))return{mult:100,note:"Scale note in the file: figures are in hundreds — every figure has been multiplied by 100."};
  return{mult:1,note:''};
@@ -1235,7 +1264,7 @@ function docScale(text){
 // distinct declared scales the legacy single-scale behaviour stands.
 function scaleOfHeader(h){
  if(/in millions?/i.test(h))return 1000000;
- if(/['’]\s?000|in thousands?/i.test(h))return 1000;
+ if(/['’‘]\s?000|in thousands?/i.test(h))return 1000;
  if(/in hundreds?/i.test(h))return 100;
  if(/rupees|\brs\.?\b/i.test(h))return 1;
  return null;
@@ -1276,12 +1305,17 @@ function prescaleText(text){
    var yrToks=out[li].match(/(?:19|20)\d\d/g);
    var isYearHdr=yrToks&&yrToks.length>=2&&!/\d{5,}|,\d{3}/.test(out[li]);
    if(isYearHdr)continue;
+   // A bare note-number line ("7", "11") is never re-scaled: it is a note
+   // reference, not an amount — scaling it manufactured a "7,000" figure
+   // that the subtotal collectors then read as the section's subtotal
+   // (FFC: both liabilities sections read as 7,000).
+   if(/^\s*\d{1,2}\s*$/.test(out[li]))continue;
    // Space-grouped figures stitch only where the document itself prints
    // them (DOC_SPACE_GROUPED — a figure of three or more space groups
    // exists somewhere in it); otherwise two adjacent small numbers are
    // two COLUMNS (“814 823” in a millions face is 814 | 823, never
    // 814,823) and each is re-scaled on its own.
-   var spAlt=DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+':'\\d{1,3}(?: \\d{3}){2,}';
+   var spAlt=DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3})+(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,}(?!\\s*,\\d)';
    var scaleRe=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+spAlt+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?|\\(?-?\\d{1,4}\\)?-?','g');
    out[li]=out[li].replace(scaleRe,function(tok,off,str){
     var before=str.charAt(off-1),after=str.charAt(off+tok.length);
@@ -1301,13 +1335,21 @@ function prescaleText(text){
      // with no month near it IS a figure of the scaled face (“2191 2078”
      // in a '000 face) and is re-scaled like any other figure — the
      // year-header lines themselves were already skipped above.
+     if(v>=1900&&v<=2099&&/(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}\s*,?\s*$/i.test(preTxt))return tok;
      if(v>=1900&&v<=2099&&/(january|february|march|april|may|june|july|august|september|october|november|december)[^0-9]{0,14}$/i.test(preTxt))return tok;
+     if(v>=1900&&v<=2099&&/as at\s*$/i.test(preTxt))return tok;
      if(/^\s*(january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(postTxt))return tok;
      if(/(january|february|march|april|may|june|july|august|september|october|november|december)\s*$/i.test(preTxt))return tok;
      if(/note\s*$/i.test(preTxt))return tok;
      if(Math.abs(v)<=999&&/\d{1,3}(?:,\d{3})+|\d{5,}/.test(postTxt))return tok;
     }
     var nv=v*m2;var a=Math.abs(nv);var s=(a%1===0)?String(Math.round(a)):String(Math.round(a*100)/100);
+    // COMMAS ARE PRESERVED when a figure is re-scaled: writing the scaled
+    // value bare ("373,536,920" -> "373536920000") destroyed the comma
+    // grouping the finders rely on, and the note number on the same line
+    // then stitched with the figure's first digits ("26 373" became the
+    // revenue). A scaled figure keeps its Western grouping.
+    (function(){var parts=s.split('.');parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');s=parts.join('.');})();
     if(/^\(.*\)$/.test(tok))return '('+s+')';
     if(/-\s*$/.test(tok))return s+'-';
     if(v<0)return '-'+s;
@@ -1403,8 +1445,14 @@ function bsRegionLines(lines){
  // text is the region (a header-less face).
  var start=-1,end=lines.length;
  for(var i=0;i<lines.length;i++){
-  if(/statement of financial position|balance sheet/i.test(lines[i])){
-   var rem=lines[i].replace(/statement of financial position|balance sheet/i,'');
+  // The heading STARTS the line: a narrative sentence in the auditor's
+  // report ("...which comprise the statement of financial position as at
+  // December 31, 2024, and the statement of profit or loss...") is NOT the
+  // face heading — it used to make the region one line long, so the whole
+  // footing machinery saw nothing at all.
+  var t0=lines[i].trim();
+  if(/^(statement of financial position|balance sheet)\b/i.test(t0)&&isHeadingLine(lines[i])){
+   var rem=t0.replace(/^(statement of financial position|balance sheet)/i,'');
    // A contents entry carries only its page number after the phrase — that
    // is not the face. (A face heading followed on the SAME line by "as at
    // December 31, 2025" carries words after the phrase and is the face; a
@@ -1414,7 +1462,7 @@ function bsRegionLines(lines){
   }
  }
  if(start<0)return lines;
- for(var j=start+1;j<lines.length;j++){if(/statement of (profit or loss|cash flows|changes in equity|comprehensive income)|notes to the|trial balance/i.test(lines[j])){end=j;break;}}
+ for(var j=start+1;j<lines.length;j++){var t1=lines[j].trim();if(/^(statement of (profit or loss|cash flows|changes in equity|comprehensive income)|notes to the|trial balance)/i.test(t1)){end=j;break;}}
  return lines.slice(start,end);
 }
 function findEqSubtotal(lines,pat){
@@ -1453,7 +1501,15 @@ function findEqSubtotal(lines,pat){
 function bsFallback(text,key){
  var lines=bsRegionLines(text.split(/\n/));var i,j,m,h,n;
  if(key==='assets'){
-  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
+  // The file itself prints "TOTAL ASSETS" — read it directly: the figure
+  // after the label on the same line, else the bare figure line directly
+  // below it (the FFC shape: bare label, figures on the next line). The
+  // footing machinery below is only for faces with NO such label.
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total\s+assets\b/i);if(!m)continue;
+   var tv=firstNum(lines[i].slice(m.index+m[0].length));
+   if(tv===null&&i+1<lines.length&&numOnlyLine(lines[i+1])&&!shareBlockFig(lines,i+1))tv=firstNum(lines[i+1]);
+   if(tv!==null)return{value:tv,context:'Total assets — the printed total of the balance-sheet face (the footing of the assets side)',confident:true};}
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v===null&&i+1<lines.length&&numOnlyLine(lines[i+1]))v=firstNum(lines[i+1]);if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
   // MERGED two-column footing (the real Hunza pdf.js layout): both sides of the balance sheet
   // share the SAME lines — a figure line carries FOUR numbers, left pair = equity/liabilities
   // column, right pair = assets column. The assets subtotals live ONLY as the RIGHT-hand pair
@@ -1674,9 +1730,19 @@ function socieEquity(text){
    for(var q2=0;q2<ns.length-1;q2++){if(q2>0&&Math.abs(ns[q2]-run)<=1){run+=ns[q2];continue;}fs+=ns[q2];run+=ns[q2];}
    if(Math.abs(fs-ns[ns.length-1])<=1)return ns[ns.length-1];
   }
-  if(ns.length>=2&&headerYears)return firstNum(l);
+  if(ns.length>=2&&headerYears)return firstReal(l);
   if(ns.length>=3){var s2=0;ns.forEach(function(v){s2+=v;});return s2;}
-  return firstNum(l);
+  return firstReal(l);
+ }
+ // A DATE IS NEVER A FIGURE ON A LABEL LINE: firstNum hands back a bare
+ // year when it precedes the real figure on a label ("Balance as at
+ // December 31, 2024 131,880,117 …" returned 2024 as the SOCE closing).
+ // The real figure at the current-year position wins instead.
+ function firstReal(l){
+  var ns2=figNums(l);if(!ns2.length)return firstNum(l);
+  var fn=firstNum(l);
+  if(fn!==null&&fn>=1900&&fn<=2099&&String(Math.round(fn)).length===4)return (DOC_COL_INDEX>0&&ns2.length>DOC_COL_INDEX)?ns2[DOC_COL_INDEX]:ns2[0];
+  return fn;
  }
  var opening=null,closingRow=null,moves=[],tot=null;
  for(var k=start;k<end;k++){var l=lines[k];
@@ -1712,18 +1778,72 @@ function normText(text){
  // own line-joining produces for cell-based files. Collapse every run of
  // spaces/tabs on each line to one space. Single-spaced thousands separators
  // inside figures (“1 234 567”) are untouched.
- return String(text).split(/\n/).map(function(l){return l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ');}).join('\n');
+ return String(text).split(/\n/).map(function(l){return l.replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g,' ').replace(/[ \t]{2,}/g,' ')
+  // A section heading printed with an en/em dash ("NON – CURRENT ASSETS",
+  // "LONG – TERM LOANS") defeats every "non-current"/"long-term" pattern in
+  // the extractor, so the whole liabilities side was never recognised and
+  // its items were filed under equity. Normalise the two compound words
+  // once, here, so every pattern below matches them.
+  .replace(/\bnon\s*[–—\-]\s*current\b/gi,'non-current').replace(/\blong\s*[–—\-]\s*term\b/gi,'long-term');}).join('\n');
 }
 function statementsScope(lines){
+ // The SEPARATE (company) statements are the FIRST set of faces in the
+ // file; the CONSOLIDATED set follows. Anchor on the section headings and
+ // the FACE headings — never on the words "Separate"/"Unconsolidated"
+ // alone: many real reports title the company section only "Financial
+ // Statements of the Company" (FFC), or print the divider split across
+ // lines ("04 FINANCIAL STATEMENTS"), or carry no section title at all
+ // and only the faces themselves. A contents entry is never a section
+ // start, so a candidate heading only counts when a face heading follows
+ // it before the first consolidated marker.
  var start=-1,end=lines.length;
+ function isConsMarker(i){
+  var t=lines[i].trim();
+  if(/^consolidated financial statements$/i.test(t)&&isHeadingLine(lines[i]))return true;
+  if(/^consolidated statement of financial position$/i.test(t)&&isHeadingLine(lines[i]))return true;
+  if(/^consolidated statement of$/i.test(t)){
+   var nx=lines[i+1]?lines[i+1].trim():'';
+   if(/^financial position$/i.test(nx))return true;
+  }
+  return false;
+ }
+ function firstFaceAfter(i){
+  for(var k=i+1;k<lines.length;k++){
+   if(isConsMarker(k))return -1;
+   var t=lines[k].trim();
+   if(/^(statement of financial position|statement of profit or loss)$/i.test(t)&&isHeadingLine(lines[k])){
+    var prev=lines[k-1]?lines[k-1].trim():'';
+    if(/consolidated/i.test(prev))continue;
+    return k;
+   }
+  }
+  return -1;
+ }
+ function validStart(i){return firstFaceAfter(i)>=0;}
+ // PASS 1: explicit section headings (exact line, heading).
  for(var i=0;i<lines.length;i++){
   var t=lines[i].trim();
-  if(/^(separate|unconsolidated) financial statements$/i.test(t)&&isHeadingLine(lines[i])){start=i;break;}
+  if((/^(separate|unconsolidated) financial statements$/i.test(t)||/^financial statements of the company$/i.test(t))&&isHeadingLine(lines[i])&&validStart(i)){start=i;break;}
+ }
+ // PASS 2: split divider — "FINANCIAL" / "STATEMENTS" on adjacent lines,
+ // followed within a few lines by "Financial Statements of the Company".
+ if(start<0){
+  for(var i=0;i<lines.length-2;i++){
+   if(/^financial$/i.test(lines[i].trim())&&/^statements$/i.test(lines[i+1].trim())){
+    var ok=false;
+    for(var k=i+2;k<Math.min(i+8,lines.length);k++){if(/financial statements of the company/i.test(lines[k])){ok=true;break;}}
+    if(ok&&validStart(i)){start=i;break;}
+   }
+  }
+ }
+ // PASS 3: the first face heading itself (SOFP or P&L, not consolidated).
+ if(start<0){
+  var f=firstFaceAfter(-1);
+  if(f>=0)start=f;
  }
  if(start<0)return null;
  for(var j=start+1;j<lines.length;j++){
-  var t2=lines[j].trim();
-  if(/^consolidated financial statements$/i.test(t2)&&isHeadingLine(lines[j])){end=j;break;}
+  if(isConsMarker(j)){end=j;break;}
  }
  return{start:start,end:end};
 }
@@ -3290,7 +3410,7 @@ function applyFound(found,src,scaleNote,eqBuild){
  S.uploaded=true;render();
  var mw=document.getElementById('manualFigWrap'),fb=document.getElementById('figFilledBar');
  if(mw&&fb&&got>0){mw.style.display='none';fb.style.display='block';document.getElementById('figFilledText').textContent='Figures filled from '+src+' — shown in the upload card above for checking. These boxes reopen only to correct a figure by hand.';}
- document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+(scaleNote?'<p class="hint"><b>'+esc(scaleNote)+'</b></p>':'')+rows;
+ document.getElementById('extractStatus').innerHTML='<h3>Figures from '+esc(src)+'</h3>'+rows;
  document.getElementById('fsMsg').textContent=got===4?('All 4 figures were read from '+src+' and every parameter has been updated — the benchmark has been applied automatically below.'):('Read '+got+' of 4 figures from '+src+(pending?'. '+pending+' figure(s) need your confirmation below — nothing was guessed.':'.'));
  showBenchPrompt();
  var bcc=document.getElementById('benchCompareCard');if(bcc)bcc.style.display='block';
