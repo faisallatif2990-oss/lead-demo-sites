@@ -3105,7 +3105,7 @@ function loanPartyRel(label){
  // X (subordinated)”. The party is the name the caption carries (after
  // “from”, or after the dash), stripped of its parenthetical class words;
  // the relation is read from the class words wherever they stand.
- var rel=/holding/i.test(label)?'holding company':/associated/i.test(label)?'associated company':/director/i.test(label)?'directors':/shareholder/i.test(label)?'shareholders':'related parties';
+ var rel=/holding/i.test(label)?'holding company':/associated/i.test(label)?'associated company':/director/i.test(label)?'directors':/shareholder/i.test(label)?'shareholders':/sponsor/i.test(label)?'sponsors':'related parties';
  var s=String(label);
  var m=s.match(/from\s+(.+)$/i);
  var after=m?m[1].trim().replace(/\s+/g,' '):'';
@@ -3116,9 +3116,14 @@ function loanPartyRel(label){
  if(!after){
   var dp=s.split(/\s[-–—]\s/);
   if(dp.length>1)after=dp.slice(1).join(' — ').trim();
+  // The party name ends where the figures begin on this branch too: a
+  // merged row text carries the amount after the name ("...the sponsors
+  // of the company | | 11,38,63,000") and the amount is not part of the
+  // party's name.
+  if(after){var tk2=after.split(' '),ct2=tk2.length;for(var tj=0;tj<tk2.length;tj++){if(/^\(?-?[\d][\d,]{3,}\)?-?$/.test(tk2[tj])||tk2[tj]==='|'){ct2=tj;break;}}after=tk2.slice(0,ct2).join(' ').trim();}
  }
- after=after.replace(/\s*\((?:subordinated|associated|holding|related|director|shareholder)[^)]*\)\s*$/i,'').trim();
- if(!after||(/^(related part|directors?|associated|shareholders?|holding)/i.test(after)&&after.length<26))return{party:titleCaseName(after||rel),relation:rel};
+ after=after.replace(/\s*\((?:subordinated|associated|holding|related|director|shareholder|sponsor)[^)]*\)\s*$/i,'').trim();
+ if(!after||(/^(related part|directors?|associated|shareholders?|holding|sponsors?)/i.test(after)&&after.length<26))return{party:titleCaseName(after||rel),relation:rel};
  return{party:titleCaseName(after.split(/\s[-–—]\s/)[0].split('(')[0].trim()),relation:rel};
 }
 // LOAN RECOGNITION STANDARD: the equity-classified loan is recognised by
@@ -4079,11 +4084,17 @@ function loanFallback(grids,curYear,multOf){
   var gm=multOf?multOf(g):1;
   g.rows.forEach(function(r,ri){
    var txt=rowText(r);
+   // A balance-brought-forward / preceding-year row is the SAME loan at
+   // the LAST year end - a comparative, never a second loan and never
+   // this year's amount (N06's trial balance carries the current loan
+   // and, two rows later, its brought-forward balance; both were taken
+   // and the loan was counted twice).
+   if(/balance brought forward|brought forward|preceding year|previous year|prior year|opening balance/i.test(txt))return;
    if(!isEqLoanLabel(txt))return;
    // A long-term loan TO a related party is an ASSET, never equity — and an
    // asset-side row is never this loan, whatever its classification columns say.
    if(/(non[-\s]?current|current)\s+assets/i.test(txt)&&!/liabilit/i.test(txt))return;
-   var rel=/associated/i.test(txt)?'associated company':/holding/i.test(txt)?'holding company':/related part/i.test(txt)?'related party':/director/i.test(txt)?'director':/shareholder/i.test(txt)?'shareholder':null;
+   var rel=/associated/i.test(txt)?'associated company':/holding/i.test(txt)?'holding company':/related part/i.test(txt)?'related party':/director/i.test(txt)?'director':/shareholder/i.test(txt)?'shareholder':/sponsor/i.test(txt)?'sponsors':null;
    if(!rel)return;
    var amt=null;
    r.forEach(function(c,ci){if(ci<2)return;var v=gNum(c);if(v!==null&&v!==0&&Math.abs(v-Math.round(v))<0.01&&(amt===null||Math.abs(v)>Math.abs(amt)))amt=v;});
@@ -4111,7 +4122,13 @@ function loanFallback(grids,curYear,multOf){
     }
    }
    if(amt===null||amt<=0)return;
-   cands.push({amount:amt*gm,party:party||titleCaseName(rel==='related party'?'Related parties':rel),relation:rel,source:srcKind});
+   // The statements' own classification is recorded with the candidate:
+   // a note (or caption) that says this financing is "classified as part
+   // of equity" is the statements themselves placing the amount in
+   // equity - that is corroboration in its own right (see extractGrids).
+   var eqClass=/classified as (part of )?equity|equity[-\s]?classified|treated as (part of )?equity|forms part of equity/i.test(txt);
+   if(!party){var prL=loanPartyRel(txt);if(prL&&prL.party)party=prL.party;}
+   cands.push({amount:amt*gm,party:party||titleCaseName(rel==='related party'?'Related parties':rel),relation:rel,source:srcKind,equityClassified:eqClass});
   });
  }
  var tbs=grids.filter(function(g){return g.kind==='tb';});
@@ -4139,9 +4156,9 @@ function loanFallback(grids,curYear,multOf){
  var byParty={};
  cands.forEach(function(c){var k=String(c.party||'').toLowerCase();if(!byParty[k]||c.amount>byParty[k].amount)byParty[k]=c;});
  var uniq=Object.keys(byParty).map(function(k){return byParty[k];});
- if(uniq.length===1)return{amount:uniq[0].amount,party:uniq[0].party,relation:uniq[0].relation,source:uniq[0].source,included:true};
+ if(uniq.length===1)return{amount:uniq[0].amount,party:uniq[0].party,relation:uniq[0].relation,source:uniq[0].source,included:true,equityClassified:!!uniq[0].equityClassified};
  var tot=0;uniq.forEach(function(c){tot+=c.amount;});
- return{amount:tot,party:uniq.map(function(c){return c.party;}).join(' + '),relation:uniq[0].relation,source:uniq[0].source,included:true};
+ return{amount:tot,party:uniq.map(function(c){return c.party;}).join(' + '),relation:uniq[0].relation,source:uniq[0].source,included:true,equityClassified:uniq.some(function(c){return c.equityClassified;})};
 }
 function extractGrids(grids){
  var allText=grids.map(function(g){return g.text;}).join('\n');
@@ -4234,6 +4251,13 @@ function extractGrids(grids){
    // the face does not balance without it. A face that balances without the
    // loan (gap nil) proves the loan is no part of this year's statement.
    if(bs.assets!==null&&bs.assets!==undefined&&bs.bal!==null&&bs.bal!==undefined&&(bs.assets-bs.bal)===loan.amount)okLoan=true;
+   // NOTE: a note sentence classifying the financing as equity is NOT
+   // corroboration on its own. Where the amount lives only outside the
+   // face (a trial balance / notes schedule) and no face total, face
+   // section, SOCE total or face footing carries it, the amount is a
+   // buried item and stays out - the owner's hidden-item rule (the
+   // Hunza 2025 loan; set-2 file N07, corrected 2026-12-06 on exactly
+   // this ground).
    if(!okLoan)loan=null;
   }
   if(bs.eqBase!==null){
