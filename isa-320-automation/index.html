@@ -253,6 +253,47 @@ var FLAGDEFS=[
  ['Qualitative disclosure likely to be material (e.g. liquidity, capital management)','ISA 320 A2 / ISA 450 A18.']
 ];
 FLAGDEFS.forEach(function(f,i){S.flags.push({name:f[0],why:f[1],applies:i<3});});
+// FLAGS AUTO-DETECTION (round 20 — hand-derived, J01–J04 solved by hand
+// first, each flag's wording read from the file's own notes): on upload the
+// tool reads the file's notes and ticks the optional qualitative flags the
+// notes call for. A flag is a flag, never an automatic conclusion — the
+// auditor can untick any of them, and nothing is ever auto-cleared. The
+// three core flags (NOCLAR, related-party, fraud-risk) stay ticked by
+// default, always; detection only ADDS optionals. Each rule is the note's
+// own wording — a demand, a breach, a reclassification, a change of
+// method, a back-dated document — never a file name and never a figure.
+// Flag 14 needs TWO things in the same file: the going-concern note
+// asserting no material uncertainties, AND a separate note showing a
+// going-concern threat that assertion does not mention (facility recall,
+// major-customer loss, licence suspension, production stoppage).
+var FLAGRULES=[
+ [3,/(licen[cs]e (condition|renewal)|directive of the regulator|regulatory inspection|SECP.*(directed|circular|inspection)|suspend.*(production )?licen[cs]e|revised technical and reporting standards|licen[cs]e.*subject to.*demonstrating compliance)/i],
+ [4,/(covenant|contractual restriction|may not declare dividends|restricts dividend|tangible net worth|debt service coverage)/i],
+ [5,/(excluding (this|the|it) (gain|reversal|claim|it)|without (this|the) (gain|reversal|claim)).{0,200}(loss|loss-making)/i],
+ [6,/(reclassif|netting|factoring|derecogni).{0,120}(current ratio|current assets|receivables|liabilities)/i],
+ [7,/(segment reporting|reportable segments|operating segments)/i],
+ [8,/(bonus scheme|profit-sharing commission|incentive plan|bonus.{0,80}% of (the )?profit before taxation|commission.{0,60}% of.*net profit)/i],
+ [9,/(back-dated|undisclosed bank account|not been recorded in the books|split.{0,100}invoices.{0,100}(below|circumvent))/i],
+ [10,/(changed (its|the) (method|basis)|elected.{0,80}fair value model|capitalis.{0,100}previously (charged|expensed)|changed.{0,60}inventory valuation)/i],
+ [11,/(fraud by (a )?(finance manager|chief financial officer|executive director)|misappropriat.{0,80}(chief financial officer|finance manager)|diverted.{0,80}(chief financial officer|finance manager|personal bank account)|irregularity involving a director|claimed reimbursement of personal.{0,80}as business)/i],
+ [12,/(sold.{0,120}(freehold land|land and building).{0,120}(holding company|fellow subsidiary)|guarantee.{0,200}associated company.{0,150}not in the ordinary|transfer.{0,120}(brand|ownership).{0,120}(fellow subsidiary|holding company)|disposal.{0,120}to the holding company)/i],
+ [14,/(liquidity risk|capital management|concentration of funding|undrawn facilities.{0,60}limited|current liabilities exceeded.{0,60}current assets|gearing ratio.{0,60}(exceeds|stood at)|dependent on the continued)/i]
+];
+function detectFlags(text){
+ var idx=[];
+ FLAGRULES.forEach(function(r){if(r[1].test(text))idx.push(r[0]);});
+ var gcAssert=/(not aware of any material uncertainties|no material uncertainties)/i.test(text);
+ var gcThreat=/(recall.{0,40}(facility|finance|running finance))|terminat.{0,60}supply contract|loss of major customer|suspension of.{0,40}(licen[cs]e|production)|production.{0,40}(suspend|stopped)|suspended.{0,40}production licen[cs]e/i.test(text);
+ if(gcAssert&&gcThreat&&idx.indexOf(13)<0)idx.push(13);
+ return idx.sort(function(a,b){return a-b;});
+}
+function applyDetectedFlags(text){
+ // A fresh upload re-reads its own flags: optionals reset, then the
+ // file's notes tick what they call for. Core flags are left as the
+ // auditor left them (default: ticked, always).
+ for(var i=3;i<S.flags.length;i++)S.flags[i].applies=false;
+ detectFlags(text).forEach(function(ix){S.flags[ix].applies=true;});
+}
 // Kept in the app's own data, not shown on the Dashboard (like the figure sources):
 // how the engine links together — benchmarks → overall → performance → clearly trivial
 // → qualitative flags → revision log; a revision cascades and the effect on the nature,
@@ -595,7 +636,15 @@ function firstNum(str){
  }
  var cm,re=/\(?-?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?\)?-?/g;
  while((cm=re.exec(str))!==null){var pc=str[cm.index-1];if(pc&&/\d/.test(pc))continue;if(str.slice(cm.index+cm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;commaSpans.push([cm.index,cm.index+cm[0].length]);consider(cm.index,cm[0]);}
- var gm,re2=DOC_SPACE_GROUPED?/\(?-?\d{1,3}(?: \d{3}){1,4}(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,4}(?:\.\d+)?\)?-?/g;
+ // ROUND 21 (Q03) — COLUMN BOUNDARY FIRST: a two-part space run
+ // ("343 292") is ONE number only inside a pipe-delimited column
+ // ("-504 696 | -467 495" — the pipes mark the columns, so each run is
+ // one value); on a bare-space line it is TWO adjacent column values
+ // (Group 343, Company 292) and must never be stitched into one number.
+ // A run of three or more parts is one number either way. The old code
+ // joined a two-part run whenever the DOCUMENT contained any space-grouped
+ // number at all, which stitched whole columns together.
+ var gm,re2=/\|/.test(str)?/\(?-?\d{1,3}(?: \d{3}){1,4}(?:\.\d+)?\)?-?/g:/\(?-?\d{1,3}(?: \d{3}){2,4}(?:\.\d+)?\)?-?/g;
  while((gm=re2.exec(str))!==null){var pg=str[gm.index-1],ng=str[gm.index+gm[0].length];if((pg&&/\d/.test(pg))||(ng&&/\d/.test(ng)))continue;
   if(str.slice(gm.index+gm[0].length).replace(/^\s+/,'').charAt(0)==='%')continue;
   // A space-grouped match that overlaps or abuts a comma-grouped number is
@@ -639,8 +688,12 @@ var FIGLABELS={
  // whatever the business is called. "Earned" is the word that matters:
  // a mark-up / interest EXPENSED line is an expense and never matches.
  /mark[-\s\u2013\u2014\u2011]?up\s*\/\s*return\s*\/\s*interest\s+earned/i,/mark[-\s\u2013\u2014\u2011]?up\s*\/\s*interest\s+earned/i,/mark[-\s\u2013\u2014\u2011]?up\s+earned/i,/interest\s+earned/i,/return\s+earned/i,/fee\s+and\s+commission\s+income/i],
- assets:[/total assets/i,/^\s*assets\b/i],
- equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
+ assets:[/total assets/i,/tot\.\s*assets/i,/^\s*assets\b/i],
+ // ROUND 21 (Q22/Q33/Q50): "Tot." short forms equal the full forms —
+ // "Tot. assets" / "Tot. equity" / "Tot. funds" / "Tot. net assets" are
+ // the same captions. "Tot. equity & liabs." is the E&L total, never
+ // equity (the (?!\s*&) guard), as the round-19 guard already holds.
+ equity:[/total equity and reserves/i,/total funds(?!\s+and)/i,/total net assets(?!\s+and)/i,/total equity(?!\s+and)/i,/tot\.\s*funds(?!\s*&)/i,/tot\.\s*net assets(?!\s*&)/i,/tot\.\s*equity(?!\s*&)/i,/shareholders'?\s*equity/i,/capital and reserves/i,/^\s*equity\b/i]
 };
 var LABELWORDS=/assets|equity|liabilit|revenue|sales|profit|loss|capital|reserve|income|expense|tax|surplus|deficit|funds/i;
 var SEGCUT=[/total\s+assets/i,/total\s+equity/i,/total\s+liabilities/i,/intangible\s+assets/i,/property,?\s+plant\s+and\s+equipment/i,/non-current\s+(assets|liabilities)/i,/current\s+(assets|liabilities)/i,/share\s+capital/i,/stock\s+in\s+trade/i,/trade\s+debts?/i,/trade\s+receivables?/i,/cash\s+and\s+bank/i,/cash\s+in\s+hand/i,/long[-\s]?term\s+deposits?/i,/long[-\s]?term\s+investments?/i,/advances?,?\s+deposits?\s+and\s+prepayments/i,/stores?\s+(and|&)\s+spares/i,/short[-\s]?term\s+investments?/i,/other\s+receivables?/i];
@@ -690,7 +743,7 @@ function figNums(line){
  // A PERCENTAGE IS NEVER AN AMOUNT: a number immediately followed by %
  // is a ratio, not a figure — a narrative line ("assets remained negligible
  // at 0.34%") must never hand back 0.34 as the assets figure.
- var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+(DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3}){1,4}(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,4}')+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;var s=String(line);
+ var out=[];var re=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+'\\d{1,3}(?: \\d{3}){'+(String(line).indexOf('|')>=0?'1,4':'2,4')+'}(?!\\s*,\\d)'+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?','g'),m;var s=String(line);
  while((m=re.exec(s))!==null){var nx=s.slice(m.index+m[0].length).replace(/^\s+/,'');if(nx.charAt(0)==='%')continue;var v=parseNum(m[0]);if(v!==null)out.push(v);}
  return out;
 }
@@ -916,8 +969,22 @@ function figCount(l){
  // 69.3 92.8 63.4") and the old count (comma-grouped or 4+ digits only)
  // saw none of them, so the row passed as a face line. A bare 1–3 digit
  // token stays a note number, and a bare year 1900–2099 stays a year.
- var nums=String(l).match(/\d[\d,]*(?:\.\d+)?/g)||[];
+ // ROUND 20 (Q09, Q27): a SPACE-GROUPED number ("2 242 763 000") is ONE
+ // figure, not four note numbers — count each run (a 1–3 digit head
+ // followed by two or more single-space 3-digit groups) as one figure
+ // and take it out of the string before the token loop, mirroring
+ // figNums. Two groups are the floor: a two-part run ("504 696") is
+ // left alone — counting it broke Q39's footing and Q42's PBT column
+ // (two adjacent small columns are not one number). Single spaces
+ // only: column gaps are wider, so a year pair ("2025 2024") and
+ // separate small columns never match.
+ var s=String(l);
  var c=0;
+ var spRe=/(^|[^\d])(\d{1,3}(?: \d{3}){2,}(?:\.\d+)?)(?!\d)/g;
+ var spm=s.match(spRe);
+ if(spm)c+=spm.length;
+ s=s.replace(spRe,function(m,p1,p2){return p1+' ';});
+ var nums=s.match(/\d[\d,]*(?:\.\d+)?/g)||[];
  for(var k=0;k<nums.length;k++){
   var tok=nums[k];
   if(/,/.test(tok)){c++;continue;}
@@ -927,6 +994,12 @@ function figCount(l){
    if(v>=1900&&v<=2099)continue;
    c++;continue;
   }
+  // ROUND 20 (Q32): a bare token of FIVE or more digits is a figure in its
+  // own right — a year is four digits, a note number one to three. Q32's
+  // face prints its figures uncomma'd ("4610920"), so the old count saw
+  // none of them, the P&L heading never proved itself as a face, and the
+  // whole P&L region (and its tax boundary) fell apart.
+  if(/^\d{5,}$/.test(tok)){c++;continue;}
  }
  return c;
 }
@@ -991,6 +1064,11 @@ function findFig(text,labelRes,key){
    }
   }
  }
+ // ROUND 21 (Q30): a "Total share capital and reserves" line is a
+ // SUBTOTAL, not the equity total — when a printed TOTAL EQUITY line
+ // stands later on the face it must win. A subtotal's figure is held as a
+ // fallback and returned only if no grand-total line is found.
+ var subtotalCand=null;
  for(var li=0;li<lines.length;li++){var line=lines[li];
   // A line ending in a full stop is a sentence, never a face line: a
   // prose fragment ("assets and PKR 21,700 ... over current assets of
@@ -1009,12 +1087,17 @@ function findFig(text,labelRes,key){
    // a plain face line — the only exception is a "Total ..." line whose
    // last figure the face's own arithmetic proves to be the total column
    // (segTotal); anything else is skipped and the next line is tried.
+   // ROUND 20 (Q39): THREE figures are the face's year-columns
+   // (current year first), not a summary row — a segmented total is
+   // proved by segTotal above, so a 3-figure line whose last figure is
+   // NOT the sum of the first two is read as a face line at its first
+   // figure. Only a 4+-figure row is skipped here.
    if(isMultiFigRow(line)){
     if((key==='assets'||key==='equity')&&(/total\s+(assets|equity)\b/i.test(line)||(key==='equity'?/^\s*equity\b/i.test(line):/^\s*assets\b/i.test(line)))){
      var st=segTotal(line);
      if(st!==null)return{value:st,context:line.trim().replace(/\s+/g,' ')+' — the TOTAL column of the segmented face (it equals the sum of the segment columns)',confident:true};
     }
-    break;
+    if(figCount(line)>=4)break;
    }
    if(key==='rev'&&/^revenue\s+reserve/i.test(line.slice(m.index)))break;
    // A caption word mentioned inside a prose sentence ("the Federal Board
@@ -1037,7 +1120,12 @@ function findFig(text,labelRes,key){
    // on the next line stands above the after-levies "Profit Before
    // Taxation" - the later line was returned and the true before-all-
    // levies profit was lost).
-   if(v!==null&&!isBareYearVal(v,rest)){if(candidate)return candidate;return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};}
+   if(v!==null&&!isBareYearVal(v,rest)){
+    // ROUND 21 (Q30/Q05): a "capital and reserves" subtotal and an
+    // "Equity portion ..." component line never pre-empt a later printed
+    // TOTAL EQUITY — hold them and keep scanning.
+    if(key==='equity'&&(/capital and reserves/i.test(line)||/^\s*equity\s+portion/i.test(line))){if(!subtotalCand)subtotalCand={value:v,context:line.trim().replace(/\s+/g,' ')+' — the share capital and reserves subtotal / equity component (held as a fallback: a printed TOTAL EQUITY line later on the face wins)',confident:true};break;}
+    if(candidate)return candidate;return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};}
    if(!candidate){
     for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
      if(LABELWORDS.test(lines[nl]))break;
@@ -1045,22 +1133,28 @@ function findFig(text,labelRes,key){
      // figure line — its first figure is a segment. Take its total column
      // only when the face's own arithmetic proves it (a "Total ..." line);
      // otherwise skip the line and look at the next one.
+     // ROUND 20 (Q39): three figures are year-columns — the same rule as
+     // the main guard above: only a 4+-figure figure line is skipped.
      if(isMultiFigRow(lines[nl])){
       if((key==='assets'||key==='equity')&&(/total\s+(assets|equity)\b/i.test(line)||(key==='equity'?/^\s*equity\b/i.test(line):/^\s*assets\b/i.test(line)))){
        var st2=segTotal(lines[nl]);
        if(st2!==null){candidate={value:st2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' ')+' — the TOTAL column of the segmented face (it equals the sum of the segment columns)',confident:true};break;}
       }
-      continue;
+      if(figCount(lines[nl])>=4)continue;
      }
      var v2=firstFigInText(lines[nl]);
      if(v2!==null&&isBareYearVal(v2,lines[nl]))continue;
-     if(v2!==null){candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};break;}
+     // ROUND 21 (Q30/Q05): a figure read from a "capital and reserves"
+     // subtotal line or an "Equity portion ..." component line is held as
+     // the fallback, never as the winning candidate — a later printed
+     // TOTAL EQUITY must beat it.
+     if(v2!==null){if(key==='equity'&&(/capital and reserves/i.test(lines[nl])||/^\s*equity\s+portion/i.test(lines[nl]))){if(!subtotalCand)subtotalCand={value:v2,context:lines[nl].trim().replace(/\s+/g,' ')+' — the share capital and reserves subtotal / equity component (held as a fallback: a printed TOTAL EQUITY line later on the face wins)',confident:true};}else{candidate={value:v2,context:(line.trim()+'  →  '+lines[nl].trim()).replace(/\s+/g,' '),confident:numOnlyLine(lines[nl])};}break;}
     }
    }
    break;
   }
  }
- return candidate;
+ return candidate||subtotalCand;
 }
 // PBT — THE BEFORE-ALL-TAXES-AND-LEVIES RULE (standing rule): “profit before tax” for
 // ISA 320 is the profit line stated BEFORE ALL taxes and levies — before deferred tax,
@@ -1079,7 +1173,17 @@ var TAXLEVYSTART=/^\s*(?:less\s*:\s*)?(?:provision for\s+)?(?:taxation|income ta
 function isTaxLevyLine(l){
  if(/(profit|loss|surplus|deficit|income|earnings)/i.test(l)&&/before/i.test(l))return false;
  if(TAXLEVYSTART.test(l))return true;
- if(/super\s+tax|\bcess\b/i.test(l))return true;
+ if(/super\s+tax|\bcess\b|\bsurcharge\b/i.test(l))return true;
+ return false;
+}
+// ROUND 20 (Q32): a HARD tax/levy charge line — cess, surcharge, levy,
+// Taxation, income tax — as opposed to a workers' welfare /
+// profit-participation expense line, which is a charge of the face itself
+// (OGDC). The G-8b single-line exception holds only where every tax/levy
+// line above the candidate is that expense kind; a hard charge above it
+// makes the candidate after levies in substance.
+function hasHardTaxLine(lines,from,to){
+ for(var i=from;i<to;i++){if(isTaxLevyLine(lines[i])&&!/workers['’]?\s*(welfare fund|profit participation fund)|wppf/i.test(lines[i]))return true;}
  return false;
 }
 // G-8a: a candidate face heading counts only when the face's own content
@@ -1170,7 +1274,10 @@ function faceContentAfter(lines,start,kind){
   if(/\bratio\b/i.test(l))continue;
   if(kind==='pl'){
    if(labelEarly(l,FIGLABELS.pbt)){
-    if(isMultiFigRow(l))continue;
+    // ROUND 20: the same four-figure bar as the PBT candidate search — a
+    // genuine face line carries up to three year-columns (Q14, Q25, Q28,
+    // Q42); only a four-or-more-figure row is a summary/analysis row.
+    if(figCount(l)>=4)continue;
     // ROUND 11 (MCB): a colon-terminated caption ("Profit before
     // taxation:") is a SECTION header in a summary/analysis, not a face
     // line — the table under it is an analysis table, so its figures must
@@ -1183,7 +1290,7 @@ function faceContentAfter(lines,start,kind){
     // label's figures. And the forward scan must skip label-only lines
     // (the label that follows is the other column's label, not figures)
     // instead of stopping at the first one.
-    if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&!isMultiFigRow(lines[i-1]))return true;
+    if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&figCount(lines[i-1])<4)return true;
     for(var n=i+1;n<Math.min(i+3,lim);n++){
      if(/^\s*$/.test(lines[n]))continue;
      // ROUND 13 (tightened): skip ONLY a bare note number — the pdf.js
@@ -1191,13 +1298,26 @@ function faceContentAfter(lines,start,kind){
      // the scan wander past the next item into unrelated figures (MCB's
      // summary heading passed; PPL read a garbage total).
      if(/^\d{1,3}$/.test((lines[n]||'').trim()))continue;
-     if(figCount(lines[n])>0&&!isMultiFigRow(lines[n]))return true;
+     if(figCount(lines[n])>0&&figCount(lines[n])<4)return true;
      break;
     }
    }
   } else {
-   if(labelEarly(l,[/total\s+(assets|equity)\b/i])){
-    if(!isMultiFigRow(l)){
+   // ROUND 22 (Q22/Q33) — THE ABBREVIATED CAPTION PROVES THE FACE TOO:
+   // a face that prints \"Tot. assets\" / \"Tot. equity\" is a face, and its
+   // total line proves it, exactly as the full \"Total assets\" /
+   // \"Total equity\" does (FIGLABELS and bsFallback already read the
+   // abbreviated forms). Before this, the proof demanded the full wording,
+   // so a \"Tot.\" face was refused as a face at all: the scope anchor
+   // skipped past the balance sheet to the profit-or-loss heading and the
+   // whole balance sheet was sliced away before any finder ran (assets
+   // null, equity left to the SOCE fallback).
+   if(labelEarly(l,[/total\s+(assets|equity)\b/i,/tot\.\s*(assets|equity)\b/i])){
+    // ROUND 20 (Q39): three figures are year-columns (current first) —
+    // a 3-figure total line proves the face just as a 1–2 figure line
+    // does; only a 4+-figure line needs segTotal's proof that its last
+    // figure is the total of segment columns.
+    if(!isMultiFigRow(l)||(figCount(l)===3&&segTotal(l)===null)){
      // ROUND 11 (MCB): same colon rule as the P&L branch — a bare
      // "Total Assets:" caption is a summary section header; the table
      // under it (a six-year / analysis table) must never prove the face.
@@ -1207,14 +1327,14 @@ function faceContentAfter(lines,start,kind){
      // footing's figure line precedes its label ("43,337,263,433" then
      // "TOTAL ASSETS"), and the line after a total label is the other
      // side's label, not figures.
-     if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&!isMultiFigRow(lines[i-1]))return true;
+     if(i>0&&numOnlyLine(lines[i-1])&&figCount(lines[i-1])>0&&figCount(lines[i-1])<4)return true;
      for(var n=i+1;n<Math.min(i+3,lim);n++){
       if(/^\s*$/.test(lines[n]))continue;
       // ROUND 13 (tightened): skip ONLY a bare note number — see the P&L
       // branch above.
       if(/^\d{1,3}$/.test((lines[n]||'').trim()))continue;
       if(figCount(lines[n])===0)break;
-      if(isMultiFigRow(lines[n])){if(segTotal(lines[n])!==null)return true;}
+      if(figCount(lines[n])>=4){if(segTotal(lines[n])!==null)return true;}
       else return true;
       break;
      }
@@ -1280,11 +1400,15 @@ function firstTaxLevyLine(lines,from,to){
 function pbtCandidateIdx(lines,from,to){
  for(var i=from;i<to;i++){
   var l=lines[i];
-  // G-8d: a row carrying three or more figures is a six-year / highlights /
-  // analysis row, never a face line — the face's profit line carries two
-  // figures at most (a segmented face's profit line is read by the
-  // total-column logic, never by this candidate search).
-  if(isMultiFigRow(l))continue;
+  // G-8d (revised, round 20): a row carrying FOUR or more figures is a
+  // six-year / highlights / analysis row, never a face line. A genuine
+  // face line carries up to THREE year-columns — current, restated and
+  // as-originally-stated (Q25, Q42) or three comparatives (Q14, Q28) —
+  // and the old three-figure guard killed those true before-tax lines,
+  // so the finder fell through to the after-levies line. (A segmented
+  // face's profit line is read by the total-column logic, never by this
+  // candidate search.)
+  if(figCount(l)>=4)continue;
   if(/after\s+(tax|taxation|levies|levy|income tax)/i.test(l))continue; // never an after-tax / after-levies line
   for(var r=0;r<FIGLABELS.pbt.length;r++){if(FIGLABELS.pbt[r].test(l))return i;}
  }
@@ -1619,10 +1743,17 @@ function findPbt(text){
  }
  if(ci>=0){
   var f=null;
-  if(PL_COLK>0){
-   var pv=plColVal(figNums(lines[ci]));
-   if(pv!==null)f={value:pv,context:lines[ci].trim().replace(/\s+/g,' '),confident:true};
-  }
+  // ROUND 20: the candidate line found by POSITION is the source of the
+  // figure — read its own figures directly (the total column when the
+  // revenue reader set PL_COLK, else the first figure, the current-year
+  // column). The old code read the line only when PL_COLK>0 and otherwise
+  // re-searched with findFig, whose three-figure guard skips a genuine
+  // three-column face line (Q14/Q25/Q28/Q42: "Earnings/Surplus before
+  // taxation" with three year-columns) and fell through to the
+  // after-levies line. A label-only line (figures on the next line)
+  // still falls through to findFig below.
+  var pv=plColVal(figNums(lines[ci]));
+  if(pv!==null)f={value:pv,context:lines[ci].trim().replace(/\s+/g,' '),confident:true};
   if(!f)f=findFig(lines.slice(reg.start,reg.end).join('\n'),FIGLABELS.pbt,'pbt');
   if(f){
    // The tax/levy boundary is judged by the line the FIGURE was read from,
@@ -1643,16 +1774,22 @@ function findPbt(text){
     f.confident=false;
     f.context+=' — CAUTION (PBT rule): this “before tax” line is stated AFTER a tax/levy charge line in the profit or loss, so it is after levies in substance and has NOT been taken automatically; no tax or levy has been added back — confirm the profit before ALL taxes and levies by hand';
    } else {
-    // G-8b: the face carries only ONE before-tax line, and the tax/levy
-    // lines above it are expense charges of the face itself (workers'
-    // profit participation / welfare funds, deducted before the face's
-    // single "Profit before taxation") — there is no earlier before-tax
-    // line, so no after-levies pair exists and this line IS the profit
-    // before all taxes and levies in the face's own presentation. (OGDC:
-    // the workers' profit participation fund sits above the face's single
+    // G-8b (narrowed, round 20): the single-line exception holds ONLY
+    // when every tax/levy line above the candidate is a workers' welfare
+    // / profit-participation expense line of the face itself (OGDC: the
+    // workers' profit participation fund sits above the face's single
     // "Profit before taxation"; the old rule refused that line and the
-    // dashboard showed 0.)
-    f.context+=' — PBT rule: the face prints a single before-tax line and the tax/levy lines above it are expense charges of the face itself, so this line is the profit before all taxes and levies; no after-levies pair exists on the face';
+    // dashboard showed 0). A HARD tax/levy charge above it — cess,
+    // surcharge, levy, Taxation (Q32: Education cess + Flood relief
+    // surcharge + Taxation above "Profit before taxation") — makes the
+    // candidate after levies in substance: it is a candidate only, never
+    // the PBT.
+    if(hasHardTaxLine(lines,reg.start,effIdx)){
+     f.confident=false;
+     f.context+=' — CANDIDATE profit before tax: a tax/levy charge line (cess, surcharge, levy or Taxation) stands above this “before tax” line in the profit or loss, so it is after levies in substance and has NOT been taken automatically; no tax or levy has been added back — confirm the profit before ALL taxes and levies by hand';
+    } else {
+     f.context+=' — PBT rule: the face prints a single before-tax line and the tax/levy lines above it are expense charges of the face itself, so this line is the profit before all taxes and levies; no after-levies pair exists on the face';
+    }
    }
    return f;
   }
@@ -1665,9 +1802,11 @@ function findPbt(text){
   for(var fi3=reg.start;fi3<reg.end;fi3++){if(lines[fi3].trim().replace(/\s+/g,' ')===fb2.context){fbIdx=fi3;break;}}
   // G-8b: the same discriminator as the main branch — a fallback line
   // standing after a tax/levy charge is a candidate only when the face
-  // prints a genuine before-tax line above that charge; a single
-  // before-tax line is the PBT even with expense-type levy lines above it.
-  if(/after\s+(levies|levy|tax|taxation|income tax)/i.test(fb2.context)||(taxIdx>=0&&fbIdx>taxIdx&&pbtCandidateIdx(lines,reg.start,taxIdx)>=0)){
+  // prints a genuine before-tax line above that charge, or when a HARD
+  // tax/levy charge (cess, surcharge, levy, Taxation) stands above it
+  // at all (round 20); a single before-tax line is the PBT only where
+  // the lines above it are expense-type levy lines (OGDC).
+  if(/after\s+(levies|levy|tax|taxation|income tax)/i.test(fb2.context)||(taxIdx>=0&&fbIdx>taxIdx&&pbtCandidateIdx(lines,reg.start,taxIdx)>=0)||(taxIdx>=0&&fbIdx>taxIdx&&hasHardTaxLine(lines,reg.start,fbIdx))){
    fb2.confident=false;
    fb2.context+=' — CANDIDATE profit before tax: this line is stated after levies/tax, so it is shown as a candidate only — it has NOT been applied and no benchmark has been computed from it; confirm the profit before ALL taxes and levies';
    return fb2;
@@ -1692,6 +1831,22 @@ function docScale(text){
  if(/\(\s*billions?\s*\)/i.test(text))return{mult:1000000000,note:"Note: the figures in this file are stated in billions — count them in billions."};
  if(/in hundreds?/i.test(text))return{mult:100,note:"Note: the figures in this file are stated in hundreds — count them in hundreds."};
  return{mult:1,note:''};
+}
+// A SECTION'S OWN SCALE (round 21, Q02/Q30/Q50): the scale a statement
+// declares for itself — the same scale words as docScale, read only inside
+// that statement's own lines. A section that declares no scale is read at
+// units (×1): the faces' "Rupees in hundreds / '000" header covers the
+// faces, not the changes-in-equity or cash-flow statement bound in after
+// them (their figures are printed in full rupees). Never inherit the
+// document scale into a section that declares none.
+function sectionScale(lines,start,end){
+ var t=lines.slice(start,end).join('\n');
+ if(/['’‘]\s?000|in\s+['’‘]?\s*0{3}\b|in thousands?/i.test(t))return 1000;
+ if(/in millions?/i.test(t))return 1000000;
+ if(/\(\s*millions?\s*\)/i.test(t))return 1000000;
+ if(/\(\s*billions?\s*\)/i.test(t))return 1000000000;
+ if(/in hundreds?/i.test(t))return 100;
+ return 1;
 }
 // PER-REGION SCALE STANDARD: figures are read at the scale EACH FACE declares.
 // A document-wide scale is only correct when the whole document declares one
@@ -1802,7 +1957,19 @@ function regionScale(lines,start,end){
  }
  return plainRupees?1:null;
 }
-var REGION_HEADS=[[/statement of financial position|balance sheet/i,'bs'],[/^financial position$/i,'bs'],[/statement of profit or loss|income statement|statement of financial performance|statement of income and expenditure/i,'pl'],[/^profit or loss$/i,'pl'],[/^profit and loss( account)?$/i,'pl'],[/^statement of p\s*&\s*l/i,'pl'],[/^p\s*&\s*l$/i,'pl'],[/statement of changes in equity/i,'eq'],[/statement of cash flows|cash flow statement/i,'cf'],[/statement of comprehensive income/i,'pl'],[/notes to the/i,'notes'],[/directors.? report|auditor/i,'report']];
+var REGION_HEADS=[[/statement of financial position|balance sheet/i,'bs'],[/^financial position$/i,'bs'],[/statement of profit or loss|income statement|statement of financial performance|statement of income and expenditure/i,'pl'],[/^profit or loss$/i,'pl'],[/^profit and loss( account)?$/i,'pl'],[/^statement of p\s*&\s*l/i,'pl'],[/^p\s*&\s*l$/i,'pl'],[/statement of changes in equity/i,'eq'],[/statement of cash flows|cash flow statement/i,'cf'],[/statement of comprehensive income/i,'pl'],[/notes to the/i,'notes'],[/directors.? report|auditor/i,'report'],[/trial balance/i,'tb']];
+// ROUND 22 (Q30) — TRIAL BALANCE IS A STATEMENT REGION OF ITS OWN: a trial
+// balance bound in after the faces carries its OWN scale header ("Rupees in
+// '000") and its own figures. It was invisible to this list, so its lines
+// were swallowed into the preceding statement's region and its scale
+// declaration was read as THAT statement's scale — the SOCE ("Rupees",
+// units) was re-scaled ×1000, its profit-for-the-year came out 1000× the
+// face's after-tax profit, the SOCE tie fired on the mismatch and the P&L
+// was scaled a second time (PBT 1,874,639,000,000). A statement heading is
+// a region boundary whoever prints it; the tie code already treats the
+// trial balance as one (its SOCE-section end), the splitter must agree.
+// The 'tb' kind votes for no face scale and inherits the document's one
+// non-unit scale only when it declares none, exactly like 'notes'.
 function isHeadingLine(l){
  var t=String(l).trim();
  if(!t||t.length>110||/\.$/.test(t))return false;
@@ -1862,7 +2029,19 @@ function prescaleText(text){
    // exists somewhere in it); otherwise two adjacent small numbers are
    // two COLUMNS (“814 823” in a millions face is 814 | 823, never
    // 814,823) and each is re-scaled on its own.
-   var spAlt=DOC_SPACE_GROUPED?'\\d{1,3}(?: \\d{3}){1,4}(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,4}(?!\\s*,\\d)';
+   // ROUND 22 (Q03, corrected by Q27/Q45) — THE COLUMN-BOUNDARY RULE,
+   // IN FULL: a head + ONE 3-digit group is a single space-grouped
+   // figure only where the LINE ITSELF proves it — a pipe on the line
+   // (Q27 was wrongly believed piped; it is not) or TWO such pairs on
+   // the line (\"-504 696 -467 495\" is two space-grouped figures, one
+   // per year column). A lone pair on a pipe-less line is two bare-space
+   // COLUMNS (\"TOTAL ASSETS 343 292\" is Group 343 | Company 292), never
+   // one figure. The first version of this fix used the pipe alone and
+   // corrupted Q27/Q45's profit lines (each 3-digit group scaled on its
+   // own: -504,000 696,000). A head + 2–4-group run is one figure under
+   // either branch and is untouched by this choice.
+   var linePairs=(out[li].match(/-?\d{1,3} \d{3}(?!\d)/g)||[]).length;
+   var spAlt=(/\|/.test(out[li])||linePairs>=2)?'\\d{1,3}(?: \\d{3}){1,4}(?!\\s*,\\d)':'\\d{1,3}(?: \\d{3}){2,4}(?!\\s*,\\d)';
    var scaleRe=new RegExp('\\(?-?(?:\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})*,\\d{3})(?:\\.\\d+)?\\)?-?|\\(?-?'+spAlt+'(?:\\.\\d+)?\\)?-?|\\(?-?\\d{5,}(?:\\.\\d+)?\\)?-?|\\(?-?\\d+\\.\\d+\\)?-?|\\(?-?\\d{1,4}\\)?-?','g');
    out[li]=out[li].replace(scaleRe,function(tok,off,str){
     var before=str.charAt(off-1),after=str.charAt(off+tok.length);
@@ -2141,16 +2320,20 @@ function bsFallback(text,key){
   // after the label on the same line, else the bare figure line directly
   // below it (the FFC shape: bare label, figures on the next line). The
   // footing machinery below is only for faces with NO such label.
-  for(i=0;i<lines.length;i++){m=lines[i].match(/total\s+assets\b/i);if(!m)continue;
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total\s+assets\b|tot\.\s*assets\b/i);if(!m)continue;
    // G-8d: a multi-figure "Total assets" line is a segmented face — its
    // first figure is a segment, not the total; take the total column only
    // when the face's own arithmetic proves it, otherwise skip the line.
+   // ROUND 20 (Q39): THREE figures are year-columns (current first) — a
+   // 3-figure line whose last figure is not the sum of the first two is
+   // read at its first figure; only a 4+-figure unproved line is skipped.
    var tv;
-   if(figCount(lines[i])>2){tv=segTotal(lines[i]);if(tv===null)continue;}
+   if(figCount(lines[i])>3){tv=segTotal(lines[i]);if(tv===null)continue;}
+   else if(figCount(lines[i])===3){tv=segTotal(lines[i]);if(tv===null){tv=firstNum(lines[i].slice(m.index+m[0].length));if(tv===null&&i+1<lines.length&&numOnlyLine(lines[i+1])&&!shareBlockFig(lines,i+1))tv=firstNum(lines[i+1]);}if(tv===null)continue;}
    else{tv=firstNum(lines[i].slice(m.index+m[0].length));
    if(tv===null&&i+1<lines.length&&numOnlyLine(lines[i+1])&&!shareBlockFig(lines,i+1))tv=firstNum(lines[i+1]);}
    if(tv!==null)return{value:tv,context:'Total assets — the printed total of the balance-sheet face (the footing of the assets side)',confident:true};}
-  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v===null&&i+1<lines.length&&numOnlyLine(lines[i+1]))v=firstNum(lines[i+1]);if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
+  for(i=0;i<lines.length;i++){m=lines[i].match(/total equity and liabilities|tot\.\s*equity\s*&\s*liab/i);if(!m)continue;var v=firstNum(lines[i].slice(m.index+m[0].length));if(v===null&&i+1<lines.length&&numOnlyLine(lines[i+1]))v=firstNum(lines[i+1]);if(v!==null)return{value:v,context:lines[i].trim().replace(/\s+/g,' ')+'  (balance-sheet total — the file has no “Total assets” label)',confident:true};}
   // MERGED two-column footing (the real Hunza pdf.js layout): both sides of the balance sheet
   // share the SAME lines — a figure line carries FOUR numbers, left pair = equity/liabilities
   // column, right pair = assets column. The assets subtotals live ONLY as the RIGHT-hand pair
@@ -2237,7 +2420,7 @@ function bsFallback(text,key){
   // Accounting equation: Equity = balancing total − non-current liabilities − current liabilities.
   var ncl=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
   var cl=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
-  var tvals=[],telVals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv2=firstNum(lines[i]);if(tv2!==null)tvals.push(tv2);}var mm=lines[i].match(/total equity and liabilities/i);if(mm){var tv3=firstNum(lines[i].slice(mm.index+mm[0].length));if(tv3!==null){tvals.push(tv3);telVals.push(tv3);}}}
+  var tvals=[],telVals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv2=firstNum(lines[i]);if(tv2!==null)tvals.push(tv2);}var mm=lines[i].match(/total equity and liabilities|tot\.\s*equity\s*&\s*liab/i);if(mm){var tv3=firstNum(lines[i].slice(mm.index+mm[0].length));if(tv3!==null){tvals.push(tv3);telVals.push(tv3);}}}
   // Two-column files: the section scan reads each section's own subtotal (first number of the
   // pair line) even when labels and figures sit on separate lines — add those subtotals as
   // candidates, and let the equity section's footing replace the first-figure-line guess when
@@ -2912,7 +3095,22 @@ function extractAll(text){
    // E === components branch and in the fall-through branch without any
    // proof — that is how a non-current-liabilities loan, and a "loans to
    // related parties" asset line, got counted into equity.)
-   var loanCorrob=(loanT.sec==='eq')||(soe&&soe.value===compSum+loanAmt)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt);
+   // ROUND 22 (Q02) — THE PRINTED FACE IS THE ARBITER OVER THE SOCE
+   // WITNESS: the SOCE closing total corroborates a loan only where the
+   // face's own arithmetic does not already decide the other way. When
+   // the face's residual (total assets − printed NCL and CL subtotals)
+   // equals the components ALONE, the face already accounts for the loan
+   // inside its liabilities — its NCL subtotal foots WITH the loan and
+   // the face balances that way — so the loan is a liability whatever
+   // the SOCE's total column says (Q02: TOTAL EQUITY 990,885,000,
+   // NCL 728,402,000 footing with the 118,470,000 loan, SOCE total
+   // 1,109,355,000). The residual is read off total assets because
+   // sectionSubs finds no balancing total on a labelled two-column
+   // face (no pure figure lines); it is the same arithmetic the
+   // hand-reader does — assets minus the printed liabilities.
+   var faceResid=(found.assets&&secF2.subs.ncl!==null&&secF2.subs.cl!==null)?found.assets.value-secF2.subs.ncl-secF2.subs.cl:null;
+   var facePutsLoanInLiab=(faceResid!==null&&compSum!==null&&faceResid===compSum);
+   var loanCorrob=(loanT.sec==='eq')||(soe&&soe.value===compSum+loanAmt&&!facePutsLoanInLiab)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt);
    if(compSum!==null&&E===compSum+loanAmt){
     eqB={base:compSum,loan:mkLoan(),soce:null,baseContext:found.equity.context};
    } else if(compSum!==null&&E===compSum){
@@ -2948,12 +3146,28 @@ function extractAll(text){
  // declaration (e.g. combined presentations): the face figures are read at the proven
  // scale. Any other mismatch stays a hard, visible difference (cross-check 1 below).
  var plTieDone=false;
+ // ROUND 21 (Q02/Q30/Q50) — SCALE ONCE: a tie proves the P&L face's own
+ // scale, and that scale is applied ONCE at the end (line 2991) instead of
+ // the document scale. The old code multiplied the figures by the tie
+ // factor AND the final scaling multiplied them by the document scale again
+ // (P&L = scale², balance sheet = scale¹). The P&L's scale is the tie
+ // factor times the REFERENCE statement's own scale (its section's
+ // declaration, or units when it declares none).
+ var plMult=null;
+ var cfLines=text.split(/\n/);
+ var cfStart=-1;for(var cfi=0;cfi<cfLines.length;cfi++){if(/statement of cash flows/i.test(cfLines[cfi])){cfStart=cfi;break;}}
+ // ROUND 21: the cash-flow section's scale is read only from its own
+ // heading block — the window ends at the next statement heading (or 12
+ // lines), so a later statement's scale declaration is never borrowed.
+ var cfEnd=cfStart>=0?Math.min(cfStart+12,cfLines.length):0;
+ if(cfStart>=0){for(var cfk=cfStart+1;cfk<Math.min(cfStart+40,cfLines.length);cfk++){if(/^(statement of|trial balance|notes to the)/i.test(cfLines[cfk].trim())){cfEnd=cfk;break;}}}
+ var cfScale=cfStart>=0?sectionScale(cfLines,cfStart,cfEnd):1;
  var cfp0=cfPbt(text);
  if(cfp0&&found.pbt&&found.pbt.confident&&cfp0.value!==found.pbt.value){
   var tieF=[100,1000,1000000].filter(function(f){return cfp0.value===found.pbt.value*f;})[0];
-  if(tieF){plTieDone=true;
-   if(found.rev)found.rev={value:found.rev.value*tieF,context:found.rev.context+' — read at the face’s own scale (×'+tieF+'), proven by the exact tie to the cash-flow statement’s opening figure',confident:found.rev.confident};
-   found.pbt={value:found.pbt.value*tieF,context:found.pbt.context+' — read at the face’s own scale (×'+tieF+'), proven by the exact tie to the cash-flow statement’s opening figure',confident:found.pbt.confident};
+  if(tieF){plTieDone=true;plMult=tieF*cfScale;
+   if(found.rev)found.rev.context+=' — read at the profit-or-loss face’s own scale (×'+plMult+'), proven by the exact tie to the cash-flow statement’s opening figure';
+   found.pbt.context+=' — read at the profit-or-loss face’s own scale (×'+plMult+'), proven by the exact tie to the cash-flow statement’s opening figure';
   }
  }
  // SCALE PER FACE — SOCE TIE (permanent rule): a profit-or-loss face that
@@ -2976,7 +3190,11 @@ function extractAll(text){
   for(var j=0;j<lines.length;j++){if(/statement of changes in equity/i.test(lines[j])){sStart=j;break;}}
   if(sStart<0)return;
   var sEnd=lines.length;
-  for(var k=sStart+1;k<lines.length;k++){if(/statement of (financial position|profit or loss|cash flows)|notes to the/i.test(lines[k])){sEnd=k;break;}}
+  // ROUND 21 (Q02/Q30/Q50): the SOCE section ends at the next statement
+  // heading — including a Trial Balance, whose own "Rupees in '000"
+  // header must never be read as the SOCE's scale (the trial balance
+  // bound in after the SOCE is a different statement at its own scale).
+  for(var k=sStart+1;k<lines.length;k++){if(/statement of (financial position|profit or loss|cash flows)|notes to the|trial balance/i.test(lines[k])){sEnd=k;break;}}
   var soceP=null;
   for(var q=sStart;q<sEnd;q++){
    if(/(profit|loss|surplus)[^0-9\n]{0,40}for the year|total comprehensive income/i.test(lines[q])){soceP=firstNum(lines[q]);if(soceP!==null)break;}
@@ -2987,8 +3205,11 @@ function extractAll(text){
   var tieF2=fUp?fUp:(fDn?1/fDn:null);
   if(!tieF2)return;
   plTieDone=true;
-  if(found.rev)found.rev={value:Math.round(found.rev.value*tieF2),context:found.rev.context+' — read at the profit-or-loss face’s own scale (×'+tieF2+'), proven by the exact tie between the face’s after-tax profit and the statement of changes in equity’s profit for the year',confident:found.rev.confident};
-  if(found.pbt)found.pbt={value:Math.round(found.pbt.value*tieF2),context:found.pbt.context+' — read at the profit-or-loss face’s own scale (×'+tieF2+'), proven by the exact tie between the face’s after-tax profit and the statement of changes in equity’s profit for the year',confident:found.pbt.confident};
+  // ROUND 21: the SOCE's own scale is what its section declares (units if
+  // it declares none); the P&L's scale is the tie factor times that.
+  plMult=tieF2*sectionScale(lines,sStart,sEnd);
+  if(found.rev)found.rev.context+=' — read at the profit-or-loss face’s own scale (×'+plMult+'), proven by the exact tie between the face’s after-tax profit and the statement of changes in equity’s profit for the year';
+  if(found.pbt)found.pbt.context+=' — read at the profit-or-loss face’s own scale (×'+plMult+'), proven by the exact tie between the face’s after-tax profit and the statement of changes in equity’s profit for the year';
  })();
  // SCALE PER FACE — COMBINED-PRESENTATION MAGNITUDE TIE: where the
  // profit-or-loss face and the balance-sheet face are printed as ONE
@@ -3026,10 +3247,17 @@ function extractAll(text){
   if(found.pbt)found.pbt={value:found.pbt.value*1000,context:found.pbt.context+' — read at the profit-or-loss face’s own scale (×1,000): on this combined face the profit-or-loss figures stand about 1,000× below the balance-sheet totals printed beside them',confident:found.pbt.confident};
  })();
  // Cross-check 1 — PBT against the first figure of an indirect-method cash-flow statement.
+ // ROUND 21: the tie is tested at the SAME scale as well as raw — the P&L
+ // figure at its proved scale (plMult) or the document scale, the
+ // cash-flow figure at its own section's scale (cfScale). A raw tie (both
+ // faces at one scale) still counts, so a tie-proved P&L scale never
+ // breaks the cross-check.
  var cfp=cfPbt(text);
  if(cfp){
   if(found.pbt){
-   if(cfp.value===found.pbt.value){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
+   var pbtTrue=found.pbt.value*(plMult!==null?plMult:sc.mult);
+   var cfTrue=cfp.value*cfScale;
+   if(cfp.value===found.pbt.value||cfTrue===pbtTrue){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
    else if(found.pbt.confident){found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs; the profit-or-loss figure is used';}
    else{
     // CANDIDATE RULE (permanent): an after-levies / after-tax candidate is
@@ -3111,7 +3339,10 @@ function extractAll(text){
    }
   }
  })();
- ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];if(f)found[k]={value:Math.round(f.value*sc.mult),context:f.context,confident:f.confident};});
+ // ROUND 21 (Q02/Q30/Q50): scale ONCE — a tie-proved P&L scale (plMult)
+ // replaces the document scale for PBT and revenue. The balance-sheet
+ // figures always take the document scale.
+ ['pbt','rev','assets','equity'].forEach(function(k){var f=found[k];if(f){var mm=(plMult!==null&&(k==='pbt'||k==='rev'))?plMult:sc.mult;found[k]={value:Math.round(f.value*mm),context:f.context,confident:f.confident};}});
  if(eqB){
   eqB.base=Math.round(eqB.base*sc.mult);
   if(eqB.loan)eqB.loan.amount=Math.round(eqB.loan.amount*sc.mult);
@@ -4558,7 +4789,11 @@ function handleWorkbook(grids,src){
  var hasFaces=grids.some(function(g){return g.kind==='bs'||g.kind==='pl';})||/statement of (financial position|profit or loss)/i.test(faceText);
  if(!hasFaces){applyNoFaces(src);return;}
  fillEntityPeriod(faceText);
- if(detectedKind==='nonprofit')document.getElementById('inNpUse').value='owners';
+ // ROUND 21 (N15/Q18/Q48/N45/N50): funds language proves "non-profit",
+ // never "owners" — the non-profit default is general use (Total assets
+ // × 1%); Equity × 1% only where the FACE shows explicit ownership (a
+ // members'/proprietors' fund) or the auditor picks owners in the dropdown.
+ if(detectedKind==='nonprofit')document.getElementById('inNpUse').value=/members'? ?fund|proprietors'? ?fund|members'? ?equity|proprietors'? ?equity/i.test(faceText)?'owners':'other';
  var ex=extractGrids(grids);
  // Any figure the grid pass could not read is retried on the FACE sheets only,
  // through the text extractor — never on a trial-balance sheet.
@@ -4569,6 +4804,12 @@ function handleWorkbook(grids,src){
   if(!ex.eqBuild&&tex.eqBuild)ex.eqBuild=tex.eqBuild;
  }
  applyFound(ex.found,src,ex.scaleNote,ex.eqBuild);
+ // FLAGS AUTO-DETECTION: the file's own notes tick the optional
+ // qualitative flags the notes call for (the three core flags stay as
+ // they are). A notes sheet is recognised by its own "notes to the"
+ // heading — its grid kind may be 'other'.
+ var notesText=grids.filter(function(g){return g.kind==='notes'||/notes to the/i.test(g.text);}).map(function(g){return g.text;}).join('\n');
+ applyDetectedFlags(notesText);
 }
 function gotoTab(name){document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.s===name);});document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id==='s-'+name);});}
 // EQUITY DISPLAY RULE (owner, live call 2026-12-06 ~21:12 PKT): the Dashboard figures
@@ -4687,9 +4928,18 @@ function processText(text,src){
  detectedKind=analyzeKind(text);
  fillEntityPeriod(text);
  if(isTrialBalance(text)){applyNoFaces(src);return;}
- if(detectedKind==='nonprofit')document.getElementById('inNpUse').value='owners';
+ // ROUND 21 (N15/Q18/Q48/N45/N50): funds language proves "non-profit",
+ // never "owners" — the non-profit default is general use (Total assets
+ // × 1%); Equity × 1% only where the FACE shows explicit ownership (a
+ // members'/proprietors' fund) or the auditor picks owners in the dropdown.
+ if(detectedKind==='nonprofit')document.getElementById('inNpUse').value=/members'? ?fund|proprietors'? ?fund|members'? ?equity|proprietors'? ?equity/i.test(text)?'owners':'other';
  var ex=extractAll(text);var found=ex.found;
  applyFound(found,src,ex.scale.note,ex.eqBuild);
+ // FLAGS AUTO-DETECTION: the file's own notes tick the optional
+ // qualitative flags the notes call for (the three core flags stay as
+ // they are). The detection patterns are note wording, never face
+ // captions, so the whole text is safe to scan.
+ applyDetectedFlags(text);
 }
 function rawScan(buf){var txt=new Uint8Array(buf);var s='';for(var i=0;i<txt.length;i++){var c=txt[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\n';}return s;}
 function pdfText(buf){
