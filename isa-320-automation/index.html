@@ -125,6 +125,7 @@
       .ai-box { margin-top: 14px; border-top: 1px solid var(--line-strong); padding-top: 12px; }
       .ai-label { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
       .ai-key { flex: 1 1 220px; width: auto; }
+      .ai-prov { flex: 0 1 170px; width: auto; }
 
       /* ---------- buttons ---------- */
       .btn {
@@ -292,9 +293,13 @@
           </div>
           <p class="note" id="conf-note"><b>NOTE:</b>&nbsp; Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
           <div class="ai-box">
-            <label class="ai-label" for="ai-key">AI connection — free Gemini API key (from Google AI Studio). The key is kept only in this browser, on this device.</label>
+            <label class="ai-label" for="ai-key">AI connection — free API key (Gemini from Google AI Studio, or Groq). The key is kept only in this browser, on this device.</label>
             <div class="btn-row">
-              <input class="file-input ai-key" type="password" id="ai-key" placeholder="Paste your free Gemini API key" autocomplete="off" />
+              <select class="file-input ai-prov" id="ai-provider">
+                <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq (free)</option>
+              </select>
+              <input class="file-input ai-key" type="password" id="ai-key" placeholder="Paste your free API key" autocomplete="off" />
               <button class="btn" id="btn-ai-save" type="button">Connect AI</button>
             </div>
             <p class="note" id="ai-status">AI reader: not connected — the built-in reader is active.</p>
@@ -1859,8 +1864,13 @@
       // still runs here, in this browser, exactly as before. If the AI call
       // fails for any reason, the built-in reader runs instead.
       var AI_LS_KEY = 'isa320GeminiKey';
+      var AI_GROQ_KEY = 'isa320GroqKey';
+      var AI_PROV_LS = 'isa320AiProvider';
       var AI_LAST = { ok: null, err: '' };
-      function aiSavedKey() { try { return window.localStorage.getItem(AI_LS_KEY) || ''; } catch (e) { return ''; } }
+      function aiProvider() { try { return window.localStorage.getItem(AI_PROV_LS) || 'gemini'; } catch (e) { return 'gemini'; } }
+      function aiProviderName() { return aiProvider() === 'groq' ? 'Groq' : 'Google Gemini'; }
+      function aiKeyName() { return aiProvider() === 'groq' ? AI_GROQ_KEY : AI_LS_KEY; }
+      function aiSavedKey() { try { return window.localStorage.getItem(aiKeyName()) || ''; } catch (e) { return ''; } }
       var AI_INSTRUCTION = [
         'You are an expert auditor reading Pakistani financial statements to extract the four ISA 320 materiality figures. Read like an experienced auditor, from the faces of the statements, and return ONLY a JSON object.',
         'SCOPE: read the SEPARATE (unconsolidated) financial statements of the company only. Ignore consolidated statements, directors reports, ratio pages, multi-year summaries and analysis sections.',
@@ -1921,7 +1931,40 @@
         renderAll();
       }
 
+      function groqProcessText(rawText, fileName, done) {
+        var body = {
+          model: 'llama-3.3-70b-versatile', temperature: 0,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: AI_INSTRUCTION },
+            { role: 'user', content: rawText.length > 300000 ? rawText.slice(0, 300000) : rawText }
+          ]
+        };
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 150000) : null;
+        fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiSavedKey() },
+          body: JSON.stringify(body),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' — ' + String(t).replace(/\s+/g, ' ').slice(0, 220)); });
+          return r.json();
+        }).then(function (data) {
+          var txt = data && data.choices && data.choices[0] && data.choices[0].message ? String(data.choices[0].message.content || '') : '';
+          AI_LAST.ok = true; AI_LAST.err = '';
+          aiFill(JSON.parse(txt), rawText, fileName);
+          done(true);
+        }).catch(function (e) {
+          if (timer) clearTimeout(timer);
+          AI_LAST.ok = false; AI_LAST.err = (e && e.message) ? String(e.message) : 'network error';
+          done(false);
+        });
+      }
+
       function aiProcessText(rawText, fileName, done) {
+        if (aiProvider() === 'groq') { groqProcessText(rawText, fileName, done); return; }
         var body = {
           system_instruction: { parts: [{ text: AI_INSTRUCTION }] },
           contents: [{ parts: [{ text: rawText.length > 1500000 ? rawText.slice(0, 1500000) : rawText }] }],
@@ -1955,7 +1998,7 @@
         var el = document.getElementById('ai-status');
         if (!el || AI_LAST.ok === null) return;
         el.textContent = AI_LAST.ok
-          ? 'AI reader: connected (Google Gemini) \u2014 the figures below were read by the AI.'
+          ? 'AI reader: connected (' + aiProviderName() + ') \u2014 the figures below were read by the AI.'
           : 'AI reader: the AI call failed (' + AI_LAST.err + ') \u2014 the built-in reader produced these figures.';
       }
 
@@ -1974,12 +2017,12 @@
 
       function confNoteText() {
         return aiSavedKey()
-          ? 'NOTE: Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.'
+          ? 'NOTE: Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (' + aiProviderName() + ') to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.'
           : 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';
       }
       function confNoteHtml() {
         return aiSavedKey()
-          ? '<p><b style="color:#1F3864">NOTE:</b> Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.</p>'
+          ? '<p><b style="color:#1F3864">NOTE:</b> Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (' + aiProviderName() + ') to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.</p>'
           : '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>';
       }
       // ---------------- the read itself ----------------
@@ -2621,16 +2664,25 @@
         var CONF_OFF = confNote ? confNote.innerHTML : '';
         function paintAiStatus() {
           var on = !!aiSavedKey();
-          if (aiStatus) aiStatus.textContent = on ? 'AI reader: connected (Google Gemini). The file\u2019s text is sent to the AI to be read; every calculation and download stays in this browser.' : 'AI reader: not connected \u2014 the built-in reader is active. Paste a free Gemini API key (Google AI Studio) to connect the real AI reader.';
-          if (confNote) confNote.innerHTML = on ? '<b>NOTE:</b>&nbsp; Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.' : CONF_OFF;
+          if (aiStatus) aiStatus.textContent = on ? 'AI reader: connected (' + aiProviderName() + '). The file\u2019s text is sent to the AI to be read; every calculation and download stays in this browser.' : 'AI reader: not connected \u2014 the built-in reader is active. Paste a free Gemini API key (Google AI Studio) to connect the real AI reader.';
+          if (confNote) confNote.innerHTML = on ? '<b>NOTE:</b>&nbsp; Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (' + aiProviderName() + ') to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.' : CONF_OFF;
           if (aiSave) aiSave.textContent = on ? 'AI connected \u2014 replace key' : 'Connect AI';
         }
         if (aiKeyIn && aiSavedKey()) aiKeyIn.value = aiSavedKey();
         if (aiSave) aiSave.addEventListener('click', function () {
           var v = aiKeyIn ? aiKeyIn.value.trim() : '';
-          try { if (v) window.localStorage.setItem(AI_LS_KEY, v); else window.localStorage.removeItem(AI_LS_KEY); } catch (e) { }
+          try { if (v) window.localStorage.setItem(aiKeyName(), v); else window.localStorage.removeItem(aiKeyName()); } catch (e) { }
           paintAiStatus();
         });
+        var aiProv = document.getElementById('ai-provider');
+        if (aiProv) {
+          aiProv.value = aiProvider();
+          aiProv.addEventListener('change', function () {
+            try { window.localStorage.setItem(AI_PROV_LS, aiProv.value); } catch (e) { }
+            if (aiKeyIn) aiKeyIn.value = aiSavedKey();
+            paintAiStatus();
+          });
+        }
         paintAiStatus();
         var exBtn = document.getElementById('btn-extract');
         if (exBtn) exBtn.addEventListener('click', function () {
