@@ -657,7 +657,7 @@
       // final notes (paras 1–14, A1–A14). The agent confirms everything
       // itself and never asks the auditor to confirm anything; only the
       // result is shown. Nothing is stored anywhere — state lives in this
-      // tab's memory only. The OLD automation is not in this page.
+      // tab's memory only. Nothing from any earlier tool is in this page.
       // =====================================================================
       var AGENT_KNOWLEDGE = {
         method: [
@@ -801,7 +801,7 @@
         "B22": { t: "The work of the internal audit function may be used only after evaluating objectivity support, competence, and a systematic and disciplined approach including quality control — and the external auditor keeps all significant judgements", r: "ISA 610, paras 15, 16, 18, 23, 24" },
         "B23": { t: "Evidence is cumulative and iterative: evidence obtained may require modifying planned procedures, and an instance of fraud or error must never be assumed to be isolated", r: "ISA 330, paras A62–A64" },
         "B24": { t: "Whether sufficient appropriate audit evidence has been obtained is a matter of professional judgement — the agent's extraction is never, by itself, that conclusion; ISA 220, para 32.", r: "ISA 500, para A10; ISA 220, para 32" },
-        "B25": { t: "Overreliance on automated tools and automation bias (favouring system output even when contradictory information raises questions) are named failure modes — the agent's output must be presented for critical assessment, never as an unchallengeable answer", r: "ISA 220, paras A35–A36" },
+        "B25": { t: "Overreliance on automated tools and system-output bias (favouring system output even when contradictory information raises questions) are named failure modes — the agent's output must be presented for critical assessment, never as an unchallengeable answer", r: "ISA 220, paras A35–A36" },
         "C1": { t: "A misstatement (including an omission) is material if it, individually or in the aggregate, could reasonably be expected to influence the economic decisions of users taken on the basis of the financial statements", r: "ISA 320, para 2" },
         "C2": { t: "Materiality judgements are made in light of surrounding circumstances and are affected by the size or nature of a misstatement, or a combination of both — amount alone never decides", r: "size or nature; ISA 320, para 2" },
         "C3": { t: "Users are judged as a group, on their common financial information needs; the possible effect on specific individual users is not considered", r: "as a group; ISA 320, para 2" },
@@ -2108,7 +2108,7 @@
             cells[2].textContent = pct;
             cells[3].innerHTML = d[2] === null ? '<span class="cell-dash">\u2014</span>' : fmt(d[2] * pct / 100);
             cells[4].textContent = A.bench === d[0] ? 'Selected' : '\u2014';
-            cells[5].textContent = '\u2014';
+            cells[5].textContent = d[2] === null ? '\u2014' : figSrcText(d[0]);
           });
         }
         // figures by hand
@@ -2165,7 +2165,7 @@
       // ---------------- outputs (locked format) ----------------
       var FLAGNAMES = ['Non-compliance with laws or regulations (NOCLAR)', 'Related-party transactions', 'Any fraud risk factor', 'Affects regulatory requirements', 'Affects debt covenants or other contractual requirements', 'Masks a change in earnings or trends (loss \u2194 profit)', 'Affects ratios used to evaluate financial position / results / cash flows', 'Affects segment information', 'Increases management compensation (bonus / profit-linked pay)', 'Involves concealment or other fraud indicators', 'Accounting policy choice with likely material future effect', 'Senior-management fraud, however small', 'Significant related-party transaction outside the normal course of business', 'Deliberate non-disclosure of going-concern matters', 'Qualitative disclosure likely to be material (e.g. liquidity, capital management)'];
       // ---------------- the locked report format ----------------
-      // Exactly the previous automation's reports: navy #1F3864 headings
+      // Exactly the previous reports: navy #1F3864 headings
       // with white text on a white page, dark body text; section headings
       // left-aligned in numbered sequence; table column headings centred;
       // heavy borders on the navy header rows; Excel heading cells
@@ -2192,7 +2192,7 @@
       function downloadOK() { return hasInput() && A.bench !== 'none'; }
 
       // ---- Excel: the .xlsx package is assembled directly (stored-zip +
-      // OOXML), as the previous automation did, so the navy theme, borders,
+      // OOXML), as the earlier reports did, so the navy theme, borders,
       // bracket number format and fit-to-one-page setup are genuinely in
       // the file. One sheet, live formulas, heading cells centred
       // vertically and horizontally.
