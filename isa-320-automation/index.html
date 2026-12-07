@@ -691,10 +691,12 @@
           'G-2 — SCALE AUTO-DETECTION (generalises F-1): identify the units from the scale declaration in the statement header, per-face AND document-wide (\u201cRupees in thousand\u201d / \u201cRs \u2019000\u201d \u00d71,000; \u201cRs in million\u201d \u00d71,000,000; \u201cRs in hundreds\u201d \u00d7100; plain rupees \u00d71), apply the multiplier to EVERY figure and everything derived, and show the scale used. Early analysis pages stating summaries in Rs in MILLION (Fatima revenue 276,177 million) are never picked as the figures.',
           'G-3 — THE LOAN GATE: a loan is added to equity ONLY when (a) its face line stands in the equity section, OR (b) the SOCE closing total includes it (SOCE closing == components + loan), OR (c) the accounting-equation residual (balancing total \u2212 printed NCL \u2212 printed CL subtotals) equals components + loan. A loan printed inside NON-CURRENT LIABILITIES, or on the assets side, NEVER counts on presentation alone. The SOCE leg cannot be the discriminator on reserves-only closes: where the SOCE closes on the RESERVES total only, SOCE == components always and the gap to balance-sheet equity is exactly the loan BY DESIGN — the SOCE gap being exactly the loan does NOT prove the loan is equity; it proves the SOCE does not include it. The discriminator is PRESENTATION (which section the line sits in). Blind spots: the residual leg needs the printed balancing total; a section tag from interleaved two-column text must be verified against the face.',
           'G-4 — VERIFY ON THE PAGE\u2019S OWN TEXT: pdf.js line-grouping differs from pdftotext (labels and figures split across lines, columns merge, note numbers move); a harness pass on pdftotext text proves nothing live (Fatima equity read as authorised share capital 31,000,100,000 live while the harness said 4/4).',
-          'G-5 — SPLIT LABEL / FIGURE LINES: a caption\u2019s figures are resolved from the bare figure line directly BELOW it, and on mirrored faces from the bare figure line directly ABOVE it; never require the figure on the caption line. G-5a SHARE-COUNTS ARE NOT AMOUNTS: on a \u201cshares of\u201d line only numbers AFTER \u201cshares of Rs X each\u201d are amounts; a bare figure line following a share-count / authorised line belongs to that disclosure block — never a component, never a subtotal. G-5b THE SUBTOTAL CLOSES THE SECTION: the equity subtotal is the figure on a \u201cTotal \u2026 reserves/equity\u201d line, or the bare figure line closing the section that agrees with the component sum — NEVER the first bare line after the heading. G-5c A BARE YEAR IS NEVER A FIGURE: a bare single 4-digit year is a header fragment. G-5d PROSE IS NOT A CAPTION: a caption word inside a narrative sentence is never a face line (a match with >6 prose words before it and no figure is skipped; \u201c1990\u201d inside prose was once read as revenue 1,990,000). G-5e FACE ARITHMETIC USES MAGNITUDES: revenue \u2212 |cost of sales| = gross profit — cost is printed in brackets (negative) in many files. G-5f THE CURRENT-YEAR COLUMN RULE APPLIES TO EVERY READER: every number reader picks the figure at the current-year column index exactly; returning the first number reads the COMPARATIVE column wherever the file prints the prior year first (Q06: 753,801,000 for 816,288,000). G-5g SPACE-GROUP STITCHING NEVER CROSSES INTO A COMMA FIGURE: a space-grouped run must start after a non-digit, non-comma boundary and must not run into a following comma+digit (\u201c237,236 988 161\u201d had poisoned \u201c33 170,057,696\u201d into 33,170). Space-grouped figures are capped at 5 groups — a six-group run is a row of separate small values.',
+          'G-5 — SPLIT LABEL / FIGURE LINES: a caption\u2019s figures are resolved from the bare figure line directly BELOW it, and on mirrored faces from the bare figure line directly ABOVE it; never require the figure on the caption line. G-5a SHARE-COUNTS ARE NOT AMOUNTS: on a \u201cshares of\u201d line only numbers AFTER \u201cshares of Rs X each\u201d are amounts; a bare figure line following a share-count / authorised line belongs to that disclosure block — never a component, never a subtotal. G-5b THE SUBTOTAL CLOSES THE SECTION: the equity subtotal is the figure on a \u201cTotal \u2026 reserves/equity\u201d line, or the bare figure line closing the section that agrees with the component sum — NEVER the first bare line after the heading. G-5c A BARE YEAR IS NEVER A FIGURE: a bare single 4-digit year ("2024", split from a "2025 2024" header) is a header fragment (the bare-year-line guard: year-likes are kept apart from figures and used only when no real figure exists — a bare year line sitting below or above a caption is never that caption’s figure, and a bare year is never re-scaled). G-5d PROSE IS NOT A CAPTION: a caption word inside a narrative sentence is never a face line (a match with >6 prose words before it and no figure is skipped; \u201c1990\u201d inside prose was once read as revenue 1,990,000). G-5e FACE ARITHMETIC USES MAGNITUDES: revenue \u2212 |cost of sales| = gross profit — cost is printed in brackets (negative) in many files. G-5f THE CURRENT-YEAR COLUMN RULE APPLIES TO EVERY READER: every number reader picks the figure at the current-year column index exactly; returning the first number reads the COMPARATIVE column wherever the file prints the prior year first (Q06: 753,801,000 for 816,288,000). G-5g SPACE-GROUP STITCHING NEVER CROSSES INTO A COMMA FIGURE: a space-grouped run must start after a non-digit, non-comma boundary and must not run into a following comma+digit (\u201c237,236 988 161\u201d had poisoned \u201c33 170,057,696\u201d into 33,170). Space-grouped figures are capped at 5 groups — a six-group run is a row of separate small values.',
           'G-6 — A REAL LISTED REPORT BEATS THE SCENARIOS (FFC, 550 pages, first read 0/4). G-6a SECTION SCOPE anchors on faces, not one exact section title: the separate set is the FIRST set of faces in the file — exact section headings validated by a face heading following before the first consolidated marker (a contents entry never counts), a split divider (\u201cFINANCIAL\u201d / \u201cSTATEMENTS\u201d on adjacent lines), or the first face heading itself not consolidated-preceded; the scope ends at the first consolidated heading or consolidated face. G-6b A PERCENTAGE IS NEVER AN AMOUNT: a number immediately followed by % is a ratio, skipped in every reader (\u201cassets remained negligible at 0.34%\u201d handed back 0.34 as total assets). G-6c A DATE IS NEVER A FIGURE ON A LABEL LINE: on a closing-row label (\u201cBalance as at December 31, 2024 \u2026\u201d) the real figure at the current-year position wins over a bare year; a bare year inside a date phrase is never re-scaled (month + day + comma guard). G-6d SCALE REWRITING MUST PRESERVE COMMAS: a scaled figure keeps its Western grouping, or the note number stitches with the figure\u2019s first digits (\u201c26 373\u201d became revenue 26,373,000). G-6e A BARE NOTE-NUMBER LINE IS NEVER A FIGURE AND NEVER RE-SCALED: a line of only 1\u20132 digits is a note reference (FFC: both liabilities sections read as 7,000 and the equation returned the balancing total minus 14,000 as equity). G-6f SECTION HEADINGS WITH EN/EM DASHES are normalised once (\u201cnon \u2013 current\u201d \u2192 \u201cnon-current\u201d, \u201clong \u2013 term\u201d \u2192 \u201clong-term\u201d) or the whole liabilities side goes unrecognised. G-6g THE BALANCE-SHEET REGION ANCHORS ON A HEADING: a narrative sentence in the auditor\u2019s report naming the statement of financial position is never a region start. G-6h READ A PRINTED \u201cTOTAL ASSETS\u201d DIRECTLY (bare label, figures on the next line); the footing machinery is only for faces with NO such label. G-6i ENTITY KIND FROM FACES ONLY: kind titles must stand alone as short heading lines and totals must be short label lines carrying their figure — the bare phrases \u201cnet assets\u201d or \u201cnon-profit\u201d anywhere in prose never flip the kind (BHEI was flipped to assets \u00d7 1% = 3,080,871,030; correct PBT \u00d7 5% = 2,521,927,800). G-6j THE SCALE NOTE IS SHOWN ONLY WHEN THE FILE DECLARES A SCALE, IN THE FILE\u2019S OWN WORDS: thousands \u2192 \u201cNote: the figures in this file are stated in thousands (Rs \u2019000) \u2014 count them in thousands.\u201d; no declaration \u2192 nothing shown at all.',
           'G-7 — SPLIT FACE HEADINGS, YEARS AS FIGURES, HIGHLIGHTS ROWS (Lucky Cement, 416 pages, first read 1/4). G-7a A FACE HEADING SPLIT ACROSS TWO LINES IS STILL ONE HEADING (\u201cUnconsolidated Statement of\u201d + \u201cFinancial Position\u201d / \u201cProfit or Loss\u201d), the qualifier read from whichever line carries it; a section heading counts only when its faces follow within 2,500 lines (a contents entry lists its section thousands of lines early, with the highlights between). G-7b A YEAR ON A LABEL LINE IS NEVER A FIGURE: on any string carrying label words a 1900\u20132099 token is a year, never an amount (\u201cAssets \u2013 FY 2023\u201d gave assets 2,023,000); the year-as-figure exception applies ONLY on a bare number-only line. G-7c A HIGHLIGHTS / SUMMARY ROW IS NEVER A FACE LINE: a caption line printing current, comparative AND a growth percentage (the % AFTER the figures) is a summary row and is skipped everywhere (\u201cGross Revenue 489,363 459,459 6.5%\u201d gave revenue 489,363,000 — consolidated, in millions).',
           'G-8 — SEGMENTED AND GRID FACES: a segmented face is proved by its own arithmetic, never by figure count alone; a \u201cTotal assets\u201d line carrying THREE figures is year-columns (current first), not a segment split — read at its FIRST figure when the last figure is not the sum of the first two; only a 4+-figure unproved line is skipped (Q39). Grid presentations with no printed subtotal: sum the equity components to the footing value and prove by the equation (Q05).',
+          'ROUND 15 — REAL-REPORT VOCABULARY AND NAME RULES (70-company programme): "Cost of gas sales" / "cost of <thing> sold" IS cost of sales for the revenue arithmetic (SNGP, SSGC). ADJUSTED REVENUE TOTAL (gas utilities): caption + "Add: Tariff adjustment" + a BARE total line — the bare total is the revenue when the face’s own arithmetic (total − |cost of sales| = gross profit) proves it and disproves the caption line alone. ENTITY NAME — LEGAL-STATUS NOTE: the notes define the entity as "(the Company)" / "(the Bank)" in the status note; that outranks raw frequency (a share registrar’s footer out-counts the company); registrars are excluded from the frequency count outright; initials ("D.G.") are name letters, not sentence punctuation; CamelCase as printed is well-cased (GlaxoSmithKline, BankIslami, FrieslandCampina); a trailing "(The Company)" is stripped.',
+          'ROUND 16 — YEAR HEADERS ARE NEVER SCALED OR READ AS FIGURES: a row in the first 16 rows carrying 2 or more year-like cells is a year header row; its year cells pass through unscaled and are never figures (N47: the whole face was read from the 2024-restated column because 2025 had been scaled to 2,025,000). An Excel year header cell written "2,025" is still a year token, never an amount. When every figure on a face is slightly off, check the column year before anything else.',
           'G-10 — SCALE DECLARATION INSIDE A RULE LINE: a face often prints its scale inside a decorative rule (\u201c------ (Rupees in \u2019000) ------\u201d); strip decorative runs and test any parenthesised segment of a header line as a declaration (PSO, Hascol read \u00d71,000 too small). G-10b FACE CONSENSUS: the faces of one statements set share ONE scale; a face region with no readable declaration inherits the SIBLING FACES\u2019 declared scale — never the analysis pages\u2019 millions, never bare units by default. G-11 THE DECLARATION\u2019S OTHER PRINTED SHAPES: \u201cRs. In 000\u2019\u201d (quote after the zeros), \u201c(Rupees in \u00eb000)\u201d (quote glyph extracted as a stray letter), \u201cRupees \u2019000\u201d with no \u201cin\u201d; \u201cRs thousand\u201d as a year-header row over a segmented face is a declaration (Millat). G-12 REVALUATION SURPLUS IN THE REPRESENTED-BY BLOCK (banks): where the face prints NET ASSETS then \u201cRepresented by: share capital, reserves, SURPLUS ON REVALUATION, unappropriated profit\u201d summing exactly to NET ASSETS, the surplus is NOT equity — equity = NET ASSETS \u2212 surplus (MCB 227,206,203,000, not 270,259,340,000; Meezan 224,843,100,000; re-check UBL, NBP, Bank Alfalah the same way). G-13 CONTENTS ENTRIES IN THE SCOPE SEARCH: a title + bare page number on the next line is a contents entry, never a section start (Faysal Bank\u2019s scope anchored on the contents page and read an empty window). G-14 THE SUBTITLE TEST: a summary/analysis chapter re-printing statement titles over six-year tables announces itself in the heading\u2019s immediate subtitle (\u201cSummary of Profit or Loss for last six years\u201d) OR in a title-shaped announcement up to 12 lines ABOVE the heading (\u201cHorizontal Analysis \u2013 Six Years\u201d, Cherat); either rejects the heading.',
           'L-40 COLON-CAPTION RULE: a caption ending in a colon (\u201cTotal Assets:\u201d, \u201cProfit before taxation:\u201d) is a SECTION header in a summary/analysis, never a face line — the table under it never proves a face exists (MCB six-year summary). L-41 BOUNDED DATE TAIL: a face heading\u2019s \u201cas at\u201d / \u201cfor the year\u201d tail is a DATE (at most one comma + a 4-digit year + optional unit in parens), never open-ended text — an open tail lets an auditor\u2019s-report sentence fragment match as a face heading. L-42 TWO PBT LINES, ONE BEFORE THE LEVY AND ONE AFTER — TAKE THE BEFORE ONE: \u201cProfit before income tax AND final taxation\u201d (39,424,873,000) then, after the final-taxation levy, \u201cProfit before income tax\u201d (39,260,646,000) — the PBT is the FIRST line; final taxation is a levy (ATRL). L-43 REPRODUCE THE LIVE LAYER BEFORE CLAIMING A FIX: local text layers can all agree with each other and still disagree with the live browser.',
           'ROUND 17 — SPONSORS ARE A RELATED-PARTY CLASS: the loan recogniser\u2019s relation vocabulary (associated / holding / related party / director / shareholder) includes SPONSORS everywhere (\u201cSubordinated loan \u2014 the sponsors of the company\u201d, N06/N12/N46 family). A BROUGHT-FORWARD BALANCE IS THE SAME LOAN LAST YEAR: rows saying balance brought forward / preceding year / previous year / prior year / opening balance are never loan candidates (N06\u2019s current loan 113,863,000 and its brought-forward 117,462,000 were summed as two loans). PARTY NAMES END AT THE FIRST FIGURE TOKEN on every branch.',
@@ -753,7 +755,7 @@
         pbt: null, rev: null, assets: null, equity: null, pbtCand: null,
         bench: 'pbt', pct: 5, pmPct: 60,
         src: { pbt: '', rev: '', assets: '', equity: '' },
-        checks: [], undecided: [], scaleNote: '',
+        checks: [], undecided: [], scaleNote: '', readSecs: null,
         flags: [true, true, true, false, false, false, false, false, false, false, false, false, false, false, false]
       };
 
@@ -778,7 +780,10 @@
         if (bracket || trailMinus) v = -Math.abs(v);
         return v;
       }
-      function isYearTok(raw, v) { return v !== null && Math.floor(v) === v && v >= 1900 && v <= 2099 && !/[,]/.test(raw); }
+      // A year token: a bare 4-digit year, or the same year written with its
+      // thousands comma ("2,025" — how an Excel year header cell arrives);
+      // either way it is a year, never a figure (round 16, G-5c, G-7b).
+      function isYearTok(raw, v) { return v !== null && Math.floor(v) === v && v >= 1900 && v <= 2099 && (!/[,]/.test(raw) || /^\(?\d,\d{3}\)?$/.test(raw)); }
       // All figure tokens on a line, with the standing guards: a percentage is
       // never an amount (G-6b); on a line carrying label words a bare year is
       // never a figure (G-7b); share-count numbers are not amounts (G-5a).
@@ -790,7 +795,49 @@
           var v = parseNum(m[0]); if (v === null) continue;
           out.push({ v: v, raw: m[0], at: m.index });
         }
-        return out;
+        return stitchSpaceGroups(line, out);
+      }
+      // Space-group stitching (G-5g, round 22, round 15 cap): a figure
+      // printed as space-separated groups ("1 234 567") is ONE figure — but
+      // only where the line itself proves it. A run of 3+ groups stitches;
+      // a head+1-group pair stitches only when the line carries a pipe or
+      // two such pairs (else "TOTAL ASSETS 343 292" is two columns, Q03);
+      // a run never crosses into a comma figure (a following group carrying
+      // a comma is a different token, G-5g/G-6d); runs are capped at 5
+      // groups; a 1–2 digit head after label words is a note number, not a
+      // group head.
+      function stitchSpaceGroups(line, toks) {
+        if (toks.length < 2) return toks;
+        function gap1(a, b) { return line.slice(a.at + a.raw.length, b.at) === ' '; }
+        function headOK(t) { return /^\(?-?\d{1,3}$/.test(t.raw); }
+        function grp3(t) { return /^\d{3}$/.test(t.raw); }
+        var pairs = 0;
+        for (var k = 0; k + 1 < toks.length; k++) { if (gap1(toks[k], toks[k + 1]) && headOK(toks[k]) && grp3(toks[k + 1])) pairs++; }
+        var allowTwo = line.indexOf('|') >= 0 || pairs >= 2;
+        var res = [], i = 0;
+        while (i < toks.length) {
+          var t = toks[i], stitched = false;
+          if (headOK(t)) {
+            var headDigits = t.raw.replace(/[()\-]/g, '').length;
+            var labelBefore = /[A-Za-z]/.test(line.slice(0, t.at));
+            var run = [t], j = i;
+            while (j + 1 < toks.length && gap1(toks[j], toks[j + 1]) && grp3(toks[j + 1]) && run.length < 5) { run.push(toks[j + 1]); j++; }
+            // A run of 3+ groups is the space-grouped format itself and
+            // stitches even after a label; a 2-group run with a short head
+            // after label words stays unstitched (note number + one value).
+            if (!(run.length === 2 && headDigits <= 2 && labelBefore)) {
+              if (run.length >= 3 || (run.length === 2 && allowTwo)) {
+                var digits = run.map(function (x) { return x.raw.replace(/[()\-]/g, ''); }).join('');
+                var v = parseInt(digits, 10);
+                if (/^\(/.test(t.raw) || /^-/.test(t.raw)) v = -v;
+                res.push({ v: v, raw: run.map(function (x) { return x.raw; }).join(' '), at: t.at });
+                i = j + 1; stitched = true;
+              }
+            }
+          }
+          if (!stitched) { res.push(t); i++; }
+        }
+        return res;
       }
       function figTokens(line) {
         if (/shares of/i.test(line)) {
@@ -822,22 +869,46 @@
             var best = years[0]; years.forEach(function (y) { if (y.v > best.v) best = y; });
             return Math.min(best.ix, 3);
           }
-          if (/year end/i.test(lines[i]) && !/interim|budget/i.test(lines[i])) return 0;
+          if (/segment/i.test(lines[i]) && /\btotal\b/i.test(lines[i])) return 99;
+          if (/year end/i.test(lines[i]) && !/interim|budget/i.test(lines[i]) && !/january|february|march|april|may|june|july|august|september|october|november|december/i.test(lines[i])) return 0;
         }
         return 0;
       }
       function pickFig(line, col) {
         var t = figTokens(line); if (!t.length) return null;
+        if (col === 99) return t[t.length - 1].v;   // segment faces: the "Total" column (Family 2, G-8)
         return (col !== undefined && col < t.length) ? t[col].v : t[0].v;
       }
+      // G-5c wired: a bare single 4-digit year on its own line ("2024", split
+      // from a "2025 2024" header) is a header fragment, never a figure —
+      // such a line is never a caption's figure line, below or above.
+      function isBareYearLine(line) {
+        var m = line.trim().match(/^\(?(\d{4})\)?$/);
+        if (!m) return false;
+        var v = +m[1]; return v >= 1900 && v <= 2099;
+      }
+      // L-40 wired: a caption whose label part (the text before its first
+      // figure) ends in a colon is a summary/analysis SECTION header, never
+      // a face line — "Total Assets:" over a six-year table (MCB).
+      function colonCaption(line) {
+        var toks = rawTokens(line);
+        var cut = toks.length ? toks[0].at : line.length;
+        return /:\s*$/.test(line.slice(0, cut).trim());
+      }
+      var FIG_ABOVE = false;   // set by bsFigures while it reads a mirrored face
       // A caption's figure: on its own line, else the bare figure line directly
       // below it (split label/figure lines, G-5), else the bare figure line
-      // directly above it (mirrored faces, round 25 rule 8).
-      function figForCaption(lines, i, col) {
+      // directly above it (mirrored faces, round 25 rule 8 — on a face proved
+      // mirrored, the line above is tried FIRST: the bare line below an
+      // amount-less caption belongs to the NEXT caption, Q14).
+      function figForCaption(lines, i, col, aboveFirst) {
         var v = pickFig(lines[i], col); if (v !== null) return v;
-        if (i + 1 < lines.length && numOnlyLine(lines[i + 1])) { v = pickFig(lines[i + 1], col); if (v !== null) return v; }
-        if (i - 1 >= 0 && numOnlyLine(lines[i - 1])) { v = pickFig(lines[i - 1], col); if (v !== null) return v; }
-        return null;
+        var below = (i + 1 < lines.length && numOnlyLine(lines[i + 1]) && !isBareYearLine(lines[i + 1])) ? pickFig(lines[i + 1], col) : null;
+        var above = (i - 1 >= 0 && numOnlyLine(lines[i - 1]) && !isBareYearLine(lines[i - 1])) ? pickFig(lines[i - 1], col) : null;
+        var af = aboveFirst !== undefined ? aboveFirst : FIG_ABOVE;
+        if (af) { if (above !== null) return above; return below; }
+        if (below !== null) return below;
+        return above;
       }
       function approx(a, b) { if (a === null || b === null || a === undefined || b === undefined) return false; return Math.abs(a - b) <= Math.max(2, Math.abs(b) * 0.001); }
       function normText(text) {
@@ -858,7 +929,7 @@
       ];
       // A face heading, in single-line form or split across two lines (G-7a);
       // a bare page number or a long prose sentence is never a heading (G-6g).
-      function faceHeadAt(lines, i) {
+      function faceHeadRawAt(lines, i) {
         var l = lines[i].trim();
         if (l.length > 110 || /^\d+$/.test(l)) return null;
         for (var q = 0; q < FACE_HEADS.length; q++) {
@@ -873,6 +944,39 @@
           }
         }
         return null;
+      }
+      // G-13 wired: a title followed by a bare page number, in a cluster of
+      // such entries, is a CONTENTS entry — never a section start (Faysal
+      // Bank's scope anchored on the contents page and read an empty window).
+      function isContentsAt(lines, i) {
+        if (!/^\d{1,4}$/.test((lines[i + 1] || '').trim())) return false;
+        for (var j = i + 2; j < Math.min(lines.length, i + 16); j++) {
+          if (faceHeadRawAt(lines, j) && /^\d{1,4}$/.test((lines[j + 1] || '').trim())) return true;
+        }
+        return false;
+      }
+      // G-14 + round 26 wired: a summary/analysis chapter re-printing
+      // statement titles announces itself in a title-shaped line up to 12
+      // lines ABOVE the heading ("Horizontal Analysis – Six Years", Cherat)
+      // or in the subtitle immediately below it — either rejects the heading.
+      function isSummaryContext(lines, i) {
+        function digitCount(s) { var d = s.replace(/[^0-9]/g, ''); return d.length; }
+        for (var j = Math.max(0, i - 12); j < i; j++) {
+          var t = lines[j].trim();
+          if (t.length < 90 && digitCount(t) <= 6 && /horizontal analysis|vertical analysis|summary of|six[- ]years?|financial highlights|key financial/i.test(t)) return true;
+        }
+        for (var k = i + 1; k < Math.min(lines.length, i + 3); k++) {
+          var u = lines[k].trim();
+          if (u.length < 90 && /summary|analysis|six[- ]years?/i.test(u) && !/statement of|balance sheet|profit or loss/i.test(u)) return true;
+        }
+        return false;
+      }
+      function faceHeadAt(lines, i) {
+        var h = faceHeadRawAt(lines, i);
+        if (!h) return null;
+        if (isContentsAt(lines, i)) return null;
+        if (isSummaryContext(lines, i)) return null;
+        return h;
       }
       function isConsSection(l) { return /consolidated financial statements|consolidated statement/i.test(l) && l.trim().length < 120; }
       function isSepSection(l) { return /(separate|unconsolidated) financial statements|financial statements of the company/i.test(l) && l.trim().length < 120; }
@@ -911,10 +1015,14 @@
         var s = String(t).replace(/[-=~_]{2,}/g, ' ');
         var seg = s.match(/\(([^)]*)\)/);
         var hay = seg ? seg[1] : s;
-        if (/in\s*(thousands?|'000)|rs\.?\s*(in\s*)?'?\s*000|rupees\s*(in\s*)?'?\s*000|'000/i.test(hay) && /000/.test(hay)) return 1000;
+        // G-2/G-11 wired for every printed shape of the declaration:
+        // "Rupees in thousand" (the word alone is the declaration — no '000
+        // digits need follow it), "Rs. In 000'", "(Rupees in ë000)" (quote
+        // glyph as a stray letter), "Rupees '000" with no "in".
+        if (/in\s*billions?/i.test(hay)) return 1000000000;
         if (/in\s*millions?|rs\.?\s*(in\s*)?millions?/i.test(hay)) return 1000000;
         if (/in\s*hundreds?/i.test(hay)) return 100;
-        if (/in\s*billions?/i.test(hay)) return 1000000000;
+        if (/in\s*thousands?\b|rs\.?\s*(in\s*)?'?\s*000|rupees\s*(in\s*)?'?\s*000|'000|in\s*\S?000/i.test(hay)) return 1000;
         return 1;
       }
       // Per-face scale (Family 1, G-2, G-10, G-11): the face's own header
@@ -947,6 +1055,39 @@
         return '';
       }
 
+      // Dual currency (round 23/25 rule 9, Family 2): when the document
+      // prints a PKR/USD pair on every line (one translation ratio, pairs
+      // within 2% of it, decided once per document), EVERY figure path must
+      // take the decided side — the Pak Rupees (larger) figure — and no path
+      // may take a raw positional number from a dual-currency line. The
+      // lines are rewritten up front so all readers see one column.
+      function applyDualCurrency(lines) {
+        var toks = lines.map(function (l) { return figTokens(l); });
+        var ratios = [];
+        toks.forEach(function (t) {
+          if (t.length === 2) {
+            var a = Math.abs(t[0].v), b = Math.abs(t[1].v);
+            if (a >= 100 && b >= 100) { var r = Math.max(a, b) / Math.min(a, b); if (r > 20) ratios.push(r); }
+          }
+        });
+        if (ratios.length < 3) return lines;
+        ratios.sort(function (x, y) { return x - y; });
+        var med = ratios[Math.floor(ratios.length / 2)];
+        var cluster = ratios.filter(function (r) { return Math.abs(r - med) / med <= 0.02; });
+        if (cluster.length < 3) return lines;
+        return lines.map(function (l, i) {
+          var t = toks[i];
+          if (!t || t.length !== 2) return l;
+          var a = Math.abs(t[0].v), b = Math.abs(t[1].v);
+          if (a < 100 || b < 100) return l;
+          var r = Math.max(a, b) / Math.min(a, b);
+          if (r <= 20 || Math.abs(r - med) / med > 0.02) return l;
+          var big = a >= b ? t[0].v : t[1].v;
+          var label = l.replace(/\(?-?\d[\d,]*\.?\d*\)?-?/g, ' ').replace(/\s{2,}/g, ' ').trim();
+          return (label ? label + '  ' : '') + fmt(big);
+        });
+      }
+
       // ---------------- trial balance refusal (faces win) ----------------
       function isTrialBalance(text) {
         var hasDrCr = /\bdebit\b/i.test(text) && /\bcredit\b/i.test(text);
@@ -976,6 +1117,7 @@
         var seg = lines.slice(reg.start, reg.end), col = regionCol(seg), cands = [];
         for (var i = 0; i < seg.length; i++) {
           var l = seg[i];
+          if (colonCaption(l)) continue;   // L-40: a colon caption is a summary header, never a face line
           if (!PBT_CAPS.some(function (p) { return p.test(l); })) continue;
           if (/total comprehensive|attributable/i.test(l)) continue;
           var v = figForCaption(seg, i, col); if (v === null) continue;
@@ -987,7 +1129,18 @@
           }
           cands.push({ v: v, levyAbove: levyAbove });
         }
-        if (!cands.length) return { pbt: null, cand: null };
+        if (!cands.length) {
+          // Family 7: candidate detection must still find the line when the
+          // after-tax line is the only profit line on the face — it stays a
+          // CANDIDATE, never applied.
+          for (var q = 0; q < seg.length; q++) {
+            if (/profit after (tax|taxation)|profit for the year/i.test(seg[q]) && !/total comprehensive|attributable/i.test(seg[q])) {
+              var qv = figForCaption(seg, q, col);
+              if (qv !== null) return { pbt: null, cand: qv * scale };
+            }
+          }
+          return { pbt: null, cand: null };
+        }
         if (cfPbt !== null && cfPbt !== undefined) {
           for (var c = 0; c < cands.length; c++) { if (approx(cands[c].v, cfPbt)) return { pbt: cands[c].v, cand: null }; }
         }
@@ -1019,6 +1172,7 @@
           if (/total income/i.test(t)) continue;               // Family 3
           if (/other income/i.test(t) && !/operations/i.test(t)) continue;
           if (isSummaryRow(seg[i])) continue;                  // G-7c
+          if (colonCaption(seg[i])) continue;   // L-40: a colon caption is a summary header, never a face line
           if (REV_CAPS.some(function (p) { return p.test(t); })) {
             var v = figForCaption(seg, i, col);
             if (v !== null) cands.push({ v: v * scale, i: i, cap: t });
@@ -1036,6 +1190,17 @@
           if (gp !== null && cos !== null) {
             for (var c = cands.length - 1; c >= 0; c--) {
               if (approx(cands[c].v - Math.abs(cos), gp)) return { rev: cands[c].v, how: 'face' };
+            }
+          }
+          // Adjusted revenue total (round 15, gas utilities): caption +
+          // "Add: Tariff adjustment" + a BARE total line — the bare total
+          // is the revenue when the face's own arithmetic proves it.
+          if (gp !== null && cos !== null && /tariff adjustment/i.test(seg.join('\n'))) {
+            for (var bi = 0; bi < seg.length; bi++) {
+              if (numOnlyLine(seg[bi]) && !isBareYearLine(seg[bi])) {
+                var bv = pickFig(seg[bi], col);
+                if (bv !== null && approx(bv * scale - Math.abs(cos), gp)) return { rev: bv * scale, how: 'face' };
+              }
             }
           }
           var nets = cands.filter(function (x) { return /net/i.test(x.cap); });
@@ -1075,6 +1240,24 @@
         var out = { assets: null, printed: null, printedCap: '', components: 0, compSeen: false,
           nclSub: null, clSub: null, tel: null, ncaSub: null, caSub: null, surplus: null,
           loans: [], eqStart: 0 };
+        // Mirrored face (round 25 rule 8): amounts print on the line ABOVE
+        // each caption — proved by placement: a major total caption carries
+        // no figure of its own and none below, but one above, and no major
+        // total carries its figure on/below its caption (the guard carries
+        // the shape's own proof, never position alone).
+        var mirrored = false;
+        (function () {
+          var ownOrBelow = 0, above = 0;
+          for (var mi = 0; mi < seg.length; mi++) {
+            var mt = seg[mi].trim();
+            if (!/total (assets|equity)|total equity and liabilit/i.test(mt)) continue;
+            if (pickFig(seg[mi], col) !== null) { ownOrBelow++; continue; }
+            if (mi + 1 < seg.length && numOnlyLine(seg[mi + 1]) && !isBareYearLine(seg[mi + 1]) && pickFig(seg[mi + 1], col) !== null) { ownOrBelow++; continue; }
+            if (mi - 1 >= 0 && numOnlyLine(seg[mi - 1]) && !isBareYearLine(seg[mi - 1]) && pickFig(seg[mi - 1], col) !== null) above++;
+          }
+          mirrored = above > 0 && ownOrBelow === 0;
+        })();
+        FIG_ABOVE = mirrored;
         var section = null;
         for (var i = 0; i < seg.length; i++) {
           var t = seg[i].trim();
@@ -1083,7 +1266,7 @@
           else if (/share capital and reserves|capital and reserves|represented by/i.test(t)) section = 'eq';
           else if (/non-current assets/i.test(t)) section = 'nca';
           else if (/current assets/i.test(t)) section = 'ca';
-          if (/^total assets\b|^tot\.?\s*assets\b/i.test(t) && !/non-current|current assets/i.test(t)) {
+          if (/^total assets\b|^tot\.?\s*assets\b/i.test(t) && !/non-current|current assets/i.test(t) && !colonCaption(seg[i])) {
             var av = figForCaption(seg, i, col); if (av !== null && out.assets === null) out.assets = av * scale;
           }
           if (/^total non-current assets/i.test(t)) { var v1 = figForCaption(seg, i, col); if (v1 !== null) out.ncaSub = v1 * scale; }
@@ -1093,7 +1276,7 @@
           if (/total equity and liabilit/i.test(t)) { var v5 = figForCaption(seg, i, col); if (v5 !== null) out.tel = v5 * scale; }
           // Printed equity total — the LAST grand total wins (round 19);
           // "Total equity and liabilities" is never it.
-          if (!/equity and liabilit/i.test(t) && /total (equity|net assets|funds)\b|shareholders'?\s+(equity|funds)|total shareholders/i.test(t)) {
+          if (!/equity and liabilit/i.test(t) && !colonCaption(seg[i]) && /(total|tot\.)\s*(equity|net assets|funds)\b|shareholders'?\s+(equity|funds)|total shareholders/i.test(t)) {
             var pv = figForCaption(seg, i, col); if (pv !== null) { out.printed = pv * scale; out.printedCap = t; }
           }
           if (/surplus on revaluation|revaluation surplus/i.test(t)) {
@@ -1111,6 +1294,7 @@
         for (var c = startC; c < seg.length; c++) {
           var ct = seg[c].trim();
           if (/authorised|authorized/i.test(ct)) continue;
+          if (colonCaption(seg[c])) continue;   // L-40
           if (/total/i.test(ct)) continue;
           if (COMP_CAPS.some(function (p) { return p.test(ct); })) {
             var cv = figForCaption(seg, c, col);
@@ -1118,6 +1302,7 @@
           }
         }
         if (out.assets === null && out.ncaSub !== null && out.caSub !== null) out.assets = out.ncaSub + out.caSub;
+        FIG_ABOVE = false;
         return out;
       }
       function soceClosing(lines, reg, scale) {
@@ -1127,13 +1312,26 @@
         var reservesOnly = /share capital and reserves/i.test(headTxt) && !/total/i.test(headTxt);
         var hasLoanCol = /subordinated loan/i.test(seg.slice(0, 30).join('\n'));
         if (hasLoanCol) reservesOnly = false;   // round 25 rule 4
-        var val = null;
+        // Only the CURRENT-year block decides (D12): closings are collected
+        // with the year their own row carries, and the closing of the latest
+        // year wins — a prior-year block's closing never overwrites it.
+        // Rows are never summed (D6/D10); the total column is the last figure.
+        var closings = [];
         for (var i = 0; i < seg.length; i++) {
           if (/balance as at|closing balance|balance at (the )?end/i.test(seg[i])) {
             var toks = figTokens(seg[i]);
-            if (!toks.length && i + 1 < seg.length && numOnlyLine(seg[i + 1])) toks = figTokens(seg[i + 1]);
-            if (toks.length) val = toks[toks.length - 1].v * scale; // total column is the last figure; rows are never summed (D6)
+            if (!toks.length && i + 1 < seg.length && numOnlyLine(seg[i + 1]) && !isBareYearLine(seg[i + 1])) toks = figTokens(seg[i + 1]);
+            if (toks.length) {
+              var yrs = rawTokens(seg[i]).filter(function (tk) { return isYearTok(tk.raw, tk.v); });
+              closings.push({ v: toks[toks.length - 1].v * scale, yr: yrs.length ? Math.max.apply(null, yrs.map(function (y) { return y.v; })) : 0 });
+            }
           }
+        }
+        var val = null;
+        if (closings.length) {
+          var bestYr = Math.max.apply(null, closings.map(function (c) { return c.yr; }));
+          var cur = closings.filter(function (c) { return c.yr === bestYr; });
+          val = cur[cur.length - 1].v;
         }
         return { value: val, reservesOnly: reservesOnly, hasLoanCol: hasLoanCol };
       }
@@ -1334,7 +1532,7 @@
         var text = normText(rawText);
         var lines = text.split(/\n/);
         A.fileName = fileName || '';
-        A.checks = []; A.undecided = [];
+        A.checks = []; A.undecided = []; A.readSecs = null;
         A.pbt = null; A.rev = null; A.assets = null; A.equity = null; A.pbtCand = null;
         A.src = { pbt: '', rev: '', assets: '', equity: '' };
         if (isTrialBalance(text)) {
@@ -1343,6 +1541,7 @@
           return;
         }
         A.noFaces = false;
+        lines = applyDualCurrency(lines);
         var scope = findScope(lines);
         var regs = buildRegions(lines, scope);
         var byKind = {};
@@ -1354,11 +1553,23 @@
 
         if (byKind.pl) {
           var pr = findPbt(lines, byKind.pl, scales.pl || 1, cfPbt);
+          if (pr.pbt === null && pr.cand === null) {
+            // A face split across sheets/regions merges: each field from
+            // the region that has it (agent-knowledge G).
+            regs.filter(function (r) { return r.kind === 'pl' && r !== byKind.pl; }).forEach(function (r2) {
+              if (pr.pbt === null && pr.cand === null) { var p2 = findPbt(lines, r2, regionScale(lines, r2, regs), cfPbt); if (p2.pbt !== null || p2.cand !== null) pr = p2; }
+            });
+          }
           A.pbt = pr.pbt; A.pbtCand = pr.cand;
           if (pr.pbt !== null) A.src.pbt = 'Face of the statement of profit or loss \u2014 the profit line before ALL taxes and levies';
           else if (pr.cand !== null) A.undecided.push('Profit before tax and levies is UNDECIDED: the only before-tax line on the face sits after a levy/tax, so it is a candidate only (' + fmt(pr.cand) + ') and is never auto-applied \u2014 the benchmark stays UNDETERMINED and no fallback is applied.');
           else A.undecided.push('Profit before tax and levies is UNDECIDED: no profit line before taxes and levies was found on the profit-or-loss face.');
           var rr = findRevenue(lines, byKind.pl, scales.pl || 1, text, regs.filter(function (r) { return r.kind === 'notes'; }), lines);
+          if (rr.rev === null) {
+            regs.filter(function (r) { return r.kind === 'pl' && r !== byKind.pl; }).forEach(function (r2) {
+              if (rr.rev === null) { var r3 = findRevenue(lines, r2, regionScale(lines, r2, regs), text, regs.filter(function (r) { return r.kind === 'notes'; }), lines); if (r3.rev !== null) rr = r3; }
+            });
+          }
           A.rev = rr.rev;
           if (rr.rev !== null && rr.how === 'face') A.src.rev = 'Face of the statement of profit or loss \u2014 the final net revenue line, proved by the face\u2019s own arithmetic';
           else if (rr.rev !== null && rr.how.indexOf('note') === 0) A.src.rev = 'Revenue note \u2014 the face opens at gross profit; the note figure foots';
@@ -1370,8 +1581,19 @@
         }
 
         var soce = byKind.eq ? soceClosing(lines, byKind.eq, scales.eq || 1) : { value: null, reservesOnly: false };
-        if (byKind.bs) {
-          var bs = bsFigures(lines, byKind.bs, scales.bs || 1);
+        // A balance-sheet face split across sheets/regions merges: every
+        // field from the region that has it (agent-knowledge G).
+        var bs = null;
+        regs.filter(function (r) { return r.kind === 'bs'; }).forEach(function (r) {
+          var b = bsFigures(lines, r, regionScale(lines, r, regs));
+          if (!bs) { bs = b; return; }
+          ['assets', 'printed', 'nclSub', 'clSub', 'tel', 'ncaSub', 'caSub', 'surplus'].forEach(function (k) {
+            if (bs[k] === null && b[k] !== null) { bs[k] = b[k]; if (k === 'printed') bs.printedCap = b.printedCap; }
+          });
+          if (!bs.compSeen && b.compSeen) { bs.components = b.components; bs.compSeen = true; }
+          bs.loans = bs.loans.concat(b.loans);
+        });
+        if (bs) {
           A.assets = bs.assets;
           if (bs.assets !== null) A.src.assets = 'Face of the statement of financial position \u2014 the footing total of the assets side';
           else A.undecided.push('Total assets is UNDECIDED: no printed total assets and no footing (non-current + current) was found on the balance-sheet face.');
@@ -1493,17 +1715,26 @@
         var btn = document.getElementById('btn-extract');
         if (btn) { btn.disabled = true; }
         var done = function () { if (btn) btn.disabled = false; };
+        // The read is timed end to end — file in, full report out — and the
+        // measured seconds are shown with the result (the standing test:
+        // the whole report in 10–20 seconds).
+        var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+        var stamp = function () {
+          var now = (window.performance && performance.now) ? performance.now() : Date.now();
+          A.readSecs = Math.round((now - t0) / 100) / 10;
+          renderAll();
+        };
         var rd = new FileReader();
         rd.onload = function () {
           var name = file.name || '';
           if (/\.pdf$/i.test(name) && window.pdfjsLib) {
-            pdfToText(rd.result).then(function (t) { processText(t, name); done(); }, function () { done(); });
+            pdfToText(rd.result).then(function (t) { processText(t, name); stamp(); done(); }, function () { done(); });
           } else if (/\.(xlsx|xls)$/i.test(name) && window.XLSX) {
-            try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); processText(workbookToLines(wb), name); }
+            try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); processText(workbookToLines(wb), name); stamp(); }
             catch (e) { }
             done();
           } else {
-            try { processText(new TextDecoder('utf-8', { fatal: false }).decode(rd.result), name); } catch (e) { }
+            try { processText(new TextDecoder('utf-8', { fatal: false }).decode(rd.result), name); stamp(); } catch (e) { }
             done();
           }
         };
@@ -1579,6 +1810,7 @@
             var parts = ['Detected from data: ' + typeLabel(A.type).toLowerCase() + ' \u2014 ' + benchLabel(A.bench).toLowerCase() + ' benchmark applies.'];
             ['pbt', 'rev', 'assets', 'equity'].forEach(function (k) { if (A.src[k]) parts.push(A.src[k] + '.'); });
             if (A.scaleNote) parts.push(A.scaleNote);
+            if (A.readSecs !== null && A.readSecs !== undefined) parts.push('The file was read and every figure decided in ' + A.readSecs + ' seconds.');
             A.undecided.forEach(function (u) { parts.push(u); });
             dn.textContent = parts.join(' ');
           }
