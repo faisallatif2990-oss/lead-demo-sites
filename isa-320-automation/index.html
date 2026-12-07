@@ -230,6 +230,7 @@ input[type=range]{width:100%}
 
 <script>
 
+
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
@@ -351,8 +352,8 @@ function enforceBench(){
  if(overall()<0){if(S.rev>0){S.bench='rev';S.pct=1;}else if(S.assets>0){S.bench='assets';S.pct=1;}}
 }
 function overall(){return Math.round(benchAmount(S.bench)*S.pct/100);}
-function perf(){return overall()*S.pmPct/100;}
-function trivial(){return overall()*0.05;}
+function perf(){return Math.round(overall()*S.pmPct/100);}
+function trivial(){return Math.round(overall()*0.05);}
 // OUTPUT LOCK RULE: no input, no output. On a fresh load every figure is zero and
 // no file has been provided, so the three downloads stay disabled and their handlers
 // refuse to generate anything — no sample/empty report can ever leave the page.
@@ -2930,7 +2931,8 @@ function socieEquity(text){
    if(Math.abs(fs-ns[ns.length-1])<=1)return ns[ns.length-1];
   }
   if(ns.length>=2&&headerYears)return firstReal(l);
-  if(ns.length>=3){var s2=0;ns.forEach(function(v){s2+=v;});return s2;}
+  // (Round 26, finding 10: the summing fallback is removed — the same
+  // NEVER-SUMMED rule as the grid path; the first real figure wins.)
   return firstReal(l);
  }
  // A DATE IS NEVER A FIGURE ON A LABEL LINE: firstNum hands back a bare
@@ -3530,7 +3532,7 @@ function extractAll(text){
   if(!plMax||plAfter===null||plAfter===0)return;
   var ratio=found.assets.value/plMax;
   if(ratio<500||ratio>2000)return;
-  if(Math.abs(plAfter)*1000>=found.equity.value&&found.equity)return;
+  if(found.equity&&Math.abs(plAfter)*1000>=found.equity.value)return;
   if(found.rev)found.rev={value:found.rev.value*1000,context:found.rev.context+' — read at the profit-or-loss face’s own scale (×1,000): on this combined face the profit-or-loss figures stand about 1,000× below the balance-sheet totals printed beside them, and the re-scaled after-tax profit stays below total equity',confident:found.rev.confident};
   if(found.pbt)found.pbt={value:found.pbt.value*1000,context:found.pbt.context+' — read at the profit-or-loss face’s own scale (×1,000): on this combined face the profit-or-loss figures stand about 1,000× below the balance-sheet totals printed beside them',confident:found.pbt.confident};
  })();
@@ -4325,7 +4327,7 @@ function bsGridRegion(rows,sheet){
   }
   if(seenDc&&(balDc!==null||debSum>0)){
    var yiDc=yearInfo(rows);
-   return{assets:balDc!==null?balDc:debSum,assetsHow:'the balancing total of the debit/credit face (total assets is the footing of the debit side of the ledger-form statement)',nca:null,ca:null,bal:balDc,eqBase:eqCompsDc>0?eqCompsDc:null,eqComps:eqCompsDc>0?[eqCompsDc]:[],loanFace:loanFaceDc,curYear:yiDc?yiDc.curYear:null,sheet:sheet,nclSub:null,clSub:null,nclSum:null,clSum:null};
+   return{assets:balDc!==null?balDc:debSum,assetsHow:'the balancing total of the debit/credit face (total assets is the footing of the debit side of the ledger-form statement)',nca:null,ca:null,bal:balDc,eqBase:eqCompsDc>0?eqCompsDc:null,eqPrinted:false,eqComps:eqCompsDc>0?[eqCompsDc]:[],loanFace:loanFaceDc,curYear:yiDc?yiDc.curYear:null,sheet:sheet,nclSub:null,clSub:null,nclSum:null,clSum:null};
   }
  }
  var yi=yearInfo(rows);
@@ -4389,6 +4391,12 @@ function bsGridRegion(rows,sheet){
  eqSide.items.forEach(function(it){if(/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds|total\s+net\s+assets|\btot\.[\s—–-]*equity/i.test(it.label)&&it.value!==null&&!/and\s+liabilit|&\s*liab/i.test(it.label))eqBase=it.value;});
  if(eqBase===null)eqSide.items.forEach(function(it){if(/\btot\.[\s—–-]*capital|total\s+capital/i.test(it.label)&&it.value!==null&&!/and\s+liabilit|&\s*liab/i.test(it.label))eqBase=it.value;});
  if(eqBase===null)eqBase=subOf(eqSide.items,'eq');
+ // AGENT (round 26): whether eqBase is a PRINTED face total (a Total/Tot.
+ // row whose value is the equity total) or a derived figure (accounting
+ // equation / component sum). The agent's loan rule needs the distinction:
+ // only a printed total can say the loan stands outside equity.
+ var eqPrinted=false;
+ eqSide.items.forEach(function(it){if(it.value!==null&&it.value===eqBase&&/^\s*tot\.|^\s*total/i.test(it.label||'')&&!/and\s+liabilit|&\s*liab/i.test(it.label||''))eqPrinted=true;});
  var nclSub=subOf(eqSide.items,'ncl'),clSub=subOf(eqSide.items,'cl');
  if(eqBase===null&&bal!==null&&nclSub!==null&&clSub!==null){var e2=bal-nclSub-clSub;if(e2>0)eqBase=e2;}
  if(eqBase===null){
@@ -4527,7 +4535,7 @@ function bsGridRegion(rows,sheet){
   });
   ['eq','ncl','cl'].forEach(function(k){if(subs[k]!==undefined&&sums[k]!==undefined)secGaps[k]=subs[k]-sums[k];});
  })();
- return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet,secGaps:secGaps,faceLiabAmounts:faceLiabAmounts,nclSub:nclSub,clSub:clSub,nclSum:sumSec(eqSide.items,'ncl'),clSum:sumSec(eqSide.items,'cl')};
+ return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqPrinted:eqPrinted,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet,secGaps:secGaps,faceLiabAmounts:faceLiabAmounts,nclSub:nclSub,clSub:clSub,nclSum:sumSec(eqSide.items,'ncl'),clSum:sumSec(eqSide.items,'cl')};
 }
 function plGridRegion(rows,sheet){
  var yi=yearInfo(rows);
@@ -4671,7 +4679,9 @@ function eqGridRegion(rows){
   if(ns.length>=3){for(var qx=0;qx<ns.length;qx++){var sx=0;for(var qy=0;qy<ns.length;qy++)if(qy!==qx)sx+=ns[qy];if(ns[qx]===sx&&ns[qx]>0)return ns[qx];}}
   if(ns.length>=3){var s=0;for(var q=0;q<ns.length-1;q++)s+=ns[q];if(Math.abs(s-ns[ns.length-1])<=1)return ns[ns.length-1];}
   if(ns.length>=4){var run=0,fs=0;for(var q2=0;q2<ns.length-1;q2++){if(q2>0&&Math.abs(ns[q2]-run)<=1){run+=ns[q2];continue;}fs+=ns[q2];run+=ns[q2];}if(Math.abs(fs-ns[ns.length-1])<=1)return ns[ns.length-1];}
-  if(totalCol<0&&curCol<0&&ns.length>=3){var s2=0;ns.forEach(function(v){s2+=v;});return s2;}
+  // (Round 26, finding 6: the summing fallback is removed — the comment
+  // above this line forbids summing, and a row with no proved total column
+  // returns its last figure, never the sum of its components.)
   return ns[ns.length-1];
  }
  var opening=null,closingRow=null,moves=[];
@@ -4815,6 +4825,61 @@ function loanFallback(grids,curYear,multOf){
  var tot=0;uniq.forEach(function(c){tot+=c.amount;});
  return{amount:tot,party:uniq.map(function(c){return c.party;}).join(' + '),relation:uniq[0].relation,source:uniq[0].source,included:true,equityClassified:uniq.some(function(c){return c.equityClassified;})};
 }
+// AGENT — the small audit agent (round 26, owner's order 2026-12-07): the
+// hand-knowledge as executable checks. The file is read by the agent, not
+// by the tool's old gates: the agent re-derives the equity/loan decision
+// from the FACE the way Muse does by hand — printed totals govern, the
+// SOCE witnesses, notes/TB/CF supply an amount and never a classification
+// — and its verdict REPLACES the gates' decision. The tool no longer
+// decides this question; it only applies the agent's verdict. The agent
+// never guesses: a face shape it cannot decide returns null (no opinion)
+// and the loan stays OUT, flagged for the auditor — the blocked gates
+// below never decide in its place.
+// AGENT-ONLY MODE (owner's order, live call 2026-12-07 ~11:04 PKT): the old
+// codes are BLOCKED — the gates below never decide anything. The agent is
+// the reader: it carries Muse's full hand-knowledge (agent-knowledge.md)
+// and its verdict is the only decision on the loan question. Where the
+// agent has no opinion the loan stays OUT and the auditor is told — the
+// old code must never guess in its place.
+var AGENT_ONLY=true;
+//  R1 SOCE carries the loan: the SOCE closing equals components + loan → IN
+//     (N43: the SOCE has its own subordinated-loan column and closes at
+//     16,705,330,000, components 14,786,334,000 + loan 1,918,996,000).
+//  R2 Complete footing: the face prints TOTAL EQUITY AND LIABILITIES and it
+//     foots complete without the loan (eqBase + nclSub + clSub === bal) and
+//     the printed TOTAL EQUITY equals the components alone → OUT
+//     (N12/N36/N50: the E&L side is complete; the assets-side gap is the
+//     blank loan line's own section — liabilities — failing to foot).
+//  R3 No E&L total: the face prints no TOTAL EQUITY AND LIABILITIES at all
+//     and the whole-face gap (assets − readable E&L items) equals the loan
+//     → IN, the gap is the only footing available (N08/N22).
+//  R4 Printed total: the printed TOTAL EQUITY equals components + loan → IN;
+//     equals the components alone with no complete footing and no gap → OUT.
+//  R5 Words never classify: a notes/TB/CF sentence calling the loan equity
+//     is ignored (N12's note says equity-classified, the loan is out).
+// Returns {verdict:true|false|null, rule:'R1'|'R2'|'R3'|'R4'|'-', detail}.
+// AGENT STANDARD METHOD — the standard extraction method, exactly the way Muse extracts by hand.
+// Embedded from agent-knowledge.md section K (verbatim). The agent applies this, it does not decide by itself.
+var AGENT_STANDARD_METHOD="## K. THE STANDARD METHOD — how Muse reads a file by hand (owner's order, live call 2026-12-07 ~11:07 PKT: the agent must extract exactly the way Muse extracts — teach it this method)\nDo these steps IN ORDER, for every file, PDF or Excel. Never skip a step,\nnever take a shortcut, never decide from memory of another file.\n1. SCALE FIRST: read what the file itself states about scale (thousands /\n   millions / rupees; per-statement if mixed; nothing stated → units, and\n   no scale note appears). A face never inherits another face's scale.\n2. SEPARATE STATEMENTS ONLY: find the standalone (unconsolidated)\n   statements. Never consolidated, never a summary or analysis page, never\n   a contents entry, never a covering letter.\n3. PROFIT-AND-LOSS FACE, CURRENT-YEAR COLUMN: PBT is the figure BEFORE\n   every tax and levy of any name (deferred, final, minimum, ACT, current /\n   prior-year tax, levies, WPPF). If the only \"before tax\" line sits AFTER\n   a levy, it is a CANDIDATE only — never auto-taken. Revenue is the face\n   revenue line itself (revenue / turnover / net sales / mark-up income);\n   a \"Total income\" line is never revenue. If the face opens at gross\n   profit with no revenue line, look for the revenue in the revenue note\n   and take it ONLY when the prose sentence foots (N == G - D).\n4. BALANCE-SHEET FACE: Total assets is the footing total of the assets\n   side (also NCA + CA, also equity + NCL + CL). Equity is the face's\n   PRINTED total: share capital + all reserves + premium + whatever is on\n   the face. A loan counts in equity ONLY when components + loan ==\n   printed total; when components alone == printed total, the loan is\n   outside — notes / trial balance / cash flow may supply a missing\n   AMOUNT, never the classification.\n5. CROSS-CHECK EVERY TIME: the SOCE closing must match equity; total\n   assets - total liabilities must equal equity; an indirect-method\n   cash-flow statement must open at PBT. If a check fails, the FACE\n   governs — never the notes, never the trial balance. A face that fails\n   its own footing is reported as it is, never silently repaired.\n6. HIDDEN ITEMS ARE AVOIDED: anything not on a face and not directly in\n   the notes is never picked up — buried rows, columns, sheets, buried\n   note text, a figure appearing in one place but not another. (The one\n   exception: a reserve with no note that the SOCE itself verifies.)\n7. NAME: from the auditor's report addressee first (\"To the members of\n   <Name>\"), then the most frequent standalone \"<Name> Limited/Ltd\" line;\n   never a letter's addressee, never a prose sentence, never a contents\n   heading, never an Association / Committee name.\n8. BENCHMARK FROM THE FIGURES (never changed by a warning): profit →\n   PBT x 5%; loss year → revenue x 1%; no operations → assets x 1%;\n   non-profit owners-use → equity x 1%, other use → assets x 1%; no P&L\n   and no revenue → assets x 1%. Candidate-only PBT → overall is\n   UNDETERMINED and NO fallback is applied. Qualitative materiality\n   always: related party, non-compliance and fraud are material even when\n   quantitatively immaterial.\n9. NEVER GUESS, NEVER INVENT: where no rule above decides, leave the\n   figure UNDECIDED and tell the auditor — in the figure's own line, in\n   plain words, with the reason. A wrong number is worse than no number.\n";
+var AGENT_OPERATING_PROCEDURE=AGENT_STANDARD_METHOD;
+function agentLoanVerdict(bs,soce,loan){
+ if(!bs||!loan||loan.source==='face'||bs.eqBase===null)return{verdict:null,rule:'-',detail:'no fallback loan to audit'};
+ var comps=bs.eqComps||[];
+ function isC(v){for(var i=0;i<comps.length;i++)if(comps[i]===v)return true;return false;}
+ function isCplusL(v){for(var i=0;i<comps.length;i++)if(comps[i]+loan.amount===v)return true;return false;}
+ if(soce&&soce.value!==null&&soce.value!==undefined&&isCplusL(soce.value))return{verdict:true,rule:'R1',detail:'the statement of changes in equity closes at components + loan ('+fmt(soce.value)+') — the SOCE itself carries the loan'};
+ var nclF=(bs.nclSub!==null&&bs.nclSub!==undefined)?bs.nclSub:bs.nclSum;
+ var clF=(bs.clSub!==null&&bs.clSub!==undefined)?bs.clSub:bs.clSum;
+ var footComplete=(bs.bal!==null&&bs.bal!==undefined&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined&&(bs.eqBase+nclF+clF)===bs.bal);
+ if(footComplete&&bs.eqPrinted&&isC(bs.eqBase))return{verdict:false,rule:'R2',detail:'TOTAL EQUITY AND LIABILITIES foots complete without the loan ('+fmt(bs.bal)+') and the printed TOTAL EQUITY is the components alone ('+fmt(bs.eqBase)+') — the loan stands outside equity'};
+ if((bs.bal===null||bs.bal===undefined)&&bs.assets!==null&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined){
+  var gap=bs.assets-(bs.eqBase+nclF+clF);
+  if(gap===loan.amount)return{verdict:true,rule:'R3',detail:'no TOTAL EQUITY AND LIABILITIES is printed and the whole-face gap equals the loan ('+fmt(gap)+') — the gap is the only footing available'};
+ }
+ if(bs.eqPrinted&&isCplusL(bs.eqBase))return{verdict:true,rule:'R4',detail:'the printed TOTAL EQUITY equals components + loan ('+fmt(bs.eqBase)+')'};
+ if(bs.eqPrinted&&isC(bs.eqBase))return{verdict:false,rule:'R4',detail:'the printed TOTAL EQUITY equals the components alone ('+fmt(bs.eqBase)+') and no gap rule carries the loan'};
+ return{verdict:null,rule:'-',detail:'face shape undecided by R1–R4 — the gates’ answer stands'};
+}
 function extractGrids(grids){
  var allText=grids.map(function(g){return g.text;}).join('\n');
  var regions=[];grids.forEach(function(g){if(g.kind!=='tb')splitRegions(g).forEach(function(r){regions.push(r);});});
@@ -4852,7 +4917,7 @@ function extractGrids(grids){
    // The face is split across sheets (equity & liabilities on one, assets on
    // another): merge the two reads — each field from the sheet that has it.
    if(b.assets!==null&&(bs.assets===null||(/balancing total/.test(bs.assetsHow||'')&&!/balancing total/.test(b.assetsHow||'')))){bs.assets=b.assets;bs.assetsHow=b.assetsHow;bs.nca=b.nca;bs.ca=b.ca;}
-   if(bs.eqBase===null&&b.eqBase!==null){bs.eqBase=b.eqBase;bs.eqComps=b.eqComps;}
+   if(bs.eqBase===null&&b.eqBase!==null){bs.eqBase=b.eqBase;bs.eqComps=b.eqComps;bs.eqPrinted=b.eqPrinted;}
    if(bs.bal===null&&b.bal!==null)bs.bal=b.bal;
    if(bs.nclSub===null&&b.nclSub!==null)bs.nclSub=b.nclSub;
    if(bs.clSub===null&&b.clSub!==null)bs.clSub=b.clSub;
@@ -4910,6 +4975,10 @@ function extractGrids(grids){
   if(loan&&loan.source!=='face'&&bs.eqBase!==null){
    var okLoan=false;
    var barred=false;
+   // AGENT-ONLY BLOCK (owner's order 2026-12-07): the old gates below are
+   // BLOCKED — kept as documentation only, they never run and never
+   // decide. Only the agent's verdict below decides.
+   if(!AGENT_ONLY){
    if(bs.eqComps)bs.eqComps.forEach(function(c){
     if(bs.eqBase===c+loan.amount)okLoan=true;
     if(soce&&soce.value===c+loan.amount)okLoan=true;
@@ -4994,6 +5063,16 @@ function extractGrids(grids){
     if(loan.party&&bs.loanFace.party){var lpS2=String(loan.party).toLowerCase(),fpS2=String(bs.loanFace.party).toLowerCase();sameParty=lpS2===fpS2||lpS2.indexOf(fpS2)>=0||fpS2.indexOf(lpS2)>=0;}
     if(faceGap!==null&&faceGap>0&&faceGap===loan.amount&&(loan.equityClassified||soceExcess===faceGap||sameParty))okLoan=true;
    }
+   } // end of BLOCKED gates — nothing above runs or decides
+   // AGENT-ONLY (owner's order 2026-12-07 ~11:04 PKT): the old gates are
+   // BLOCKED. Only the agent decides the loan question. A null verdict
+   // means the agent has no opinion: the loan stays OUT and the auditor
+   // is told, instead of the old code guessing in its place.
+   var agentV=agentLoanVerdict(bs,soce,loan);
+   var agentRule='';
+   if(agentV.verdict===true){okLoan=true;barred=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
+   else if(agentV.verdict===false){okLoan=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
+   else{okLoan=false;agentRule='AGENT UNDECIDED — auditor to confirm whether this loan stands in equity';}
    if(!okLoan||barred)loan=null;
   }
   // ROUND 25 — SOCE-EXCESS GAP (N43): no fallback loan at all — the face
@@ -5024,13 +5103,18 @@ function extractGrids(grids){
    if(loan&&bs.eqComps&&bs.eqComps.length){
     for(var qi=0;qi<bs.eqComps.length;qi++){if(eqBase===bs.eqComps[qi]+loan.amount){eqBase=bs.eqComps[qi];break;}}
    }
-   eqB={base:eqBase,loan:loan,soce:soce?soce.value:null,baseContext:'Share capital and reserves '+fmt(eqBase)+' — the footing of the equity section of the statement of financial position face (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+': share capital + all reserves (revenue and capital nature)'};
+   eqB={base:eqBase,loan:loan,soce:soce?soce.value:null,baseContext:'Share capital and reserves '+fmt(eqBase)+' — the footing of the equity section of the statement of financial position face (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+': share capital + all reserves (revenue and capital nature)'+(typeof agentRule!=='undefined'&&agentRule?' — '+agentRule:'')};
    found.equity={value:eqBase+(loan?loan.amount:0),context:'',confident:true};
+   if(typeof agentRule!=='undefined'&&agentRule){found.equity.context=agentRule;found.equity.agentAudit=agentRule;}
   }
  }
+ // AGENT-ONLY BLOCK (owner's order 2026-12-07): the old fallback is
+ // BLOCKED — a SOCE closing taken as equity with NO face check is
+ // forbidden (agent knowledge, section C: the SOCE witnesses, it never
+ // decides alone). Where the balance-sheet face carries no equity total,
+ // equity stays NOT FOUND and the auditor is told why.
  if(!found.equity&&soce){
-  found.equity={value:soce.value,context:'Taken from the statement of changes in equity — its closing total: “'+soce.context+'” (no equity total was found on the balance-sheet face; the closing total there must equal the equity on the face)',confident:true};
-  eqB={base:soce.value,loan:null,soce:soce.value,baseContext:found.equity.context};
+  found.equityNote='AGENT UNDECIDED — no equity total on the balance-sheet face; the statement of changes in equity closes at '+fmt(soce.value)+' but the SOCE alone never decides equity — auditor to confirm';
  }
  if(cfv!==null&&found.pbt){
   if(cfv===found.pbt.value)found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method)';
@@ -5315,6 +5399,7 @@ function resetEngagement(){
  document.getElementById('inType').value='profit';document.getElementById('inNpUse').value='other';
  document.getElementById('inPBT').value=0;document.getElementById('inRev').value=0;document.getElementById('inAssets').value=0;document.getElementById('inEquity').value=0;
  document.getElementById('wReason').value='';
+ var pmr=document.getElementById('pmReason');if(pmr)pmr.value='';
  document.getElementById('pmRange').value=60;
  document.getElementById('promptBench').value='pbt';document.getElementById('promptPct').value=5;
  document.getElementById('benchDone').textContent='';
@@ -5851,7 +5936,7 @@ var TESTCASES=[
   'Statement of financial position',
   'Total assets 1,500,000,000',
   'Total equity 800,000,000'].join('\n')},
- {name:'PBT rule — the ONLY “before tax” line is stated AFTER a Levies charge line (after levies in substance, under a stack of tax names: deferred, final, minimum, ACT, current, prior-year). It must NOT be auto-taken and no tax/levy may be added back: the value is returned only as a not-confident candidate for the auditor to confirm by hand (a confident auto-pick here would fail this case\u2019s intent — the check below verifies the value is offered, and the case is written so the candidate path, not the auto path, is what runs)',kind:'PDF text',exp:{pbt:500000000,rev:900000000,assets:1500000000,equity:800000000},text:[
+ {name:'PBT rule — the ONLY “before tax” line is stated AFTER a Levies charge line (after levies in substance, under a stack of tax names: deferred, final, minimum, ACT, current, prior-year). It must NOT be auto-taken and no tax/levy may be added back: the value is returned only as a not-confident candidate for the auditor to confirm by hand (a confident auto-pick here would fail this case\u2019s intent — the check below verifies the value is offered, and the case is written so the candidate path, not the auto path, is what runs)',kind:'PDF text',candOnly:['pbt'],exp:{pbt:500000000,rev:900000000,assets:1500000000,equity:800000000},text:[
   'After Levy Mills (Pvt) Limited',
   'Statement of profit or loss',
   'Revenue 900,000,000',
@@ -5990,7 +6075,7 @@ function runSelfTest(){
   var ex=extractAll(tc.text);var rows='';
   [['pbt','Profit before tax'],['rev','Revenue'],['assets','Total assets'],['equity','Total equity']].forEach(function(pr){
    var k=pr[0];var exp=tc.exp[k];var got=ex.found[k]?ex.found[k].value:null;
-   var ok=(exp===got)&&(!tc.needConf||exp===null||!!(ex.found[k]&&ex.found[k].confident));total++;if(ok)passed++;
+   var ok=(exp===got)&&(!tc.needConf||exp===null||!!(ex.found[k]&&ex.found[k].confident))&&(!tc.candOnly||tc.candOnly.indexOf(k)<0||(ex.found[k]&&!ex.found[k].confident));total++;if(ok)passed++;
    rows+='<tr><td>'+pr[1]+'</td><td class="num">'+(exp===null?'Not in file':fmt(exp))+'</td><td class="num">'+(got===null?'Not found':fmt(got))+'</td><td style="text-align:center">'+(ok?'<span class="badge b-ok">✓</span>':'<span class="badge b-bad">✗</span>')+'</td></tr>';
   });
   if(tc.expOverall){
