@@ -230,7 +230,6 @@ input[type=range]{width:100%}
 
 <script>
 
-
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
@@ -575,6 +574,118 @@ function parseNum(tok){if(tok===null||tok===undefined)return null;var t=String(t
 // hands back last year's numbers throughout (the moderate, all-four-figures-off
 // misreads).
 var DOC_COL_INDEX=0;
+// ROUND 23 (Q50) — DUAL-CURRENCY FACE: one statement can print every figure
+// TWICE, once per currency (Pak Rupees and US Dollars here), the two columns
+// related by a near-constant translation ratio (~278.5) on every line. The
+// pdf.js text layer draws the dotted-leader lines in one order ([USD, PKR])
+// and the plain subtotal lines in the other ([PKR, USD]), so "the first
+// number on the line" flips column by column and every component sum mixes
+// currencies. The reporting column is therefore decided ONCE per document,
+// by tie-out to the file's single-currency statements (the trial balance
+// repeats the reporting figures exactly; the SOCE closes on them), and every
+// line is then read from that one side of its pair — never from text
+// position. A pair qualifies only when its two numbers stand in the
+// detected ratio (within 2%): a two-year pair (ratio ~1) and unrelated
+// pairs never qualify.
+var DOC_DUAL=null; // {ratio, side} — side 'big' | 'small' of the pair
+function dualPairPick(ns){
+ // The reporting figure of ONE line's pair, from the statement-level
+ // decision in DOC_DUAL: the 'big' or 'small' side of the pair by
+ // magnitude (sign preserved — a loss keeps its minus). null when the
+ // pair is not a translation pair.
+ if(!DOC_DUAL||!ns||ns.length<2)return null;
+ var a=ns[0],b=ns[1];
+ if(a===null||b===null)return null;
+ var aa=Math.abs(a),bb=Math.abs(b);
+ if(!aa||!bb)return null;
+ var r=Math.max(aa,bb)/Math.min(aa,bb);
+ if(Math.abs(r-DOC_DUAL.ratio)/DOC_DUAL.ratio>0.02)return null;
+ var big=aa>=bb?a:b,small=aa<bb?a:b;
+ return DOC_DUAL.side==='big'?big:small;
+}
+function detectDualCurrency(lines){
+ // Decide the reporting column of a dual-currency document, or null.
+ // (1) Ratio: face lines (P&L 90 lines, SOFP 120 lines from their
+ // headings) carrying exactly two figures whose ratio clusters — median
+ // ratio, at least 6 lines within 2% of it. (2) Tie-out: the trial
+ // balance is single-currency and repeats the reporting figures exactly;
+ // the SOCE closing is single-currency too. The side that ties out wins,
+ // by at least 4 matches and with at least 4 matches itself.
+ var i,j;
+ var wins=[];
+ for(i=0;i<lines.length;i++){
+  if(/statement of profit or loss|profit and loss account|income statement/i.test(lines[i])){wins.push([i,Math.min(i+90,lines.length)]);break;}
+ }
+ for(i=0;i<lines.length;i++){
+  if(/statement of financial position|balance sheet/i.test(lines[i])){wins.push([i,Math.min(i+120,lines.length)]);break;}
+ }
+ if(!wins.length)return null;
+ var ratios=[],pairs=[];
+ wins.forEach(function(w){
+  for(var k=w[0];k<w[1];k++){
+   var ns=figNums(lines[k]);
+   if(ns.length!==2)continue;
+   var aa=Math.abs(ns[0]),bb=Math.abs(ns[1]);
+   if(!aa||!bb)continue;
+   var r=Math.max(aa,bb)/Math.min(aa,bb);
+   if(r<2||r>10000)continue;
+   ratios.push(r);pairs.push({line:k,ns:ns,r:r});
+  }
+ });
+ if(ratios.length<6)return null;
+ var srt=ratios.slice().sort(function(a,b){return a-b;});
+ var med=srt[Math.floor(srt.length/2)];
+ var support=pairs.filter(function(p){return Math.abs(p.r-med)/med<=0.02;});
+ if(support.length<6)return null;
+ var tbSet={};
+ var tb0=-1;
+ for(i=0;i<lines.length;i++){if(/trial balance/i.test(lines[i])){tb0=i;break;}}
+ if(tb0>=0){
+  for(j=tb0+1;j<Math.min(tb0+170,lines.length);j++){
+   if(/^(statement of|notes to the)/i.test(lines[j].trim()))break;
+   figNums(lines[j]).forEach(function(v){tbSet[v]=1;});
+  }
+ }
+ var soceClose=null;
+ for(i=0;i<lines.length;i++){
+  if(/statement of changes in equity/i.test(lines[i])){
+   for(j=i+1;j<Math.min(i+90,lines.length);j++){
+    if(/balance at the end of the year|closing balance/i.test(lines[j])){var cv=figNums(lines[j]);if(cv.length)soceClose=cv[0];break;}
+   }
+   break;
+  }
+ }
+ var bigM=0,smallM=0;
+ support.forEach(function(p){
+  var big=Math.abs(p.ns[0])>=Math.abs(p.ns[1])?p.ns[0]:p.ns[1];
+  var small=Math.abs(p.ns[0])<Math.abs(p.ns[1])?p.ns[0]:p.ns[1];
+  var bIn=!!tbSet[big],sIn=!!tbSet[small];
+  if(bIn&&!sIn)bigM++;
+  else if(sIn&&!bIn)smallM++;
+ });
+ // SOCE anchor on the equity-total line: the closing (full rupees) equals
+ // one side of the pair at the face's scale (1, 100, 1,000 or 1,000,000).
+ if(soceClose!==null){
+  for(var q=0;q<support.length;q++){
+   if(/tot\.?\s*equity(?!\s*&)|total equity(?!\s+and)/i.test(lines[support[q].line])){
+    var ns2=support[q].ns;
+    var big2=Math.abs(ns2[0])>=Math.abs(ns2[1])?ns2[0]:ns2[1];
+    var small2=Math.abs(ns2[0])<Math.abs(ns2[1])?ns2[0]:ns2[1];
+    var scales=[1,100,1000,1000000];
+    for(var f=0;f<scales.length;f++){
+     if(Math.abs(soceClose/scales[f]-big2)<0.5){bigM++;break;}
+     if(Math.abs(soceClose/scales[f]-small2)<0.5){smallM++;break;}
+    }
+    break;
+   }
+  }
+ }
+ var side=null;
+ if(bigM>=4&&bigM-smallM>=4)side='big';
+ else if(smallM>=4&&smallM-bigM>=4)side='small';
+ if(!side)return null;
+ return{ratio:med,side:side};
+}
 // SPACE-GROUPED FIGURES: some files print thousands with spaces (“11 357 579
 // 000”). Two adjacent small numbers are then figures of ONE number — but in a
 // millions file “425 375” is two year COLUMNS (425 | 375), and stitching them
@@ -679,6 +790,9 @@ function firstNum(str){
    if(all.length>DOC_COL_INDEX&&yl.indexOf(all[DOC_COL_INDEX])>=0)return all[DOC_COL_INDEX].v;
   } else if(yl[0].idx<cands[0].idx)return yl[0].v;
  }
+ // ROUND 23 (Q50) — DUAL CURRENCY: a translation pair is read from the
+ // statement's decided reporting side, never from text position.
+ if(DOC_DUAL&&cands.length>=2){var dp23=dualPairPick([cands[0].v,cands[1].v]);if(dp23!==null)return dp23;}
  return (DOC_COL_INDEX>0&&cands.length>DOC_COL_INDEX)?cands[DOC_COL_INDEX].v:cands[0].v;}
 var FIGLABELS={
  pbt:[/^\s*pbt\b/i,/excess of income over expenditure before[^0-9\n]{0,30}(?:tax|lev)/i,/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before income tax/i,/income before income taxes/i,/profit before income taxes/i,/(profit|loss|income|earnings)\s+before\s+(income\s+)?tax/i,/income before taxation/i,/profit before levies/i,/profit before levy/i,/earnings before tax/i,/earnings before taxation/i,/earnings before taxes and levies/i,/\(loss\)\s*\/\s*profit before[^0-9\n]{0,45}(?:tax|lev)/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s*\/\s*\((surplus|deficit)\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/surplus before taxation/i,/surplus before tax/i,/surplus before levies/i,/deficit before taxation/i,/deficit before tax/i,/deficit before levies/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i],
@@ -756,6 +870,9 @@ function figLineVal(line){
  if(!numOnlyLine(t))return null;
  var ns=figNums(t);
  if(!ns.length)return null;
+ // ROUND 23 (Q50) — DUAL CURRENCY: a translation pair is read from the
+ // statement's decided reporting side, never from text position.
+ if(DOC_DUAL&&ns.length>=2){var dp23=dualPairPick(ns);if(dp23!==null)return dp23;}
  return (DOC_COL_INDEX>0&&ns.length>DOC_COL_INDEX)?ns[DOC_COL_INDEX]:ns[0];
 }
 function labelLineFigure(l){
@@ -937,6 +1054,9 @@ function firstFigInText(str){
  }
  if(!cands.length)cands=yearLikes;
  if(!cands.length)return null;
+ // ROUND 23 (Q50) — DUAL CURRENCY: a translation pair is read from the
+ // statement's decided reporting side, never from text position.
+ if(DOC_DUAL&&cands.length>=2){var dp23=dualPairPick([cands[0],cands[1]]);if(dp23!==null)return dp23;}
  // The number in the CURRENT-YEAR position wins, exactly as firstNum
  // does: first in a current-year-first file, second in a prior-year-first
  // file (DOC_COL_INDEX). Returning the first number unconditionally read
@@ -1254,12 +1374,26 @@ function faceContentAfter(lines,start,kind){
  // "Six Year Analysis" — within the first lines under the heading,
  // before any face content. A real face's first lines are its date, its
  // scale declaration and its column headers, never a summary subtitle.
+ // ROUND 26 — THE CHAPTER TITLE ABOVE: the announcement may sit ABOVE
+ // the heading instead ("Horizontal Analysis - Six Years" eight lines
+ // above the re-printed statement title, Cherat) — so the same test runs
+ // upward over the preceding twelve lines. Only title-shaped lines
+ // count up there (short, few digits): a page footer or a sentence in
+ // the previous section must never bar a real face.
  for(var sb=start+1;sb<Math.min(start+6,lines.length);sb++){
   var sbt=(lines[sb]||'').trim();
   if(!sbt)continue;
   if(/^(as at|for the year|for the period|\()/i.test(sbt))continue;
   if(/summary|analysis|highlights|horizontal|vertical|six[\s-]?year|ten[\s-]?year|last\s+(six|ten)\s+years/i.test(sbt))return false;
   break;
+ }
+ for(var sa=start-1;sa>=Math.max(0,start-12);sa--){
+  var sat=(lines[sa]||'').trim();
+  if(!sat)continue;
+  if(sat.length>60)continue;
+  if((sat.match(/\d/g)||[]).length>6)continue;
+  if(/summary|highlights|horizontal|vertical|six[\s-]?year|ten[\s-]?year|last\s+(six|ten)\s+years/i.test(sat))return false;
+  if(/^(financial statements|statement of)/i.test(sat))break;
  }
  for(var i=start+1;i<lim;i++){
   var l=lines[i];
@@ -2612,6 +2746,25 @@ function cfPbt(text){
  }
  return null;
 }
+function soceReservesOnly(text){
+ // RESERVES-SCOPED SOCE (permanent rule): a statement of changes in equity
+ // whose only column is headed "Share capital and reserves" closes on the
+ // reserves total BY DESIGN — it is not a total-equity statement and its
+ // closing total neither corroborates nor refutes an equity-classified loan
+ // (N01 / N42: the SOCE closes on the reserves total while the loan stands
+ // in equity per the face's own equation). A SOCE with no such column
+ // heading — plain movement rows closing at a total — IS a total-equity
+ // statement: its closing total is the equity witness, and where it closes
+ // at the printed equity total the loan is out, whatever the residual says.
+ var lines=text.split(/\n/),start=-1;
+ for(var i=0;i<lines.length;i++){if(/statement of changes in equity/i.test(lines[i])){start=i;break;}}
+ if(start<0)return false;
+ for(var j=start;j<Math.min(start+10,lines.length);j++){
+  if(j>start&&/statement of (profit|cash flows|financial position)|notes to the|trial balance/i.test(lines[j]))break;
+  if(/share capital and reserves/i.test(lines[j]))return true;
+ }
+ return false;
+}
 function socieEquity(text){
  // Statement of changes in equity: its CLOSING total must equal the equity on the balance-sheet face — either statement can supply the equity figure.
  // SOCE CLOSING STANDARD: the closing total is read ONLY from the statement of
@@ -2978,6 +3131,7 @@ function extractAll(text){
  // the balance-sheet face of one file may print their years in opposite
  // orders, so no face inherits another face's column.
  var allLines=text.split(/\n/);
+ DOC_DUAL=detectDualCurrency(allLines);
  DOC_COL_INDEX=detectColIndex(allLines);
  var plReg0=plRegion(allLines);
  var plColIdx=detectColIndex(allLines.slice(plReg0.start,Math.min(plReg0.start+90,plReg0.end)));
@@ -3110,7 +3264,41 @@ function extractAll(text){
    // hand-reader does — assets minus the printed liabilities.
    var faceResid=(found.assets&&secF2.subs.ncl!==null&&secF2.subs.cl!==null)?found.assets.value-secF2.subs.ncl-secF2.subs.cl:null;
    var facePutsLoanInLiab=(faceResid!==null&&compSum!==null&&faceResid===compSum);
-   var loanCorrob=(loanT.sec==='eq')||(soe&&soe.value===compSum+loanAmt&&!facePutsLoanInLiab)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt);
+   // ROUND 23 (Q50) — THE AMOUNT-LESS LOAN, MIRROR OF Q02: when a loan's
+   // amount appears in NO printed subtotal of the face (its face line is
+   // blank, or it lives only in the notes/TB), the printed "Total equity
+   // & liabilities" inherits the same missing amount and cannot
+   // arbitrate — the balancing total for the corroboration test is TOTAL
+   // ASSETS, never the printed E&L total. The loan is corroborated into
+   // equity when total assets − printed NCL − printed CL == components +
+   // loan, i.e. the balance sheet balances ONLY with the loan on the
+   // equity side (Q50: 2,417,338 − 353,145 − 634,580 = 1,429,613 =
+   // 1,119,595 + 310,018). When that residual instead equals the
+   // components alone, the face already carries the loan inside its
+   // liabilities and it stays out (the Q02 case) — the two tests are
+   // mutually exclusive, so this clause can never fire on a Q02-shaped
+   // face. Prerequisite: the component sum must come from one consistent
+   // column (Rule 1 above) — a mixed-column compSum makes every
+   // residual test meaningless.
+   // ROUND 24 — THE SOCE WITNESS BEATS THE RESIDUAL: the ROUND 23 residual
+   // test (total assets - printed NCL - printed CL == components + loan) is
+   // NOT proof on its own, because in these faces the printed equity-and-
+   // liabilities total is itself short of total assets by exactly the loan —
+   // the loan stands in NO subtotal of the face, so the residual is the
+   // "missing amount", not equity. A FULL statement of changes in equity
+   // closing at the printed equity total (Q13/Q26/Q36: SOCE == face total)
+   // or at anything but components + loan (Q38/Q46: SOCE agrees with
+   // neither) decides the loan is OUT — the printed total governs and the
+   // unexplained SOCE difference is an auditor-to-confirm matter, never a
+   // reason to add a loan. The residual speaks ONLY where no full SOCE
+   // exists to arbitrate: no SOCE at all, or a RESERVES-SCOPED SOCE
+   // (headed "Share capital and reserves" only — N01/N42), which closes on
+   // the reserves total by design and cannot witness total equity.
+   // (Q50's old GT counted the loan on the residual alone; its twin Q13's
+   // corrected GT excludes it — the Q50 GT is corrected to the printed
+   // total on the same principle.)
+   var soceRsv=soceReservesOnly(text);
+   var loanCorrob=(loanT.sec==='eq')||(soe&&soe.value===compSum+loanAmt&&!facePutsLoanInLiab)||(resid2!==null&&compSum!==null&&resid2===compSum+loanAmt&&(!soe||soceRsv))||(faceResid!==null&&compSum!==null&&faceResid===compSum+loanAmt&&(!soe||soceRsv));
    if(compSum!==null&&E===compSum+loanAmt){
     eqB={base:compSum,loan:mkLoan(),soce:null,baseContext:found.equity.context};
    } else if(compSum!==null&&E===compSum){
@@ -3874,6 +4062,20 @@ function yearInfo(rows){
   });
   if(years.length){var cur=Math.max.apply(null,years);if(!best||ncells>best.n||(ncells===best.n&&cols[cur].length>best.cols.length))best={row:i,curYear:cur,cols:cols[cur],n:ncells};}
  }
+ // WORD-HEADED PERIOD COLUMNS (permanent rule, N35): a face may head its
+ // columns with words instead of years - "Year end" beside "Interim date",
+ // "Year ended" beside "Six months ended". The year-end column IS the
+ // current-year column; an interim / six-months / half-year column is NEVER
+ // the current-year column, even though its figures are smaller and sit
+ // beside the full-year ones. Only when NO year-headed column exists.
+ if(!best){
+  for(var wi=0;wi<Math.min(16,rows.length)&&!best;wi++){
+   var yeC=-1;
+   var txtC=0;rows[wi].forEach(function(c){if(typeof c==='string'&&c.trim())txtC++;});
+   rows[wi].forEach(function(c,ci){if(ci===0||typeof c!=='string')return;var s=c.trim();if(txtC>=2&&s.length<=20&&/year end|year ended/i.test(s))yeC=ci;});
+   if(yeC>0)best={row:wi,curYear:null,cols:[yeC],n:1};
+  }
+ }
  // DUAL-CURRENCY RULE (permanent): in a dual-currency face the current-year
  // columns are the PAK RUPEES columns — a US Dollars column headed with the
  // same year is dropped from the year columns, by its header.
@@ -3904,12 +4106,21 @@ function detectValueCol(rows){
  }
  // No year header: the value column is the column carrying the most substantial
  // figures (≥ 1,000) on labelled rows — note columns (small numbers) never win.
- var scores={};
+ // HEADER-WORD RULE (permanent rule, N14): a column headed "Budget" /
+ // "Plan" / "Forecast" / "Estimate" / "Interim" / "Six months" is NEVER
+ // the value column — it is a plan or a short period beside the actual
+ // full-year figures. A column headed "Actual" IS the value column.
+ var exclCols={},actualCol=-1;
+ for(var hr2=0;hr2<Math.min(10,rows.length);hr2++){
+  rows[hr2].forEach(function(c,ci){if(typeof c!=='string')return;var s=c.trim();if(s.length>20)return;if(/^\s*actual\s*$/i.test(s))actualCol=ci;if(/budget|forecast|estimate|^\s*plan\s*$|interim|six months|half[- ]year/i.test(s))exclCols[ci]=true;});
+ }
+ if(actualCol>0&&!exclCols[actualCol])return actualCol;
+ var sums={};
  rows.forEach(function(r){
   if(!r.some(function(c){return typeof c==='string'&&/[A-Za-z]{3,}/.test(c);}))return;
-  r.forEach(function(c,ci){var v=gNum(c);if(v!==null&&Math.abs(v)>=1000)scores[ci]=(scores[ci]||0)+1;});
+  r.forEach(function(c,ci){if(exclCols[ci])return;var v=gNum(c);if(v!==null)sums[ci]=(sums[ci]||0)+Math.abs(v);});
  });
- var best=-1,bs=0;Object.keys(scores).forEach(function(k){if(scores[k]>bs){bs=scores[k];best=+k;}});
+ var best=-1,bs=0;Object.keys(sums).forEach(function(k){if(sums[k]>bs){bs=sums[k];best=+k;}});
  return best;
 }
 function sideLabel(row,from,to){
@@ -4321,6 +4532,10 @@ function eqGridRegion(rows){
   if(typeof c!=='string')return;
   if(totalCol<0&&/^\s*total(\s+equity)?\s*$/i.test(c))totalCol=ci;
   if(/current year/i.test(c))curCol=ci;
+  if(curCol<0&&c.trim().length<=20&&/year end|year ended/i.test(c))curCol=ci;
+  if(curCol<0&&/^\s*actual\s*$/i.test(c))curCol=ci;
+  if(/budget|forecast|estimate/i.test(c)&&curCol===ci)curCol=-1;
+  if(/interim|six months|half[- ]year/i.test(c)&&curCol===ci)curCol=-1;
   var ym=c.match(/(?:19|20)\d\d/);if(ym&&+ym[0]>bestYear){bestYear=+ym[0];curCol=ci;}
  });
  function rowNums(r){var ns=[];r.forEach(function(c){var v=gNum(c);if(v!==null)ns.push(v);});return ns;}
@@ -4472,6 +4687,8 @@ function extractGrids(grids){
  // declares units, and an undeclared region inherits the workbook's one
  // non-unit scale. With fewer than two distinct declared scales the
  // legacy single-scale behaviour stands.
+ var soceRsvG=false;
+ grids.forEach(function(g){if(g.kind==='eq'&&soceReservesOnly(g.text))soceRsvG=true;});
  var regDecl=regions.map(function(r){return declaredScaleOfRows(r.rows);});
  var distinctR=[];regDecl.forEach(function(d){if(d!==null&&distinctR.indexOf(d)<0)distinctR.push(d);});
  var nonUnitR=distinctR.filter(function(d){return d!==1;});
@@ -4570,6 +4787,15 @@ function extractGrids(grids){
    // ncl/cl gap BARS the loan from equity, it never corroborates it.
    if(bs.secGaps&&bs.secGaps.eq===loan.amount)okLoan=true;
    if(bs.secGaps&&(bs.secGaps.ncl===loan.amount||bs.secGaps.cl===loan.amount))barred=true;
+   // RESERVES-SCOPED SOCE + EQUATION GAP (mirror of the text rule): where the
+   // SOCE is headed "Share capital and reserves" only, it closes on the
+   // reserves total by design and cannot witness total equity — then the
+   // whole-face equation gap (total assets − printed total equity &
+   // liabilities === loan, with the SOCE closing at the reserves total)
+   // is the face's own proof the loan stands on the equity side (N42;
+   // the N01 pattern). A full SOCE closing at the printed total excludes
+   // the loan, so this term never fires beside one.
+   if(!okLoan&&!barred&&soceRsvG&&soce&&soce.value===bs.eqBase&&bs.assets!==null&&bs.bal!==null&&bs.assets-bs.bal===loan.amount)okLoan=true;
    // The face's own loan line also corroborates — but only when the face
    // prints that line INSIDE its equity section: the fallback amount then
    // merely reads the amount the face's own equity line could not print.
@@ -5622,7 +5848,6 @@ function runSelfTest(){
  document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks, the four-number column-split unit checks and '+GRIDCASES.length+' Excel grid cases (the Hunza 2025 workbook layout — two-column balance sheet, unreadable loan line, trial-balance fallback, SOCE cross-check). Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
 }
 renderFlags();render();showBenchPrompt();
-
 
 </script>
 </body>
