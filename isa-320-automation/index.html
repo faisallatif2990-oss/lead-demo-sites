@@ -348,17 +348,27 @@ function analyzeKind(text){
  // alone as short heading lines; totals must be short label lines carrying
  // their figure — a narrative sentence never qualifies.
  var lines=text.split(/\n/);
+ // PUBLIC PASS FIRST (permanent rule): a face whose equity total is
+ // captioned TOTAL NET ASSETS is a public-sector face, and its component
+ // lines are a capital fund and an accumulated surplus - the fund rule
+ // below must not fire on that face's "Capital fund" line before the
+ // net-assets total is seen (N02, a market committee: the fund rule
+ // fired first, the entity was classed non-profit owners-use, and the
+ // benchmark landed on equity instead of the public-sector assets base).
  for(var i=0;i<lines.length;i++){
   var t=lines[i].trim();
   if(t.length<70&&/^statement of financial performance\b/i.test(t))return 'public';
-  if(t.length<70&&/^statement of income and expenditure\b/i.test(t))return 'nonprofit';
-  if(t.length<70&&/^income and expenditure account\b/i.test(t))return 'nonprofit';
   var m=t.match(/total\s+net\s+assets/i);
   if(m&&t.length<90&&firstNum(t.slice(m.index+m[0].length))!==null)return 'public';
+ }
+ for(var j=0;j<lines.length;j++){
+  var u=lines[j].trim();
+  if(u.length<70&&/^statement of income and expenditure\b/i.test(u))return 'nonprofit';
+  if(u.length<70&&/^income and expenditure account\b/i.test(u))return 'nonprofit';
   // Fund totals are face totals, not prose: "Total funds 5,000,000" on a
   // short label line with its figure; a sentence mentioning a fund is not.
-  var mf=t.match(/(accumulated fund|capital fund|general fund|total funds)/i);
-  if(mf&&t.length<90&&firstNum(t.slice(mf.index+mf[0].length))!==null)return 'nonprofit';
+  var mf=u.match(/(accumulated fund|capital fund|general fund|total funds)/i);
+  if(mf&&u.length<90&&firstNum(u.slice(mf.index+mf[0].length))!==null)return 'nonprofit';
  }
  return null;
 }
@@ -3813,7 +3823,7 @@ function bsGridRegion(rows,sheet){
  // non-current liabilities OR inside the equity section itself, above the
  // “Total equity” line (the common presentation in these files, where the
  // printed total already includes it). Bank loans are never this loan.
- var loanFace=null,loanSeenG={};
+ var loanFace=null,loanSeenG={},faceLiabAmounts=[];
  eqSide.items.forEach(function(it){
   if(it.sec==='end'||!isEqLoanLabel(it.label))return;
   var pr=loanPartyRel(it.label);
@@ -3877,6 +3887,34 @@ function bsGridRegion(rows,sheet){
   if(!settled)for(var ci3=0;ci3<compCands.length;ci3++){if(eqBase===compCands[ci3]){settled=true;break;}}
   if(!settled&&loanFace.sec==='eq'&&eqBase>loanFace.amount)eqBase=eqBase-loanFace.amount;
  }
+ // (declared above the block that fills it)
+ // FACE-CLASSIFIED LIABILITY (permanent rule): a loan line carrying its
+ // amount inside a liabilities section whose PRINTED subtotal foots
+ // WITH that amount included is classified by the face itself as a
+ // liability of that section - it never enters equity, whatever its
+ // caption says. (N02: the subordinated loan stands in non-current
+ // liabilities with its amount on the face and the printed NCL total
+ // includes it to the rupee; the build-up added it to equity anyway and
+ // landed on the SOCE's broken closing figure.) A loan part whose
+ // section subtotal foots WITHOUT it is untouched by this rule.
+ if(loanFace&&loanFace.amount&&loanFace.parts&&loanFace.parts.length){
+  var keptP=[];
+  loanFace.parts.forEach(function(p){
+   if(p.sec==='ncl'||p.sec==='cl'){
+    var subP=subOf(eqSide.items,p.sec);
+    if(subP!==null){
+     var incP=0;eqSide.items.forEach(function(it){if(it.sec===p.sec&&it.value!==null&&it.label&&!/total|subtotal/i.test(it.label))incP+=it.value;});
+     if(subP===incP)return; // inside the printed subtotal: a liability
+    }
+   }
+   keptP.push(p);
+  });
+  if(keptP.length!==loanFace.parts.length){
+   faceLiabAmounts=loanFace.parts.filter(function(p){return keptP.indexOf(p)<0;}).map(function(p){return p.amount;});
+   if(!keptP.length)loanFace={unreadable:true,party:loanFace.party,relation:loanFace.relation,sec:loanFace.sec};
+   else{var naP=0;keptP.forEach(function(p){naP+=p.amount;});loanFace={amount:naP,party:keptP.map(function(p){return p.party;}).join(' + '),relation:keptP[0].relation,source:'face',included:true,sec:keptP[0].sec,parts:keptP};}
+  }
+ }
  // SECTION FOOTING GAPS: for each face section, the printed subtotal minus the
  // sum of its readable non-loan items. A gap is the amount of an amount-less
  // line standing inside the printed subtotal — the face's own arithmetic
@@ -3892,7 +3930,7 @@ function bsGridRegion(rows,sheet){
   });
   ['eq','ncl','cl'].forEach(function(k){if(subs[k]!==undefined&&sums[k]!==undefined)secGaps[k]=subs[k]-sums[k];});
  })();
- return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet,secGaps:secGaps};
+ return{assets:assets,assetsHow:assetsHow,nca:ncaSub,ca:caSub,bal:bal,eqBase:eqBase,eqComps:compCands,loanFace:loanFace,curYear:curYear,sheet:sheet,secGaps:secGaps,faceLiabAmounts:faceLiabAmounts};
 }
 function plGridRegion(rows,sheet){
  var yi=yearInfo(rows);
@@ -4099,7 +4137,7 @@ function loanFallback(grids,curYear,multOf){
    var amt=null;
    r.forEach(function(c,ci){if(ci<2)return;var v=gNum(c);if(v!==null&&v!==0&&Math.abs(v-Math.round(v))<0.01&&(amt===null||Math.abs(v)>Math.abs(amt)))amt=v;});
    var party=null;
-   r.forEach(function(c){if(party===null&&typeof c==='string'&&/(limited|ltd)\b/i.test(c)){var mm=c.match(/from\s*-?\s*(.+)/i);party=titleCaseName((mm?mm[1]:c).split(/\s[-–—]\s/)[0].split('(')[0].trim());}});
+   r.forEach(function(c){if(party===null&&typeof c==='string'&&/(limited|ltd)\b/i.test(c)){var mm=c.match(/from\s*-?\s*(.+)/i);var segP=(mm?mm[1]:c).split(/\s[-–—]\s/);var pickP=segP[0];for(var sg=0;sg<segP.length;sg++){if(!/loan|financing/i.test(segP[sg])){pickP=segP[sg];break;}}party=titleCaseName(pickP.split('(')[0].trim());}});
    if(amt===null&&srcKind==='notes'){
     // A narrative note states the amount inside its own sentence (“…has
     // obtained a subordinated loan of Rs 411,027,000 from Layyah Group
@@ -4218,6 +4256,11 @@ function extractGrids(grids){
   // buried figure that fills no gap is NEVER taken: the Hunza 2025 loan of
   // 418,661,051 is the standing example — the face total and the SOCE both close
   // at the component sum without it, so it enters nothing.
+  // FACE-SETTLED LIABILITY BAR: where the face itself carries this
+  // loan's amount inside a liabilities subtotal, the face has classified
+  // the loan as a liability - a fallback copy of the same amount from a
+  // trial balance or note must not re-enter through any gate below.
+  if(loan&&loan.source!=='face'&&bs.faceLiabAmounts&&bs.faceLiabAmounts.indexOf(loan.amount)>=0)loan=null;
   if(loan&&loan.source!=='face'&&bs.eqBase!==null){
    var okLoan=false;
    if(bs.eqComps)bs.eqComps.forEach(function(c){
