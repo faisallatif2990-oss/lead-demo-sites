@@ -124,12 +124,13 @@ input[type=range]{width:100%}
       <div id="extractStatus"></div>
       <p class="hint" id="conf-note" style="margin-top:10px;color:var(--ink)"><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
       <div class="ai-block">
-        <label for="ai-key">AI connection — free API key (Gemini from Google AI Studio, Groq, or Hugging Face). The key is kept only in this browser, on this device.</label>
+        <label for="ai-key">AI connection — free API key (Gemini from Google AI Studio, Groq, Hugging Face, or OpenRouter). The key is kept only in this browser, on this device.</label>
         <div class="ai-row">
           <select id="ai-provider" aria-label="AI provider">
             <option value="gemini" selected>Google Gemini</option>
             <option value="groq">Groq (free)</option>
             <option value="hf">Hugging Face (free)</option>
+            <option value="openrouter">OpenRouter (free)</option>
           </select>
           <input type="password" id="ai-key" placeholder="Paste your free API key" autocomplete="off"/>
           <button class="btn alt" id="btn-ai" type="button">Connect AI</button>
@@ -5588,14 +5589,16 @@ function pdfText(buf){
 var GEMINI_KEY_NAME = 'isa320GeminiKey';
 var GROQ_KEY_NAME = 'isa320GroqKey';
 var HF_KEY_NAME = 'isa320HfKey';
+var OPENROUTER_KEY_NAME = 'isa320OpenrouterKey';
 var AI_PROVIDER_NAME = 'isa320AiProvider';
 function geminiKey() { try { return window.localStorage.getItem(GEMINI_KEY_NAME) || ''; } catch (e) { return ''; } }
 function groqKey() { try { return window.localStorage.getItem(GROQ_KEY_NAME) || ''; } catch (e) { return ''; } }
 function hfKey() { try { return window.localStorage.getItem(HF_KEY_NAME) || ''; } catch (e) { return ''; } }
-function aiProvider() { try { var p = window.localStorage.getItem(AI_PROVIDER_NAME); return (p === 'groq' || p === 'hf') ? p : 'gemini'; } catch (e) { return 'gemini'; } }
-function providerName() { var p = aiProvider(); return p === 'groq' ? 'Groq' : p === 'hf' ? 'Hugging Face' : 'Google Gemini'; }
-function aiKey() { var p = aiProvider(); return p === 'groq' ? groqKey() : p === 'hf' ? hfKey() : geminiKey(); }
-function keyNameFor(p) { return p === 'groq' ? GROQ_KEY_NAME : p === 'hf' ? HF_KEY_NAME : GEMINI_KEY_NAME; }
+function openrouterKey() { try { return window.localStorage.getItem(OPENROUTER_KEY_NAME) || ''; } catch (e) { return ''; } }
+function aiProvider() { try { var p = window.localStorage.getItem(AI_PROVIDER_NAME); return (p === 'groq' || p === 'hf' || p === 'openrouter') ? p : 'gemini'; } catch (e) { return 'gemini'; } }
+function providerName() { var p = aiProvider(); return p === 'groq' ? 'Groq' : p === 'hf' ? 'Hugging Face' : p === 'openrouter' ? 'OpenRouter' : 'Google Gemini'; }
+function aiKey() { var p = aiProvider(); return p === 'groq' ? groqKey() : p === 'hf' ? hfKey() : p === 'openrouter' ? openrouterKey() : geminiKey(); }
+function keyNameFor(p) { return p === 'groq' ? GROQ_KEY_NAME : p === 'hf' ? HF_KEY_NAME : p === 'openrouter' ? OPENROUTER_KEY_NAME : GEMINI_KEY_NAME; }
 function confNoteBody() {
   return aiKey()
     ? 'Your data is kept completely confidential: the file you attach is read on this device and its text is sent only to the connected AI reader (' + providerName() + ') to read the figures \u2014 nothing is stored on any server by this page, and your figures are never disclosed to anyone else. There is no confidentiality breach.'
@@ -5739,6 +5742,47 @@ function hfRead(key, text) {
     return null;
   });
 }
+// The OpenRouter read: the same auditor instruction and the same JSON
+// contract as the Gemini, Groq and Hugging Face reads, over
+// OpenRouter's OpenAI-compatible chat endpoint with the free
+// auto-router model (openrouter/free). Same outcome reporting and the
+// same fallback behaviour.
+function openrouterRead(key, text) {
+  lastAiOutcome = null;
+  if (!window.fetch) { lastAiOutcome = { ok: false, detail: 'this browser cannot make the AI call (no fetch)' }; return Promise.resolve(null); }
+  var body = {
+    model: 'openrouter/free',
+    temperature: 0,
+    messages: [
+      { role: 'system', content: GEMINI_SYS },
+      { role: 'user', content: text }
+    ]
+  };
+  return fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    if (r.ok) return r.json();
+    return r.text().then(function (t) {
+      var msg = '';
+      try { var ej = JSON.parse(t); if (ej && ej.error && ej.error.message) msg = String(ej.error.message); } catch (e) { }
+      if (!msg) msg = String(t || '');
+      msg = msg.replace(/\s+/g, ' ').trim().slice(0, 220);
+      throw { aiHttp: true, status: r.status, msg: msg };
+    });
+  }).then(function (j) {
+    var content = (j && j.choices && j.choices[0] && j.choices[0].message) ? j.choices[0].message.content : null;
+    if (!content) { lastAiOutcome = { ok: false, detail: 'the AI returned no usable figures' }; return null; }
+    try { var ai = JSON.parse(content); if (ai && typeof ai === 'object') { lastAiOutcome = { ok: true }; return ai; } } catch (e) { }
+    lastAiOutcome = { ok: false, detail: 'the AI response was not valid JSON' };
+    return null;
+  }).catch(function (err) {
+    if (err && err.aiHttp) lastAiOutcome = { ok: false, detail: 'HTTP ' + err.status + (err.msg ? ' \u2014 ' + err.msg : '') };
+    else if (!lastAiOutcome) lastAiOutcome = { ok: false, detail: 'request failed' + (err && err.message ? ' \u2014 ' + String(err.message).replace(/\s+/g, ' ').trim().slice(0, 220) : '') };
+    return null;
+  });
+}
 // After every read that attempted the AI, the status line under the
 // upload card states which reader produced the figures.
 function reportAiOutcome() {
@@ -5779,7 +5823,7 @@ function readFiguresText(text,name,aliveFn){
  if(!key){processText(text,name);return;}
  document.getElementById('fsMsg').textContent='Reading '+name+' with the connected AI reader ('+providerName()+')\u2026';
  var provider=aiProvider();
- var read=provider==='groq'?groqRead(key,text):provider==='hf'?hfRead(key,text):geminiRead(key,text);
+ var read=provider==='groq'?groqRead(key,text):provider==='hf'?hfRead(key,text):provider==='openrouter'?openrouterRead(key,text):geminiRead(key,text);
  read.then(function(ai){
   if(aliveFn&&!aliveFn())return;
   if(ai){try{applyAiFigures(ai,text,name);reportAiOutcome();return;}catch(e){lastAiOutcome={ok:false,detail:'the AI response could not be used'};}}
@@ -5794,7 +5838,7 @@ function readFiguresGrids(grids,name,aliveFn){
  var text=grids.map(function(g){return g.text.replace(//g,'  ');}).join('\n');
  document.getElementById('fsMsg').textContent='Reading '+name+' with the connected AI reader ('+providerName()+')\u2026';
  var provider=aiProvider();
- var read=provider==='groq'?groqRead(key,text):provider==='hf'?hfRead(key,text):geminiRead(key,text);
+ var read=provider==='groq'?groqRead(key,text):provider==='hf'?hfRead(key,text):provider==='openrouter'?openrouterRead(key,text):geminiRead(key,text);
  read.then(function(ai){
   if(aliveFn&&!aliveFn())return;
   if(ai){try{applyAiFigures(ai,text,name);reportAiOutcome();return;}catch(e){lastAiOutcome={ok:false,detail:'the AI response could not be used'};}}
@@ -5818,7 +5862,7 @@ function readFiguresGrids(grids,name,aliveFn){
  if(provSel){
   provSel.value=aiProvider();
   provSel.addEventListener('change',function(){
-   try{window.localStorage.setItem(AI_PROVIDER_NAME,(provSel.value==='groq'||provSel.value==='hf')?provSel.value:'gemini');}catch(e){}
+   try{window.localStorage.setItem(AI_PROVIDER_NAME,(provSel.value==='groq'||provSel.value==='hf'||provSel.value==='openrouter')?provSel.value:'gemini');}catch(e){}
    var inp=document.getElementById('ai-key');
    if(inp)inp.value=aiKey();
    refreshAiUi();
