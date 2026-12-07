@@ -230,6 +230,7 @@ input[type=range]{width:100%}
 
 <script>
 
+
 // ZERO-LOAD RULE: the page opens with NO sample data — every figure starts at zero and
 // the entity/period start blank. Only the user's own uploaded (or hand-typed) data is
 // ever picked up; nothing is pre-filled.
@@ -1017,7 +1018,16 @@ function findFig(text,labelRes,key){
    if((before.match(/[A-Za-z]{2,}/g)||[]).length>6&&!/\d/.test(before))break;
    var rest=segCutRest(line.slice(m.index+m[0].length));
    var v=firstFigInText(rest);
-   if(v!==null&&!isBareYearVal(v,rest))return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};
+   // FIRST CAPTION WITH ITS FIGURES WINS (permanent rule): an earlier
+   // caption whose figures sit on the line below has already produced a
+   // candidate - a later caption carrying its figure on its own line
+   // must not pre-empt it. A reader works down the face: the first
+   // caption that yields a figure IS the figure (PSO: "Profit Before
+   // Taxation, Minimum Tax Differential and Final Taxes" with its figure
+   // on the next line stands above the after-levies "Profit Before
+   // Taxation" - the later line was returned and the true before-all-
+   // levies profit was lost).
+   if(v!==null&&!isBareYearVal(v,rest)){if(candidate)return candidate;return{value:v,context:line.trim().replace(/\s+/g,' '),confident:true};}
    if(!candidate){
     for(var nl=li+1;nl<Math.min(li+3,lines.length);nl++){
      if(LABELWORDS.test(lines[nl]))break;
@@ -1868,7 +1878,27 @@ function prescaleText(text){
  return{applied:true,text:out.join('\n'),note:'Note: the statements in this file state their figures at different scales — count each statement’s figures at the scale its own header declares.'};
 }
 function scaleRows(rows,mult){
- return rows.map(function(r){return r.map(function(c){
+ // YEAR HEADERS ARE NEVER SCALED (permanent rule): the year header cells
+ // of a face (2025 / 2024 (restated) / 2024 as originally stated) are
+ // LABELS, not figures. The old code multiplied a numeric 2025 header
+ // cell by the region scale (2025 x 1000 = 2,025,000), so yearInfo could
+ // no longer see the current year and fell to the comparative column -
+ // the whole face was then read from the prior-year (restated) column
+ // while every figure looked plausible (N47 and the family of Excel
+ // files whose four figures were all one column off). A row in the
+ // header zone (first 16 rows) carrying two or more year-like cells is
+ // a year header row: its year cells pass through unscaled.
+ var yearRow={};
+ for(var hi=0;hi<Math.min(16,rows.length);hi++){
+  var yc=0;
+  rows[hi].forEach(function(c){
+   if(typeof c==='number'&&isFinite(c)&&c>=1990&&c<=2099&&Math.round(c)===c)yc++;
+   else if(typeof c==='string'){var s=c.trim();if(/^(19|20)\d\d$/.test(s)||(s.length<=26&&/(19|20)\d\d/.test(s)&&!/[\d,]{5,}/.test(s)))yc++;}
+  });
+  if(yc>=2)yearRow[hi]=true;
+ }
+ return rows.map(function(r,ri){return r.map(function(c){
+  if(yearRow[ri]&&((typeof c==='number'&&isFinite(c)&&c>=1990&&c<=2099&&Math.round(c)===c)||(typeof c==='string'&&/^(19|20)\d\d$/.test(c.trim()))))return c;
   if(typeof c==='number')return isFinite(c)?c*mult:c;
   if(typeof c==='string'){
    var t=c.trim();
@@ -2178,7 +2208,7 @@ function bsFallback(text,key){
   // Accounting equation: Equity = balancing total − non-current liabilities − current liabilities.
   var ncl=subtotalCands(lines,function(l){return /non[-\s]?current\s+liabilit/i.test(l);});
   var cl=subtotalCands(lines,function(l){return /current\s+liabilit/i.test(l)&&!/non[-\s]?current/i.test(l);});
-  var tvals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv2=firstNum(lines[i]);if(tv2!==null)tvals.push(tv2);}var mm=lines[i].match(/total equity and liabilities/i);if(mm){var tv3=firstNum(lines[i].slice(mm.index+mm[0].length));if(tv3!==null)tvals.push(tv3);}}
+  var tvals=[],telVals=[];for(i=0;i<lines.length;i++){if(numOnlyLine(lines[i])){var tv2=firstNum(lines[i]);if(tv2!==null)tvals.push(tv2);}var mm=lines[i].match(/total equity and liabilities/i);if(mm){var tv3=firstNum(lines[i].slice(mm.index+mm[0].length));if(tv3!==null){tvals.push(tv3);telVals.push(tv3);}}}
   // Two-column files: the section scan reads each section's own subtotal (first number of the
   // pair line) even when labels and figures sit on separate lines — add those subtotals as
   // candidates, and let the equity section's footing replace the first-figure-line guess when
@@ -2314,7 +2344,39 @@ function bsFallback(text,key){
  if(netAssetsVal!==null&&(netAssetsVal===footEq||netAssetsVal===S||netAssetsVal===secE.subs.eq||(ssE.eq!==null&&netAssetsVal===ssE.eq)||(naTL!==null&&netAssetsVal===naTL))){
    return{value:netAssetsVal,context:netAssetsLine+' — this face prints the equity as NET ASSETS (assets less liabilities): it agrees with the face’s own footing, so it IS the total equity',confident:true};
   }
-  tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};});});});
+  // BARE EQUITY SUBTOTAL (facing-page faces): the equity section prints
+  // share capital and reserves and then a BARE subtotal line with no
+  // caption at all (Indus: capital 786,000,000 + reserves 66,440,443,000,
+  // then the bare line 67,226,443,000). The subtotal is the equity when
+  // the face foots with it: subtotal + total liabilities = the balancing
+  // total (or subtotal + NCL + CL subtotals = the balancing total).
+  var capV=null,resV=null,resI=-1;
+  for(var cq=0;cq<lines.length;cq++){
+   if(capV===null&&/(issued,? subscribed and paid[- ]up capital|share capital|paid[- ]up capital)/i.test(lines[cq])&&!/authorised|authorized/i.test(lines[cq])){var cv9=firstNum(lines[cq]);if(cv9===null&&cq+1<lines.length&&numOnlyLine(lines[cq+1]))cv9=firstNum(lines[cq+1]);if(cv9!==null)capV=cv9;}
+   if(/^\s*reserves?\b/i.test(lines[cq])||/reserves\s+\d/i.test(lines[cq])){var rv9=firstNum(lines[cq]);if(rv9===null&&cq+1<lines.length&&numOnlyLine(lines[cq+1]))rv9=firstNum(lines[cq+1]);if(rv9!==null){resV=rv9;resI=cq;}}
+  }
+  if(capV!==null&&resV!==null&&resI>=0){
+   var balT=printedTotal(lines,/total\s+equity and liabilit/i);
+   if(balT===null&&telVals.length)balT=telVals[0];
+   if(balT===null)balT=secE.bal;
+   var tlPrinted=null;
+   for(var tq=0;tq<lines.length;tq++){if(/^\s*total\s+liabilit/i.test(lines[tq])){var tv8=firstNum(lines[tq]);if(tv8===null&&tq+1<lines.length&&numOnlyLine(lines[tq+1]))tv8=firstNum(lines[tq+1]);if(tv8!==null){tlPrinted=tv8;break;}}}
+   for(var bq9=resI+1;bq9<Math.min(resI+9,lines.length);bq9++){
+    if(!numOnlyLine(lines[bq9]))continue;
+    var bv9=firstNum(lines[bq9]);if(bv9===null)continue;
+    if(bv9!==capV+resV)continue;
+    var footOk=false;
+    if(balT!==null&&tlPrinted!==null&&bv9+tlPrinted===balT)footOk=true;
+    if(!footOk&&balT!==null){for(var an=0;an<ncl.length&&!footOk;an++)for(var ac2=0;ac2<cl.length&&!footOk;ac2++)if(bv9+ncl[an]+cl[ac2]===balT)footOk=true;}
+    // Or the region's candidate IS the printed total-liabilities figure
+    // (the two section subtotals already summed on the face): subtotal +
+    // that one figure = the balancing total.
+    if(!footOk&&balT!==null){var allL=ncl.concat(cl);for(var a1=0;a1<allL.length&&!footOk;a1++)if(bv9+allL[a1]===balT)footOk=true;}
+    if(footOk)return{value:bv9,context:'Share capital '+fmt(capV)+' + reserves '+fmt(resV)+' = '+fmt(bv9)+' - the bare subtotal line of the equity section (the face prints no equity caption), proven by the footing: subtotal + liabilities = the balancing total '+fmt(balT),confident:true};
+    break;
+   }
+  }
+  tvals.forEach(function(T){ncl.forEach(function(a){cl.forEach(function(b){var e=T-a-b;if(e<=0)return;if(S!==null&&e===S&&!eqMatch)eqMatch={T:T,a:a,b:b,e:e};if(compTarget!==null&&e===compTarget&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(compTargetLoan!==null&&e===compTargetLoan&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if(ssE.eq!==null&&e===ssE.eq&&!eqComp)eqComp={T:T,a:a,b:b,e:e};if((secE.bal!==null&&T===secE.bal)||telVals.indexOf(T)>=0){if(!eqBest||T>eqBest.T)eqBest={T:T,a:a,b:b,e:e};}});});});
   if(S!==null&&eqMatch)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — agrees with the accounting equation: balancing total '+fmt(eqMatch.T)+' − non-current liabilities '+fmt(eqMatch.a)+' − current liabilities '+fmt(eqMatch.b)+' = '+fmt(S)+' (no “Total equity” label in the file)',confident:true};
   if(eqComp)return{value:eqComp.e,context:'Computed by the accounting equation (no “Total equity” label in the file): balancing total '+fmt(eqComp.T)+' − non-current liabilities '+fmt(eqComp.a)+' − current liabilities '+fmt(eqComp.b)+' = '+fmt(eqComp.e)+', agreeing with the sum of the equity section lines (share capital + all reserves'+(loanHere&&loanHere.sec==='eq'&&loanAmtHere?', plus the equity-classified loan presented inside the equity section':'')+')',confident:true};
   if(S!==null)return{value:S,context:'Share Capital and Reserves subtotal '+fmt(S)+' — the footing of the equity section: share capital + all reserves + un-appropriated profit (the file has no “Total equity” label)',confident:true};
@@ -2952,6 +3014,11 @@ function extractAll(text){
   }
  }
  // Cross-check 2 — equity against the closing total of the statement of changes in equity.
+ // SANITY (permanent rule): equity can never exceed total assets - a
+ // SOCE closing read above total assets is a misread (a summed total
+ // column, the consolidated statement), never the face's equity, and it
+ // must neither fill nor cross-check the equity figure.
+ if(soe&&found.assets&&soe.value>found.assets.value)soe=null;
  if(soe){
   if(eqB){eqB.soce=soe.value;}
   else if(found.equity){
@@ -5174,6 +5241,7 @@ function runSelfTest(){
  document.getElementById('testOut').innerHTML='<p style="font-size:17px"><b>Score: '+passed+' / '+total+' checks passed</b> — '+TESTCASES.length+' cases × 4 figures, plus the Hunza waterfall checks, the four-number column-split unit checks and '+GRIDCASES.length+' Excel grid cases (the Hunza 2025 workbook layout — two-column balance sheet, unreadable loan line, trial-balance fallback, SOCE cross-check). Cases 1 and 16 (the real Hunza file) must also be picked <b>with confidence</b> — a “not fully sure” pick counts as a failure there, because total assets and equity are computed by rule (assets-side footing from the column split; accounting equation), not hunted by label.</p>'+html;
 }
 renderFlags();render();showBenchPrompt();
+
 
 </script>
 </body>
