@@ -1859,6 +1859,7 @@
       // still runs here, in this browser, exactly as before. If the AI call
       // fails for any reason, the built-in reader runs instead.
       var AI_LS_KEY = 'isa320GeminiKey';
+      var AI_LAST = { ok: null, err: '' };
       function aiSavedKey() { try { return window.localStorage.getItem(AI_LS_KEY) || ''; } catch (e) { return ''; } }
       var AI_INSTRUCTION = [
         'You are an expert auditor reading Pakistani financial statements to extract the four ISA 320 materiality figures. Read like an experienced auditor, from the faces of the statements, and return ONLY a JSON object.',
@@ -1935,23 +1936,34 @@
           signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
           if (timer) clearTimeout(timer);
-          if (!r.ok) throw new Error('AI HTTP ' + r.status);
+          if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' \u2014 ' + String(t).replace(/\s+/g, ' ').slice(0, 220)); });
           return r.json();
         }).then(function (data) {
           var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           var txt = parts.map(function (p) { return p.text || ''; }).join('');
+          AI_LAST.ok = true; AI_LAST.err = '';
           aiFill(JSON.parse(txt), rawText, fileName);
           done(true);
         }).catch(function (e) {
           if (timer) clearTimeout(timer);
+          AI_LAST.ok = false; AI_LAST.err = (e && e.message) ? String(e.message) : 'network error';
           done(false);
         });
+      }
+
+      function paintAiReadOutcome() {
+        var el = document.getElementById('ai-status');
+        if (!el || AI_LAST.ok === null) return;
+        el.textContent = AI_LAST.ok
+          ? 'AI reader: connected (Google Gemini) \u2014 the figures below were read by the AI.'
+          : 'AI reader: the AI call failed (' + AI_LAST.err + ') \u2014 the built-in reader produced these figures.';
       }
 
       function dispatchText(text, name, stamp, done) {
         if (aiSavedKey()) {
           aiProcessText(text, name, function (ok) {
             if (!ok) processText(text, name);
+            paintAiReadOutcome();
             stamp(); done();
           });
         } else {
