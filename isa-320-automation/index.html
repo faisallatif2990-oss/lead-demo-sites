@@ -3443,12 +3443,13 @@ function extractAll(text){
    }
   }
  }
- // AGENT AUDIT — PDF PATH (round 28, owner's order 2026-12-07): the agent
- // audits the loan on a PDF exactly as on an Excel file. The old
- // loan-corroboration above decides only where the agent has no verdict;
- // where the agent's rules (R1–R4) decide, its verdict governs the loan.
- // It never asks the auditor — a found figure is decided by the agent from
- // the face's own evidence and shown in its own box with its reason.
+ // AGENT AUDIT — PDF PATH (round 28, owner's order 2026-12-07; AGENT-ONLY
+ // round 34): the agent audits the loan on a PDF exactly as on an Excel
+ // file. The old loan-corroboration above only supplies the INPUTS
+ // (components, SOCE closing, loan amount) — it never decides the loan.
+ // Where the agent's rules (R1–R4) decide, its verdict governs; where no
+ // rule covers the face, the loan stays OUT. The agent states its own
+ // determination with its reason and never asks anyone to confirm anything.
  if(found.equity&&loanAmt&&loanSrc!=='face'&&typeof agentLoanVerdict==='function'){
   var agBs={eqBase:(compSum!==null&&compSum!==undefined)?compSum:null,eqComps:(compSum!==null&&compSum!==undefined)?[compSum]:[],eqPrinted:true,bal:(secF2&&secF2.bal!==null&&secF2.bal!==undefined)?secF2.bal:null,nclSub:(secF2&&secF2.subs)?secF2.subs.ncl:null,clSub:(secF2&&secF2.subs)?secF2.subs.cl:null,assets:found.assets?found.assets.value:null,loanFace:{unreadable:true,party:loanT?loanT.party:null},sheet:'',curYear:null};
   var agSoce=soe?{value:soe.value,reservesOnly:soceRsv}:null;
@@ -3465,9 +3466,13 @@ function extractAll(text){
    found.equity={value:E,context:agentRule,confident:found.equity.confident};
    if(eqB){var agNl=mkLoan();agNl.included=false;agNl.counted=false;eqB.loan=agNl;eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;}
   } else {
-   agentRule='AGENT AUDIT: the face shape is not covered by R1–R4 — the face’s own corroboration decides (loan '+(eqB&&eqB.loan&&eqB.loan.included?'in':'out')+')';
-   if(eqB)eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;
-   found.equity.context=agentRule;
+   // AGENT-ONLY (round 34, owner's order 2026-12-07): no rule covers this
+   // face shape, so the loan stays OUT — the old corroboration's decision
+   // never survives. The agent states its own determination with its
+   // reason; it never asks anyone to confirm anything.
+   agentRule='AGENT AUDIT: the face shape is not covered by R1–R4 — no rule puts this loan in equity, so the loan stays out (the agent decides this itself; no confirmation is asked of anyone)';
+   found.equity={value:E,context:agentRule,confident:found.equity.confident};
+   if(eqB){var agNl=mkLoan();agNl.included=false;agNl.counted=false;eqB.loan=agNl;eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;}
   }
   found.equity.agentAudit=agentRule;
  }
@@ -5148,7 +5153,7 @@ function extractGrids(grids){
    var agentRule='';
    if(agentV.verdict===true){okLoan=true;barred=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
    else if(agentV.verdict===false){okLoan=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
-   else{okLoan=false;agentRule='AGENT UNDECIDED — auditor to confirm whether this loan stands in equity';}
+   else{okLoan=false;agentRule='AGENT AUDIT: the face shape is not covered by R1–R4 — no rule puts this loan in equity, so the loan stays out (the agent decides this itself; no confirmation is asked of anyone)';}
    if(!okLoan||barred)loan=null;
   }
   // ROUND 25 — SOCE-EXCESS GAP (N43): no fallback loan at all — the face
@@ -5188,9 +5193,9 @@ function extractGrids(grids){
  // BLOCKED — a SOCE closing taken as equity with NO face check is
  // forbidden (agent knowledge, section C: the SOCE witnesses, it never
  // decides alone). Where the balance-sheet face carries no equity total,
- // equity stays NOT FOUND and the auditor is told why.
+ // equity stays NOT FOUND and the reason is recorded.
  if(!found.equity&&soce){
-  found.equityNote='AGENT UNDECIDED — no equity total on the balance-sheet face; the statement of changes in equity closes at '+fmt(soce.value)+' but the SOCE alone never decides equity — auditor to confirm';
+  found.equityNote='AGENT AUDIT: no equity total on the balance-sheet face; the statement of changes in equity closes at '+fmt(soce.value)+' but the SOCE alone never decides equity, so equity stays NOT FOUND (the agent states this itself; no confirmation is asked of anyone)';
  }
  if(cfv!==null&&found.pbt){
   if(cfv===found.pbt.value)found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method)';
