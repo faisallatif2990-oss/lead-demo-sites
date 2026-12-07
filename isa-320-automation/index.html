@@ -708,7 +708,26 @@
           'ROUND 25 — AMOUNT-LESS LOAN GATES (the shared shape of N08/N22/N25/N35/N38/N43 + Q14): the face prints a related-party subordinated-loan line inside NON-CURRENT LIABILITIES with NO amount on the face (blank or #REF!), the printed NCL subtotal foots WITHOUT it, printed TOTAL EQUITY = components only, and the amount survives only outside the face where it is classified as equity. A face with an amount-less line does NOT foot. RULE 1 (amount-less face line gate): fires only when the loan face line is unreadable, the face gap (assets \u2212 printed equity-and-liabilities side, computed three ways incl. the component fallback for #REF! subtotals) is > 0 and equals the loan EXACTLY, AND (the note classifies it as equity OR the SOCE excess equals the gap OR the party matches the face\u2019s amount-less line). It CANNOT fire on a footing face (gap 0 — N07, loan inside the printed NCL subtotal, stays a liability); a buried figure that fills no gap stays out (Hunza 2025 loan 418,661,051). RULE 2 (SOCE-excess gap gate, N43): no fallback loan at all — the face does not foot by exactly the amount by which a FULL SOCE closing exceeds the printed equity total, and that amount IS the loan: equity is the SOCE closing; exact-rupee triple agreement required; an NCL/CL section gap equal to the amount bars it; N43\u2019s SOCE Total column (18,624,326,000) is a double-count trap — the equation proves 16,705,330,000. RULE 3 (classification sentence, N22/N38): the classifying sentence may sit in a different sentence/row from the amount row — a party word (\u22655 chars, not company/limited/ltd) or \u201csubordinated loan\u201d within 300 chars before a \u201cclassified as (part of) equity / treated as equity / forms part of equity\u201d sentence marks the candidate equityClassified; the classification alone never adds the loan — the face gap must still prove it. RULE 4: a SOCE with a \u201csubordinated loan\u201d column header is a FULL SOCE, not reserves-scoped. RULE 5 (split-face merge): a later balance-sheet region\u2019s labelled \u201cTotal assets\u201d row replaces an earlier region\u2019s balancing-total assets (TE&L never overrides a printed TOTAL ASSETS); liability subtotals and sums merge across split regions; total assets is ALWAYS the assets side\u2019s own footing. RULE 8 (mirrored face, Q14/Q24): amounts print on the line ABOVE each caption (proved by placement, never by position alone); on a mirrored face the printed TOTAL EQUITY is the amount above the caption, read before any component-sum fallback; a section subtotal is the amount above its own caption (never the first amount in the block — PPE\u2019s 2,021,095,000 was taken as the NCA subtotal in Q24); a bare figure line below an amount-less caption belongs to the NEXT caption — no neighbour inheritance (Q14\u2019s loan line was paired with deferred taxation\u2019s 756,185,000). The mirrored-guard lesson: a positional guard must carry its shape\u2019s own proof (the caption\u2019s figure placement) — on split faces the bare line above \u201cTOTAL EQUITY AND LIABILITIES\u201d is the CURRENT-LIABILITIES subtotal\u2019s own figure and must be kept (fauji-cement, ittehad-chemicals, berger-paints, hinopak, tariq-glass regressed until the guard required the caption to carry no figure of its own and none below). RULE 10: bare-\u201cEQUITY\u201d and truncated \u201cshare capital and\u201d headings open the equity section; a grand-total caption closes the current section. ROUND 26 — G-14 scans ABOVE the heading too (Cherat; cured SNGP, Maple Leaf, Bank of Punjab, JS Bank, Abbott).'
         ],
         defects: [
-          'THE 18 PROVEN DEEP-REVIEW DEFECTS, HELD AS GUARDS (D1\u2013D18) — fix on sight, never re-introduce: D1 the loan gate must check whether the face is COMPLETE before deciding (an amount-less line means the face does not foot — N12/N36/N50). D2 the PDF and Excel paths apply the SAME loan rules to the same question — one decision, both paths. D3 stale ground truth never overrides a face-read rule. D4 a checker that passes wrong numbers is itself a defect — verification runs on the page\u2019s own text layer (G-4). D5/D14 the entity name never comes from an Association / Committee name or a banned-word fragment (N50 came out \u201cGroup Company\u201d). D6/D10 SOCE rows are NEVER summed — the closing is read, on both the PDF and Excel paths. D7 a loan is never counted twice when its reconciliation fails. D8 the \u201cTotal comprehensive income\u201d row is never added into the SOCE total (its profit and other income are already above it). D9 equity is read only AFTER it is known to exist — no crash, no empty result on a file with no equity. D11 a \u201cTotal\u201d row at the foot of the SOCE is never added into the movements. D12 only the CURRENT-year SOCE block decides — a prior-year block\u2019s closing never overwrites the current-year closing. D13 an unrecognised revenue caption is UNDECIDED, never silently zero. D15 an undetermined engagement never downloads a report claiming PBT is positive, and no zero report downloads. D16 one client\u2019s \u201cwhy chosen\u201d never leaks into the next client\u2019s report — the reason is regenerated from THIS entity\u2019s figures on every render. D17 a check that cannot catch a late tax line is no check — the levy/tax scan runs over the whole face above the candidate line. D18 performance materiality and clearly trivial are ROUNDED to whole rupees. Plus 34 further candidates from the deep review, each with its line number and proving file, hand-checked before any rule is built on them.'
+          'THE 18 PROVEN DEEP-REVIEW DEFECTS, HELD AS GUARDS — each one hand-proved by face-read + code line in the deep code review of 2026-12-07 (defect-benchmark-lessons.md; tool.js, 5,813 lines, 147 functions). The agent checks every file against all 18 before any figure is shown: fix on sight, never re-introduce.',
+          'D1 — EXCEL LOAN GATE NEVER CHECKS FACE COMPLETENESS. TRIGGER: the loan gate decides IN/OUT on an Excel file whose balance-sheet face carries an amount-less loan line, so the face does not foot — the gate at tool.js line ~4747 has no face-complete check and decides anyway. PROVED BY: N12, N36, N50 (all read wrong). RULE: before any loan verdict, the gate first proves the face is COMPLETE — it foots as printed; an amount-less loan line means the face does NOT foot, and the amount-less gates (round 25) decide instead. No verdict on an incomplete face.',
+          'D2 — PDF AND EXCEL LOAN PATHS USE DIFFERENT RULES FOR THE SAME DECISION. TRIGGER: the same loan question reaches the PDF reader in one file and the Excel reader in another, and the two paths apply different tests, so the answer depends on the file format. PROVED BY: deep code review — the two loan paths in tool.js diverge (face-read + code line). RULE: one loan decision, one rule set — the PDF and Excel paths apply the SAME loan rules (R1\u2013R5 and the amount-less gates) to the same question; a verdict that would differ by format is a defect, never a result.',
+          'D3 — THE MANIFEST STILL HOLDS OLD WRONG EQUITY IN ITS FIELDS. TRIGGER: a stored ground-truth field disagrees with the face, while the corrected figure survives only in a notes line — anything reading the field reads the wrong number. PROVED BY: deep code review — manifest fields vs the corrected values recorded only in notes. RULE: stale ground truth never overrides a face-read; a correction is written INTO the field it corrects — a number that lives only in a note is not stored at all.',
+          'D4 — THE HARNESS ITSELF IS FALSE. TRIGGER: a checker scores the engine against the stale/wrong stored field instead of the face, so it passes wrong numbers 100/100 and certifies the defect as correct. PROVED BY: deep code review — harness scoring against the manifest field (see D3). RULE: a checker that passes wrong numbers is itself a defect; verification always runs against the face on the page\u2019s own text layer (G-4), never against a stored field.',
+          'D5 — ENTITY NAME WRONG ON N50. TRIGGER: name extraction falls back to a generic fragment when the entity\u2019s real name cannot be picked, and prints that fragment as the entity. PROVED BY: N50 — the report named the entity \u201cGroup Company\u201d instead of the association\u2019s own name. RULE: the entity name is the entity\u2019s own legal name from the auditor\u2019s report addressee, the notes\u2019 legal-status definition, or the standalone name line — never a fragment, never a fallback label (root cause: D14).',
+          'D6 — EXCEL SOCE SUMS ROW NUMBERS. TRIGGER: the Excel SOCE closing is built by adding the statement\u2019s rows, despite the code\u2019s own \u201cnever sum\u201d rule — every subtotal and total row is counted twice. PROVED BY: deep code review — Excel SOCE path (face-read + code line). RULE: SOCE rows are NEVER summed, on any path; the closing is READ from the statement\u2019s own closing line.',
+          'D7 — FAILED LOAN RECONCILIATION DOUBLE-COUNTS THE LOAN. TRIGGER: the loan reconciliation fails, and the fallback adds the loan on top of a total that already contains it hidden inside — the loan enters equity twice, once in the hidden total and once separately. PROVED BY: deep code review — reconciliation failure path (face-read + code line). RULE: a loan is counted exactly once or not at all; when reconciliation fails, the loan stays OUT until a gate proves it IN — a failed check never becomes an addition.',
+          'D8 — SOCE TOTAL SUMS THE \u201cTOTAL COMPREHENSIVE INCOME\u201d ROW. TRIGGER: a SOCE total is assembled by adding rows, and the \u201cTotal comprehensive income\u201d row — whose profit and other comprehensive income already stand above it — is added again. PROVED BY: deep code review — SOCE total assembly (face-read + code line). RULE: the \u201cTotal comprehensive income\u201d row is never added into any SOCE total; it is a subtotal of rows already counted (companion to D6).',
+          'D9 — CRASH: EQUITY READ BEFORE IT IS KNOWN TO EXIST. TRIGGER: a file with no equity figure reaches tool.js line 3303, which reads equity before checking it exists — the whole engine falls over and returns zero figures for every benchmark. PROVED BY: deep code review — line 3303, file with no equity. RULE: existence is checked BEFORE any read; a missing figure makes that figure UNDECIDED and is reported in its own line — never a crash, never an all-zero result.',
+          'D10 — PDF SOCE HAS THE SAME SUMMING DEFECT AS EXCEL. TRIGGER: the PDF SOCE path builds its closing by adding rows, exactly as the Excel path did in D6. PROVED BY: deep code review — PDF SOCE path (face-read + code line). RULE: the never-sum rule binds every SOCE reader equally — PDF and Excel read the closing line; neither sums (companion to D2: one rule, both paths).',
+          'D11 — SOCE CLOSING \u201cTOTAL\u201d ROW SUMMED INTO MOVEMENTS. TRIGGER: a \u201cTotal\u201d row printed at the foot of the SOCE is treated as another movement and added into the movements above it. PROVED BY: deep code review — SOCE movement assembly (face-read + code line). RULE: a foot \u201cTotal\u201d row closes the SOCE; it is never a movement and is never added.',
+          'D12 — PRIOR-YEAR SOCE TOTAL OVERWRITES THE CURRENT-YEAR TOTAL. TRIGGER: the SOCE prints a prior-year block after (or beside) the current-year block, and the later-read prior-year closing replaces the current-year closing. PROVED BY: deep code review — SOCE block selection (face-read + code line). RULE: only the CURRENT-year SOCE block decides; a prior-year block is comparative information and never overwrites the current-year closing.',
+          'D13 — UNRECOGNISED REVENUE LINE SILENTLY WRITTEN AS ZERO. TRIGGER: the face carries a revenue caption the recogniser does not know, and the miss is written down as revenue = 0 instead of \u201cnot found\u201d — a real top line becomes a false zero and poisons every benchmark. PROVED BY: deep code review — revenue recogniser miss path (face-read + code line). RULE: an unrecognised revenue caption is UNDECIDED, never zero; the figure\u2019s own line tells the auditor it was not found, in plain words.',
+          'D14 — ASSOCIATION / COMMITTEE NAMES CAN NEVER BE PICKED. TRIGGER: the entity IS an association or committee, but the words of its own name sit on the name-picker\u2019s banned list, so its name can never be selected — the picker falls back to a fragment (the direct cause of D5 on N50). PROVED BY: N50. RULE: the banned-word list bars generic fragments, never an entity\u2019s own legal name; Association / Committee names are picked in full from the addressee or status note like any other name.',
+          'D15 — UNDETERMINED-BENCHMARK REPORT CLAIMS PBT IS POSITIVE, AND A ZERO REPORT DOWNLOADS. TRIGGER: the benchmark is UNDETERMINED (e.g. candidate-only PBT), yet the generated report still asserts PBT is positive and a report full of zeros downloads as if it were a result. PROVED BY: deep code review — report generation on the undetermined path (face-read + code line). RULE: an undetermined engagement downloads NOTHING that claims a benchmark or a positive PBT; outputs stay locked until a benchmark is actually determined — no zero report ever downloads.',
+          'D16 — ONE CLIENT\u2019S REASON LEAKS INTO THE NEXT CLIENT\u2019S REPORT. TRIGGER: state carried between engagements — the \u201cwhy this benchmark\u201d text written for one client is still in memory when the next client\u2019s report renders, and it prints there. PROVED BY: deep code review — report reason carried in shared state (face-read + code line). RULE: every render regenerates the reason from THIS entity\u2019s own figures; nothing from a previous engagement — reason, figure or name — survives into the next report.',
+          'D17 — BUILT-IN SELF-TEST CANNOT CATCH A LATER TAX LINE. TRIGGER: a tax or levy line printed AFTER the point the self-test scans, so a PBT taken above it is never challenged and the check passes a wrong figure. PROVED BY: deep code review — self-test scan range (face-read + code line). RULE: a check that cannot catch a late tax line is no check — the levy/tax scan runs over the WHOLE face above the candidate line, however late the tax line appears (companion to Family 5).',
+          'D18 — PERFORMANCE MATERIALITY / CLEARLY TRIVIAL NOT ROUNDED. TRIGGER: performance materiality and clearly trivial are computed as raw percentages of overall materiality, leaving fractional rupees in the reported thresholds. PROVED BY: deep code review — threshold computation (face-read + code line). RULE: performance materiality and clearly trivial are ROUNDED to whole rupees before they are shown, documented or downloaded — no fractional rupees, ever.',
+          'PLUS: 34 further candidates from the deep review, each with its line number and proving file, hand-checked before any rule is built on them — a candidate is not a rule until it is proved the same way these 18 were.'
         ],
         execution: [
           'FROM THE FINAL EXECUTION REPORT (full-volume re-read, 556 materiality references): materiality is a LIVE VALUE WITH A REVISION CASCADE, not a planning-stage number the rest of the audit merely reads — ISA 450 para 11 forces a re-assessment against ACTUAL results before any evaluation; a downward revision re-opens procedure design (ISA 330), sample sizes (ISA 530) and investigation thresholds (ISA 520); the evaluation conclusion feeds the opinion directly (ISA 700 para 11 \u2192 ISA 705).',
@@ -718,6 +737,294 @@
           'ISA 320 FINAL NOTES \u2014 THE 12 IMPROVEMENTS OVER THE EARLIER SUMMARY, ALL APPLIED: (1) planning materiality is NOT a floor (para 6) — a misstatement below it can still be material at completion; clearly trivial is an accumulation rule only. (2) Nature shapes PROCEDURE DESIGN, not only evaluation (para 6) — disclosure areas where nature matters (related-party notes, high-uncertainty estimates, segments) get extra procedures at planning time (ISA 330 input). (3) All FIVE A4 factors recorded for every benchmark choice. (4) Benchmark inputs include prior periods, period-to-date and budgets/forecasts; normalisation from PAST RESULTS (A6). (5) Profit before remuneration and tax for owner-managed entities with consistently nominal PBT (A9). (6) Public-sector branch: total cost or NET COST for programme activities; assets where the entity has custody of public assets (A10). (7) Specific-materiality triggers in THREE classes (A11): law/framework-sensitive items (related parties, management/TCWG remuneration, fair-value sensitivity with high estimation uncertainty); industry key disclosures (e.g. R&D for a pharmaceutical company); separately disclosed focus areas (segments, significant business combinations). (8) Revision triggers defined (A14): change in circumstances (e.g. disposal of a major part of the business), new information, change in understanding from further procedures, actual results substantially different from anticipated period-end results, final figures replacing draft figures — and a LOWER materiality MANDATORILY forces re-evaluation of performance materiality AND of the nature, timing and extent of further procedures. (9) Percentages are examples, never defaults (A8) — a percentage on PBT is normally HIGHER than one on revenue; higher or lower may be appropriate. (10) Documentation is a SHALL with exactly four items (para 14). (11) Users judged AS A GROUP (paras 2, 4) — reasonable knowledge, reasonable diligence, understanding that statements are audited to levels of materiality, recognition of estimation uncertainty; the effect on a specific individual user is never considered. (12) Performance materiality is NOT a mechanical calculation (A13) — it cites the understanding of the entity, prior-audit misstatements and current-period expectations; the firm range 55\u201370% (default 60%) is a proposal the auditor\u2019s judgement settles.'
         ]
       };
+
+      // =====================================================================
+      // HANDBOOK-DERIVED RULES — the agent’s own A-to-Z reading of the
+      // IAASB Handbook 2026 Edition, Volume 1 (agent-derived-rules-from-
+      // handbook.md): all 224 numbered rules, each with its exact paragraph
+      // reference (Section A: the four figures; B: evidence; C: ISA 320;
+      // D: qualitative flags; E: stop points), plus the 24 genuinely
+      // undecidable points of Section F. The agent consults these rules
+      // when extracting the four figures, when deciding evidence, when
+      // applying ISA 320 and when evaluating the qualitative flags.
+      // Where a Section F point applies and no owner policy covers it,
+      // the agent stops and reports NOT DETERMINABLE — it never simulates
+      // auditor judgement (E1, Preface para 19; ISA 200 paras 15(k), 18).
+      // =====================================================================
+      var HANDBOOK_RULES = {
+        "A1": { t: "The figures must be sourced from the financial statements: the structured representation of historical financial information communicating the entity's economic resources or obligations at a point in time (total assets, equity) or changes therein for a period (profit before tax, revenue)", r: "ISA 200, para 15(f)" },
+        "A2": { t: "\"Financial statements\" ordinarily means a complete set as determined by the applicable financial reporting framework, but the term can also cover a single financial statement — so the agent must first establish which it is dealing with; ISA 700, para 8.", r: "ISA 200, para 15(f); ISA 700, para 8" },
+        "A3": { t: "The opinion covers the complete set as defined by the framework — statement of financial position, statement of profit or loss / comprehensive income, statement of changes in equity, statement of cash flows, and notes — so the four figures are read from that set, not from anything outside it", r: "ISA 700, paras 8, A26" },
+        "A4": { t: "Disclosures are part of the financial statements whether they sit on the face of a statement, in the notes, or are incorporated by cross-reference — face and notes are both legitimate sources, and this part of the standards gives no hierarchy between them", r: "no hierarchy; ISA 200, para 15(f)" },
+        "A5": { t: "The applicable financial reporting framework must be identified before any figure is extracted or judged, because that identification is a required term of the engagement and a precondition of the audit", r: "ISA 210, paras 6(a), 10(d)" },
+        "A6": { t: "Framework acceptability is judged on: the nature of the entity; the purpose of the financial statements (general vs specific users); the nature of the statements (complete set vs single statement); and whether law or regulation prescribes the framework", r: "ISA 210, para A4" },
+        "A7": { t: "Every extracted amount is judged against what the framework requires for that item's amount, classification, presentation or disclosure; any difference is by definition a misstatement; ISA 450, para 4(a).", r: "ISA 200, para 15(i); ISA 450, para 4(a)" },
+        "A8": { t: "The four benchmark figures are categories of *reported* amounts: profit before tax, total revenue, gross profit, total expenses, total equity or net asset value — the agent reads reported figures from the statements, it does not construct its own versions of them", r: "ISA 320, para A5" },
+        "A9": { t: "Profit before tax means profit before tax from continuing operations — that is the benchmark form the standard names for profit-oriented entities", r: "from continuing operations; ISA 320, paras A5, A6, A8" },
+        "A10": { t: "Materiality — and therefore the figures feeding it — relates to the financial statements for the period being reported on; for a period longer or shorter than twelve months, that period's statements govern", r: "ISA 320, para A7" },
+        "A11": { t: "Under *corresponding figures*, prior-period amounts are an integral part of the current-period statements and are read only in relation to the current period — the current period is the primary period and its figures are the ones taken", r: "current period is the primary period; ISA 710, para 6(b)" },
+        "A12": { t: "Under *comparative financial statements*, each presented period is in scope and the opinion refers to each period — the agent must know which of the two comparative frameworks applies before deciding which period's figures to take", r: "ISA 710, paras 6(c), 15" },
+        "A13": { t: "Comparative information must agree with prior-period amounts or, where appropriate, have been restated — where a restated figure exists, the agent must not silently use the unrestated one", r: "restated; ISA 710, para 7(a)" },
+        "A14": { t: "Accounting policies in comparative information must be consistent with the current period, or a change properly accounted for and disclosed; a policy change is a comparability break to flag, not to absorb silently", r: "ISA 710, para 7(b)" },
+        "A15": { t: "Opening balances are the prior period's closing balances brought forward; the agent must determine whether they were correctly brought forward or appropriately restated, and whether they reflect appropriate accounting policies consistently applied", r: "ISA 510, paras 4(b), 6(a)–(b), 8" },
+        "A16": { t: "Group financial statements include the information of more than one entity or business unit through a consolidation process (consolidation, proportionate consolidation, equity method, combined statements under common control/management, aggregation of branches/divisions) — consolidated figures are therefore not the same population as a single entity's separate statements, and the agent must record which set it is reading", r: "not; ISA 600, para 14(k)" },
+        "A17": { t: "The consolidation process involves elimination of intra-group transactions and balances and the implications of differing reporting periods — a consolidated figure is an adjusted aggregate, never a face figure of one entity", r: "ISA 600, para A28" },
+        "A18": { t: "A single financial statement or specific element includes its related disclosures — the figure is the statement/element plus its relevant notes, not the bare line alone", r: "includes its related disclosures; ISA 805, para 6(c)" },
+        "A19": { t: "In a single-element engagement, some of the four figures may legitimately be absent (the subject may be only receivables, inventory, or a schedule of net tangible assets) — absence is not automatically an extraction failure", r: "ISA 805, Appendix 1" },
+        "A20": { t: "Summary financial statements are derived from the audited financial statements but contain less detail; summary figures are not the audited financial statements and must never be used as the source of the four figures", r: "summary figures are not the audited financial statements; ISA 810, paras 4(c), 16(f)" },
+        "A21": { t: "Analysis/highlight pages in an annual report are \"other information\", not financial statements (see Section B); ISA 720, para 12 (definitions, Part 7 digest).", r: "ISA 210, para A20; ISA 720, para 12" },
+        "A22": { t: "The financial statements must agree or reconcile with the underlying accounting records, including disclosures, whether the information comes from within or outside the general and subsidiary ledgers — a figure that cannot be tied to the records is not yet a usable figure", r: "ISA 330, paras 20(a), 30" },
+        "A23": { t: "Material journal entries and other adjustments made during preparation of the financial statements must be examined — a face figure produced by a closing adjustment is still a face figure, but the adjustment behind it is audit-relevant", r: "ISA 330, para 20(b)" },
+        "A24": { t: "A class of transactions, account balance or disclosure is *material* if omitting, misstating or obscuring information about it could reasonably be expected to influence users' economic decisions — this is the test for whether a figure area matters at all", r: "ISA 315 (Revised 2019), para A233" },
+        "A25": { t: "For material classes not determined to be significant classes, the agent must stand back and re-evaluate whether that determination remains appropriate — figures in material-but-not-significant classes still get substantive procedures; ISA 330, para 18.", r: "ISA 315, para 36; ISA 330, para 18" },
+        "B1": { t: "Audit evidence is information used in arriving at the conclusions on which the opinion is based, including information in the underlying accounting records and other information", r: "ISA 200, para 15(b)" },
+        "B2": { t: "Evidence is evaluated on two axes: sufficiency (quantity — affected by assessed risk and by quality) and appropriateness (quality — relevance and reliability); ISA 500, paras 5(b), 5(f).", r: "ISA 200, para 15(b); ISA 500, paras 5(b), 5(f)" },
+        "B3": { t: "More evidence does not compensate for poor-quality evidence; higher assessed risk requires more, or more persuasive, evidence; ISA 500, para A8.", r: "ISA 200, paras A36–A38; ISA 500, para A8" },
+        "B4": { t: "When using information produced by the entity, the agent must evaluate whether it is sufficiently reliable — obtaining evidence about its accuracy and completeness and whether it is sufficiently precise and detailed for the purpose", r: "accuracy and completeness; precise and detailed; ISA 500, para 9" },
+        "B5": { t: "An incomplete population undermines any test built on it; entity-produced information must be sufficiently complete and accurate before use", r: "ISA 500, para A60" },
+        "B6": { t: "Information prepared for other purposes (e.g. management performance measures) may not be precise enough to detect material misstatement — a summary or KPI figure is not automatically a substitute for the statement figure", r: "ISA 500, para A62" },
+        "B7": { t: "Reliability generalisations: evidence is more reliable when from independent external sources, when controls over its preparation are effective, when obtained directly by the auditor, when documentary rather than oral, and when from original documents rather than copies or digitised versions", r: "ISA 500, para A35" },
+        "B8": { t: "Relevance has a direction: evidence about one assertion is no substitute for evidence about another (e.g. inventory existence does not evidence valuation)", r: "ISA 500, paras A31–A32" },
+        "B9": { t: "Inquiry alone ordinarily does not provide sufficient evidence of the absence of material misstatement", r: "ISA 500, para A6" },
+        "B10": { t: "The absence of information (e.g. a refusal to provide a representation) can itself be audit evidence; ISA 200, paras A36–A38.", r: "ISA 500, para A5; ISA 200, paras A36–A38" },
+        "B11": { t: "If evidence from one source is inconsistent with another, or reliability is doubted, the agent must not silently resolve it: it must determine the modifications or additions to procedures needed and consider the effect on other aspects of the audit", r: "ISA 500, para 11" },
+        "B12": { t: "On doubt about the reliability of information, or indications of possible fraud (e.g. a possibly inauthentic or falsified document), the agent must stop using the figure and escalate for further investigation; ISA 240, para 22.", r: "ISA 200, para A29; ISA 240, para 22" },
+        "B13": { t: "A record or document that may not be authentic, or whose terms were modified without disclosure, must not be relied on; authenticity procedures are inquiries, direct third-party confirmation, an expert, or automated authenticity/integrity technology", r: "ISA 240, para 22; ISA 240, para A36" },
+        "B14": { t: "Written representations are important and necessary evidence but are never sufficient on their own; a representation is not a financial statement, an assertion, or a supporting record; ISA 240, paras A193–A194; ISA 250, para A16.", r: "never sufficient on their own; ISA 580, paras 7, A13; ISA 240, paras A193–A194; ISA 250, para A16" },
+        "B15": { t: "External confirmation is direct written evidence from a third party to the auditor; the auditor must control the process, perform alternative procedures for every non-response, and investigate exceptions", r: "ISA 505, paras 6(a), 7, 12, 14, 16" },
+        "B16": { t: "Negative confirmation may not be the sole substantive procedure for an assessed risk unless all four conditions in para 15 are met (low risk with evidence of effective controls; many small homogeneous items; very low expected exception rate; no reason to think recipients disregard requests)", r: "all four; ISA 505, para 15" },
+        "B17": { t: "Substantive analytical procedures require: suitability for the assertion; reliable data (judged by source, comparability, nature/relevance, and controls over preparation); an expectation precise enough to identify a potentially material misstatement; and a predetermined acceptable difference", r: "ISA 520, paras 5, 5(b), A12, A16" },
+        "B18": { t: "Analytical procedures must also be performed near the end of the audit to support the overall conclusion that the statements are consistent with the auditor's understanding of the entity", r: "ISA 520, para 6" },
+        "B19": { t: "Selective examination of specific items is not audit sampling: its results cannot be projected to the population and it provides no evidence about the remainder", r: "not; ISA 500, paras A63, A66" },
+        "B20": { t: "For estimates, evidence must come from one or more of: events up to the report date, testing how management made the estimate, or an auditor's point estimate/range; procedures must not be biased toward corroborative evidence or toward excluding contradictory evidence", r: "ISA 540, paras 18, 21, 29(a), 30" },
+        "B21": { t: "Evidence from a management's expert or an auditor's expert must be evaluated for competence, capabilities and objectivity before use; work that is not adequate must not be used until resolved by further work or additional procedures; ISA 620, paras 9, 10, 13, 14.", r: "ISA 500, para 8; ISA 620, paras 9, 10, 13, 14" },
+        "B22": { t: "The work of the internal audit function may be used only after evaluating objectivity support, competence, and a systematic and disciplined approach including quality control — and the external auditor keeps all significant judgements", r: "ISA 610, paras 15, 16, 18, 23, 24" },
+        "B23": { t: "Evidence is cumulative and iterative: evidence obtained may require modifying planned procedures, and an instance of fraud or error must never be assumed to be isolated", r: "ISA 330, paras A62–A64" },
+        "B24": { t: "Whether sufficient appropriate audit evidence has been obtained is a matter of professional judgement — the agent's extraction is never, by itself, that conclusion; ISA 220, para 32.", r: "ISA 500, para A10; ISA 220, para 32" },
+        "B25": { t: "Overreliance on automated tools and automation bias (favouring system output even when contradictory information raises questions) are named failure modes — the agent's output must be presented for critical assessment, never as an unchallengeable answer", r: "ISA 220, paras A35–A36" },
+        "C1": { t: "A misstatement (including an omission) is material if it, individually or in the aggregate, could reasonably be expected to influence the economic decisions of users taken on the basis of the financial statements", r: "ISA 320, para 2" },
+        "C2": { t: "Materiality judgements are made in light of surrounding circumstances and are affected by the size or nature of a misstatement, or a combination of both — amount alone never decides", r: "size or nature; ISA 320, para 2" },
+        "C3": { t: "Users are judged as a group, on their common financial information needs; the possible effect on specific individual users is not considered", r: "as a group; ISA 320, para 2" },
+        "C4": { t: "If the applicable framework discusses materiality, that discussion is the frame of reference; if it does not, the characteristics in para 2 are", r: "ISA 320, para 3" },
+        "C5": { t: "Determining materiality is a matter of professional judgement, affected by the auditor's perception of users' needs, assuming users have reasonable knowledge and diligence, understand statements are audited to levels of materiality, and recognise estimation uncertainty", r: "professional judgement; ISA 320, para 4" },
+        "C6": { t: "Planning materiality is not a floor: the materiality determined when planning does not necessarily establish an amount below which uncorrected misstatements will always be evaluated as immaterial; some misstatements may be material below materiality because of their circumstances (verified verbatim in the full text).", r: "not a floor; below; ISA 320, para 6" },
+        "C7": { t: "The nature of potential misstatements in disclosures is relevant to the *design* of audit procedures, not only to final evaluation — qualitative screening happens at planning, not only at completion", r: "disclosures; ISA 320, para 6" },
+        "C8": { t: "When establishing the overall audit strategy, the auditor shall determine materiality for the financial statements as a whole (requirement).", r: "shall; ISA 320, para 10" },
+        "C9": { t: "If particular classes of transactions, account balances or disclosures exist for which misstatements of lesser amounts could reasonably be expected to influence users' decisions, the auditor shall also determine the materiality level(s) for those particular classes (requirement).", r: "lesser amounts; shall also; ISA 320, para 10" },
+        "C10": { t: "The auditor shall determine performance materiality for assessing risks of material misstatement and determining the nature, timing and extent of further procedures (requirement).", r: "shall; ISA 320, para 11" },
+        "C11": { t: "Performance materiality is the amount(s) set at less than materiality for the financial statements as a whole to reduce aggregation risk to an appropriately low level; aggregation risk is the probability that the aggregate of uncorrected and undetected misstatements exceeds materiality", r: "at less than; aggregation risk; ISA 320, paras 9(a), 9(b)" },
+        "C12": { t: "Performance materiality is not a simple mechanical calculation: it involves professional judgement and is affected by the auditor's understanding of the entity (updated during risk assessment) and by the nature and extent of misstatements identified in previous audits and expected in the current period *No fraction or percentage for performance materiality appears anywhere in Volume 1.*", r: "not a simple mechanical calculation; ISA 320, para A13" },
+        "C13": { t: "Benchmark identification weighs five factors: (i) the elements of the financial statements; (ii) items users tend to focus on (e.g. profit, revenue, net assets); (iii) the nature of the entity, its life-cycle stage, industry and economic environment; (iv) ownership structure and how it is financed (a solely debt-financed entity → users emphasise assets and claims on them over earnings); (v) the relative volatility of the benchmark (all five verified verbatim).", r: "five factors; ISA 320, para A4" },
+        "C14": { t: "Recognised benchmarks: profit before tax, total revenue, gross profit, total expenses, total equity or net asset value; PBT from continuing operations is often used for profit-oriented entities; when PBT from continuing operations is volatile, gross profit or total revenues may be more appropriate", r: "when PBT from continuing operations is volatile, gross profit or total revenues may be more appropriate; ISA 320, para A5" },
+        "C15": { t: "Benchmark data ordinarily includes prior periods' results and positions, period-to-date results and position, and budgets or forecasts adjusted for significant changes in the entity's circumstances and in industry/economic conditions", r: "ISA 320, para A6" },
+        "C16": { t: "Where an exceptional decrease or increase makes profit unrepresentative, materiality may be determined using a normalised PBT from continuing operations based on past results", r: "normalised PBT from continuing operations based on past results; ISA 320, para A6" },
+        "C17": { t: "The percentage applied to a benchmark is professional judgement, and percentages relate to the benchmark (a PBT percentage is normally higher than a revenue percentage). The standard's only numbers are examples: 5% of PBT from continuing operations *may be appropriate* for a profit-oriented manufacturer; 1% of total revenue or total expenses *may be appropriate* for a not-for-profit; higher or lower percentages may be appropriate *The standard contains no default percentage and no waterfall.*", r: "examples; ISA 320, para A8" },
+        "C18": { t: "Where PBT from continuing operations is consistently nominal (e.g. an owner-managed business where the owner takes much of the profit as remuneration), profit before remuneration and tax may be the more relevant benchmark", r: "profit before remuneration and tax; ISA 320, para A9" },
+        "C19": { t: "Public sector: legislators and regulators are often the primary users and materiality is influenced by law, regulation or other authority; for programme activities, total cost or net cost may be appropriate benchmarks, and where the entity has custody of public assets, assets may be appropriate", r: "ISA 320, paras 10 (ref A3), A3; total cost or net cost; assets; ISA 320, para A10" },
+        "C20": { t: "Particular-class (lower) materiality indicators: (i) law, regulation or the framework affecting users' expectations on items such as related party transactions, remuneration of management and TCWG, and sensitivity analysis for fair value estimates with high estimation uncertainty; (ii) key industry disclosures (e.g. R&D for a pharmaceutical company); (iii) separately disclosed aspects users focus on (e.g. segments, a significant business combination)", r: "related party transactions, remuneration of management and TCWG, and sensitivity analysis for fair value estimates with high estimation uncertainty; ISA 320, para A11" },
+        "C21": { t: "Qualitative disclosures can themselves be material; relevant factors include the entity's circumstances (e.g. a significant business combination in the period), framework changes requiring new qualitative disclosures, and disclosures important because of the entity's nature (e.g. liquidity risk disclosures for a financial institution)", r: "ISA 320, para A2" },
+        "C22": { t: "In deciding whether particular classes exist, the views and expectations of TCWG and management may be obtained", r: "ISA 320, para A12" },
+        "C23": { t: "The auditor shall revise materiality (and any particular-class levels) if information becomes known during the audit that would have caused a different amount to be determined initially (requirement).", r: "shall revise; ISA 320, para 12" },
+        "C24": { t: "Revision triggers: a change in circumstances during the audit (e.g. a decision to dispose of a major part of the business), new information, or a change in the auditor's understanding — including where actual financial results are likely to be substantially different from the anticipated period-end results first used", r: "substantially different; ISA 320, para A14" },
+        "C25": { t: "If a lower materiality is concluded appropriate, the auditor shall determine whether performance materiality must be revised and whether the nature, timing and extent of further procedures remain appropriate (requirement).", r: "lower; shall; ISA 320, para 13" },
+        "C26": { t: "Before evaluating uncorrected misstatements, materiality must be reassessed against the entity's actual financial results; if the reassessed amount is lower, performance materiality and the appropriateness of further procedures must be reconsidered", r: "reassessed; ISA 450, paras 11, A15–A16" },
+        "C27": { t: "Materiality and audit risk are considered throughout the audit — in risk assessment (ISA 315), in determining further procedures (ISA 330), and in evaluating uncorrected misstatements and forming the opinion (ISA 450, ISA 700)", r: "throughout; ISA 320, paras 5, A1" },
+        "C28": { t: "Misstatements identified during the audit shall be accumulated, other than those that are clearly trivial (requirement).", r: "shall be accumulated; clearly trivial; ISA 450, para 5" },
+        "C29": { t: "\"Clearly trivial\" is not another expression for \"not material\": clearly trivial items are of a wholly different (smaller) order of magnitude, or of a wholly different nature, and are clearly inconsequential individually or in aggregate, judged by size, nature or circumstances; if there is any uncertainty whether an item is clearly trivial, it is not clearly trivial (verified verbatim).", r: "not; if there is any uncertainty whether an item is clearly trivial, it is not clearly trivial; ISA 450, para A2" },
+        "C30": { t: "The auditor *may* designate an amount below which misstatements would be clearly trivial and need not be accumulated — but an amount misstatement above or below that amount may still not be clearly trivial when judged by nature or circumstances *No amount, percentage or formula for this threshold appears anywhere in Volume 1.*", r: "ISA 450, para A3" },
+        "C31": { t: "\"Clearly trivial\" (ISA 450) and \"clearly inconsequential\" are different thresholds in different standards and must never be merged: clearly inconsequential is the fraud/NOCLAR communication carve-out; ISA 250, para 23; ISA 600, para 46(h).", r: "different thresholds in different standards; ISA 240, paras 56, 65; ISA 250, para 23; ISA 600, para 46(h)" },
+        "C32": { t: "Tolerable misstatement is the application of performance materiality to a particular sampling procedure, and may be the same amount or an amount lower than performance materiality (verified verbatim).", r: "the same amount or an amount lower than; ISA 530, paras 5(i), A3" },
+        "C33": { t: "Projected misstatement plus anomalous misstatement is the best estimate of population misstatement; if it exceeds tolerable misstatement, the sample provides no reasonable basis for conclusions about the population", r: "ISA 530, paras 14, A22" },
+        "C34": { t: "An anomaly may be excluded from projection only in extremely rare circumstances and only after additional procedures give a high degree of certainty it does not affect the remainder of the population; its uncorrected effect is still considered on top of the projection", r: "high degree of certainty; ISA 530, paras 5(e), 13, A19" },
+        "C35": { t: "A misstatement is a difference between the reported amount, classification, presentation or disclosure of an item and what the framework requires — including, under a fair presentation framework, adjustments the auditor judges necessary for fair presentation; misstatements arise from error or fraud", r: "or fraud; ISA 450, para 4(a)" },
+        "C36": { t: "If a misstatement is identified, the agent must evaluate whether it is indicative of fraud; fraud is unlikely to be an isolated occurrence", r: "indicative of fraud; ISA 450, paras 6, A7–A8" },
+        "C37": { t: "Strategy and plan must be reconsidered if the nature of identified misstatements suggests others may exist that could aggregate to material, or if the accumulated aggregate approaches materiality", r: "approaches; ISA 450, paras 7(a), 7(b), A9" },
+        "C38": { t: "Uncorrected misstatements are evaluated for materiality individually and in aggregate, considering size and nature relative to particular classes and the statements as a whole, the circumstances of occurrence, and the effect of uncorrected prior-period misstatements", r: "individually and in aggregate; and nature; ISA 450, para 12" },
+        "C39": { t: "Offsetting is restricted: a materially overstated revenue line keeps the statements materially misstated even if the earnings effect is offset by overstated expenses; offsetting within the same balance/class may be considered only after the risk of further undetected misstatements", r: "ISA 450, para A20" },
+        "C40": { t: "The cumulative effect of immaterial uncorrected prior-period misstatements may be material to the current period", r: "prior-period; ISA 450, para A24" },
+        "C41": { t: "Classification misstatements are judged qualitatively — by effect on covenants, line items/sub-totals and key ratios", r: "ISA 450, para A21" },
+        "C42": { t: "Component performance materiality is set by the group auditor to reduce aggregation risk for a component; where classes are disaggregated across components it shall be lower than group performance materiality, and the threshold for communicating component misstatements to the group auditor shall not exceed the amount regarded as clearly trivial for the group statements", r: "shall be lower than group performance materiality; shall not exceed; ISA 600, paras 14(a), 14(e), 14(m), 35, 36" },
+        "C43": { t: "Component performance materiality is not a simple mechanical calculation and need not be an arithmetical portion of group performance materiality; amounts may differ per component, are driven by the extent of disaggregation and by expectations about the nature, frequency and magnitude of component misstatements, and the aggregate of component amounts may exceed group performance materiality (verified verbatim).", r: "not a simple mechanical calculation; ISA 600, paras A116, A118–A119, A123" },
+        "C44": { t: "In a special-purpose audit, materiality judgements are based on the intended users' needs, not users as a group; a threshold agreed with intended users below which misstatements will not be corrected does not relieve the auditor from determining ISA 320 materiality", r: "intended users'; not; ISA 800, paras A10–A11" },
+        "C45": { t: "Materiality for a single financial statement or element may be lower than materiality for the complete set, and whole-set materiality must not be applied to an element", r: "lower; ISA 805, para A15" },
+        "C46": { t: "Materiality for other information is judged separately, on the same user group, by whether users would be influenced, with qualitative and quantitative considerations — it is not the ISA 320 amount", r: "other information; ISA 720, paras 12(b), A7" },
+        "C47": { t: "The audit documentation shall include, with the factors considered: (a) materiality for the financial statements as a whole; (b) particular-class level(s) if applicable; (c) performance materiality; (d) any revision of (a)–(c) as the audit progressed (requirement).", r: "shall; ISA 320, para 14" },
+        "C48": { t: "Documentation must also include the amount below which misstatements are regarded as clearly trivial, all accumulated misstatements and whether they were corrected, and the conclusion and basis on whether uncorrected misstatements are material individually or in aggregate", r: "ISA 450, para 16" },
+        "C49": { t: "Documentation must be sufficient for an experienced auditor with no previous connection to understand the procedures, results and evidence, significant matters, conclusions and significant judgements — oral explanations alone are not adequate support", r: "ISA 230, paras 8–11, A5" },
+        "D1": { t: "A below-materiality misstatement may be material because of its effect on: regulatory compliance; debt covenants or other contractual compliance; a wrong accounting policy choice immaterial now but likely material later; masking a change in earnings or other trends; key ratios used to evaluate financial position, results or cash flows; segment information; increasing management compensation (e.g. meeting bonus requirements); significance against known previous communications to users (e.g. forecast earnings); involvement of particular parties (e.g. external parties or related parties of management); omission of information not specifically required but important to users' understanding; and information in other parts of the annual report", r: "ISA 450, para A22" },
+        "D2": { t: "The A22 list is examples only; the presence of a circumstance does not automatically make the misstatement material — each case is judged", r: "not; ISA 450, para A22" },
+        "D3": { t: "Qualitative disclosure misstatements may be material by judgement — e.g. inadequate going-concern disclosures, an incorrect description of a significant accounting policy, an inadequate sensitivity description", r: "ISA 450, para A18" },
+        "D4": { t: "Misstatements may be material by nature individually or combined — e.g. persistent or pervasive errors, or several misstatements on the same matter collectively affecting users' understanding", r: "ISA 450, para A19" },
+        "D5": { t: "Fraud-related misstatements are considered even if not material in size; misleading disclosures (bias, or extensive duplicative/uninformative disclosures obscuring understanding) may themselves indicate fraud", r: "ISA 450, para A23" },
+        "D6": { t: "A misstatement is due to fraud only if the underlying action is intentional — this is what separates fraud from error", r: "intentional; ISA 240, para 4" },
+        "D7": { t: "Only two fraud types are relevant: fraudulent financial reporting and misappropriation of assets", r: "fraudulent financial reporting; misappropriation of assets; ISA 240, para 5" },
+        "D8": { t: "Fraud risk factors are considered under three conditions: incentives/pressures, opportunities, attitudes/rationalisations", r: "incentives/pressures, opportunities, attitudes/rationalisations; ISA 240, Appendix 1" },
+        "D9": { t: "A fraud risk factor's presence does not necessarily mean fraud exists — factors are those that have often been present where frauds occurred; the Appendix 1 factors are examples, not exhaustive, and their order reflects neither importance nor frequency", r: "not; ISA 240, para A25; ISA 240, Appendix 1 preamble; para A26" },
+        "D10": { t: "Fraud materiality is qualitative and quantitative: fraud by senior management or a public official is ordinarily qualitatively material regardless of amount (who did it)", r: "and; senior management or a public official; ISA 240, paras 8, A11(a)" },
+        "D11": { t: "Fraud may also be qualitatively material because of why it was done — to manage KPIs to meet market expectations, maximise compensation, comply with debt covenants, or manipulate a public-sector budget/surplus", r: "why; ISA 240, para A11(b)" },
+        "D12": { t: "Fraud qualitative circumstances include involvement of TCWG, management, related or third parties, and effects on legal/regulatory compliance and debt-covenant compliance; quantitative circumstances include effects on KPIs (EPS, net income, working capital) feeding senior-management compensation and effects across multiple periods", r: "ISA 240, paras A166–A170" },
+        "D13": { t: "Management override of controls is always a risk of material misstatement due to fraud at the financial-statement level, irrespective of the assessed level of that risk", r: "Management override of controls is always; ISA 240, para 40" },
+        "D14": { t: "The override response is mandatory regardless of risk assessment: test the appropriateness of journal entries and other adjustments (including evidence of completeness of the journal-entry population, and period-end entries), review estimates for bias, and evaluate the business rationale of significant unusual transactions", r: "journal entries and other adjustments; ISA 240, paras 47–52, A140–A143" },
+        "D15": { t: "A presumption of fraud risk in revenue recognition must be applied, and the agent must determine which revenue types, transactions or assertions it attaches to; rebuttal is exceptional, fact-specific, and must be documented with reasons", r: "presumption of fraud risk in revenue recognition; ISA 240, paras 41, A119–A125, 68(d)" },
+        "D16": { t: "Assessed fraud risks are treated as significant risks; controls addressing them must be identified and their design and implementation evaluated", r: "significant risks; ISA 240, para 39(b)" },
+        "D17": { t: "Responses to fraud risks must incorporate an element of unpredictability and must not be biased toward corroborating management's assertions", r: "unpredictability; ISA 240, paras 42–43" },
+        "D18": { t: "Appendix 1 — fraudulent financial reporting, incentives/pressures: financial stability/profitability threatened (declining margins, rapid change, declining demand, operating losses making bankruptcy/foreclosure/takeover imminent, recurring negative operating cash flows while reporting earnings, rapid/unusual growth vs peers, new regulatory requirements); excessive pressure to meet third-party expectations (analyst/investor/creditor expectations, need for financing to stay competitive, marginal ability to meet listing or covenant requirements, pending transactions hurt by poor results); management/TCWG personal financial situation threatened (significant financial interests, contingent compensation, personal guarantees); excessive pressure to meet TCWG targets; public-sector spending-limit pressure", r: "incentives/pressures; ISA 240, Appendix 1, A" },
+        "D19": { t: "Appendix 1 — fraudulent financial reporting, opportunities: significant related-party transactions outside the ordinary course or with unaudited related entities; significant subjective estimates; significant unusual/complex transactions near period-end; significant operations in differing environments or tax havens without clear justification; unjustified business intermediaries; side agreements modifying revenue contracts; domination of management by one person/small group without compensating controls; ineffective TCWG oversight; complex/unstable structure or IT environment; high turnover of senior management, counsel or TCWG; inadequate monitoring of internal control, inadequate fraud-risk management (including no whistleblower programme), high turnover or ineffective accounting/IT/internal-audit personnel, ineffective accounting and information systems", r: "opportunities; ISA 240, Appendix 1, A" },
+        "D20": { t: "Appendix 1 — fraudulent financial reporting, attitudes/rationalisations: no culture of honesty/ethics; non-financial management excessively involved in policy selection or significant estimates; known history of law violations or fraud claims (including corruption, bribery, money laundering); excessive interest in stock price or earnings trend; commitments to aggressive/unrealistic forecasts; high risk tolerance, lifestyle or personal-financial problems of management/TCWG; materially false/misleading statements in other information; failure to remedy known significant deficiencies timely; interest in minimising reported earnings for tax; aggressive M&A valuation assumptions; rationalising revenue-recognition or impairment assumptions; low morale; owner-manager not distinguishing personal and business transactions; shareholder disputes in closely held entities; recurring attempts to justify marginal or inappropriate accounting on the basis of materiality; strained auditor relationship (frequent disputes, unreasonable demands, access restrictions, domineering behaviour)", r: "attitudes/rationalisations; recurring attempts to justify marginal or inappropriate accounting on the basis of materiality; ISA 240, Appendix 1, A" },
+        "D21": { t: "Appendix 1 — misappropriation of assets, incentives/pressures: personal financial obligations of personnel with access to cash or theft-susceptible assets; adverse entity–employee relationships for such personnel (known/anticipated layoffs, compensation or benefit changes, rewards inconsistent with expectations)", r: "incentives/pressures; ISA 240, Appendix 1, B" },
+        "D22": { t: "Appendix 1 — misappropriation of assets, opportunities: large cash on hand/processed; small, high-value or high-demand inventory; easily convertible assets (bearer bonds, diamonds, computer chips); small, marketable fixed assets lacking ownership identification; inadequate segregation of duties or independent checks; inadequate oversight of senior-management expenses and of employees responsible for assets or remote locations; inadequate applicant screening, asset record-keeping, authorisation systems, physical safeguards, reconciliations, transaction documentation (e.g. return credits), mandatory vacations, IT-access controls and event-log review, and supplier controls (fictitious/unvetted suppliers, kickbacks); public-sector trust funds and taxes/grants revenue susceptible to manipulation", r: "opportunities; ISA 240, Appendix 1, B" },
+        "D23": { t: "Appendix 1 — misappropriation of assets, attitudes/rationalisations: disregard for monitoring or reducing misappropriation risk; disregarding controls by overriding them or failing to remediate known deficiencies; behaviour indicating displeasure with the entity; behaviour/lifestyle changes suggesting assets have been misappropriated; tolerance of petty theft; rationalising misappropriation in a downturn by intending to repay", r: "attitudes/rationalisations; ISA 240, Appendix 1, B" },
+        "D24": { t: "Circumstances indicative of fraud (Appendix 3): inconsistent, vague or implausible responses; unsupported or unauthorised balances/transactions; transactions not recorded completely, timely or properly; last-minute adjustments significantly affecting results; missing or altered documents; missing approvals; signature discrepancies; photocopies where originals are expected; significant unexplained reconciliations; receivables growing faster than revenue; confirmation discrepancies; missing inventory or assets; missing electronic evidence contrary to retention policy; denial of access to records, facilities, people or IT; undue time pressure or intimidation; unwillingness to facilitate automated-tool access, correct a material misstatement, revise disclosures, address control deficiencies, allow confirmations, or provide written representations; extensive suspense-account use; policies at variance with industry norms; frequent estimate changes without changed circumstances; tolerance of code violations; earnings–lifestyle discrepancy; anonymous fraud allegations; employee access beyond authorised duties; controls or audit logs switched off", r: "ISA 240, Appendix 3" },
+        "D25": { t: "Unusual significant transactions flag fraud when they show: overly complex form, no TCWG discussion or inadequate documentation, emphasis on accounting treatment over economics, non-consolidated related parties/SPEs not reviewed by TCWG, no logical rationale, or previously unidentified or substance-less related parties", r: "ISA 240, para A153" },
+        "D26": { t: "Indicators of possible management bias in estimates must be flagged and, if identified, accounting estimates re-evaluated as a whole", r: "as a whole; ISA 240, paras 50–51" },
+        "D27": { t: "Any allegation of fraud from any internal or external party is treated as suspected fraud once it comes to attention", r: "ISA 240, para A10" },
+        "D28": { t: "Fraud ordinarily also constitutes non-compliance with laws and regulations — a fraud flag must also trigger the ISA 250 workflow", r: "ISA 240, para 14" },
+        "D29": { t: "Two tiers of law: for laws generally recognised to have a direct effect on material amounts/disclosures (e.g. tax, pension), sufficient appropriate evidence of compliance must be obtained; for other laws, responsibility is limited to specified procedures — inquiry of management/TCWG and inspection of correspondence with licensing or regulatory authorities", r: "direct effect; other; ISA 250, paras 6(a)–(b), 11(a)–(b), 14–15" },
+        "D30": { t: "If no identified or suspected non-compliance exists, no compliance procedures beyond paras 13–17 are required", r: "ISA 250, para 18" },
+        "D31": { t: "Non-compliance indicators: investigations by regulatory/government bodies or payment of fines/penalties; payments for unspecified services or loans to consultants, related parties, employees or government employees; apparently excessive sales commissions or agents' fees; purchases significantly above or below market price; unusual cash payments, cashiers' cheques payable to bearer, or transfers to numbered bank accounts; unusual transactions with companies in tax havens; payments for goods/services to a country other than the country of origin; payments without proper exchange-control documentation; an information system failing to provide an adequate audit trail; unauthorised or improperly recorded transactions; adverse media comment", r: "ISA 250, para A18" },
+        "D32": { t: "Categories of law to map flags against include fraud, corruption and bribery; money laundering, terrorist financing and proceeds of crime; securities markets and trading; banking and financial products/services; data protection; tax and pension; environmental protection; public health and safety", r: "ISA 250, para A6" },
+        "D33": { t: "Non-compliance may also surface through reading minutes, inquiry of management and in-house/external legal counsel on litigation, claims and assessments, substantive tests of details, or a whistleblower alert", r: "ISA 250, paras A15, A17" },
+        "D34": { t: "The possible financial-statement effect of non-compliance must be evaluated across: potential fines, penalties and damages; threat of expropriation of assets; enforced discontinuation of operations; litigation; required disclosure; and whether fair presentation is called into question", r: "ISA 250, para A19" },
+        "D35": { t: "Detection of non-compliance, regardless of materiality, may affect consideration of the integrity of management, TCWG or employees, and therefore reliance on their figures and representations", r: "regardless of materiality; ISA 250, para A3" },
+        "D36": { t: "On identification or suspicion, the nature of the act and the circumstances must be understood and further information obtained to evaluate the possible effect on the financial statements; other audit aspects — including risk assessment and the reliability of written representations — must be re-evaluated", r: "ISA 250, paras 19, 22" },
+        "D37": { t: "A related party is as defined in the framework; where the framework has minimal or no requirements, it includes a person/entity with control or significant influence over the entity, an entity the reporting entity controls or influences, and an entity under common control", r: "ISA 550, para 10(b)" },
+        "D38": { t: "A special-purpose entity may be a related party because the entity may in substance control it while owning little or none of its equity", r: "ISA 550, para A7" },
+        "D39": { t: "Related-party classification can change the figures themselves: e.g. a property sale to a controlling shareholder above/below fair value accounted for as profit or loss may in substance be a capital contribution/return or a dividend, changing PBT and equity", r: "ISA 550, para A2" },
+        "D40": { t: "Very substantial revenue from undisclosed related parties can make the statements misleading even under a compliance framework", r: "ISA 550, para A3" },
+        "D41": { t: "Identified significant related-party transactions outside the normal course of business shall be treated as giving rise to significant risks (verified verbatim).", r: "significant related-party transactions outside the normal course of business shall be treated as giving rise to significant risks; ISA 550, para 18" },
+        "D42": { t: "Related-party significance to users may depend not solely on the recorded amount but on the nature of the relationship and the circumstances", r: "not solely on the recorded amount; ISA 550, para A46" },
+        "D43": { t: "The agent must remain alert, when inspecting records and documents, for arrangements indicating undisclosed related parties — in particular bank and legal confirmations, shareholder/TCWG minutes, tax returns, regulatory filings, shareholder registers, conflict-of-interest statements, contracts with key management, significant non-ordinary contracts, renegotiated contracts, internal audit reports and regulator filings", r: "ISA 550, paras 15, A22" },
+        "D44": { t: "Conditions indicating undisclosed related parties: complex structures; special-purpose entities used for off-balance-sheet transactions; inadequate information systems Arrangements to flag: participation in unincorporated partnerships, service agreements outside the normal course, guarantees/guarantor relationships", r: "ISA 550, para A9; ISA 550, para A23" },
+        "D45": { t: "Transactions outside the normal course to flag: complex equity transactions/restructurings; transactions with offshore entities in weak-law jurisdictions; leasing or management services for no consideration; sales with unusually large discounts or returns; circular arrangements (e.g. sale with a repurchase commitment); contracts whose terms change before expiry", r: "no consideration; ISA 550, para A25" },
+        "D46": { t: "Dominant influence flags: the related party vetoed significant business decisions; significant transactions are referred to it for final approval; there is little or no debate on its proposals; transactions involving it (or a close family member) are rarely independently reviewed or approved; it founded the entity and continues to lead its management; associated indicators: unusually high turnover of senior management or professional advisers, business intermediaries without clear justification, excessive participation in selecting accounting policies or determining significant estimates", r: "ISA 550, para A29; ISA 550, para A30" },
+        "D47": { t: "Fraud-risk patterns in related-party work: fictitious transaction terms; assets transferred to/from management significantly above or below market value; complex SPE transactions structured to misrepresent financial position or performance Business-rationale defects: overly complex transactions, unusual terms (prices, interest, guarantees, repayment), no apparent logical business reason, previously unidentified related parties, unusual processing Absence of authorisation for a significant outside-normal-course transaction, without rational explanation, may indicate fraud or error risk", r: "ISA 550, para A19; ISA 550, para A38; ISA 550, para A40" },
+        "D48": { t: "For significant outside-normal-course related-party transactions, the underlying contracts must be inspected and evidence obtained that the transactions were appropriately authorised and approved; an arm's-length assertion by management requires sufficient appropriate evidence", r: "ISA 550, paras 23, 24" },
+        "D49": { t: "Fraud risk factors identified in related-party work, including dominant influence, must be carried into the ISA 240 fraud risk assessment", r: "ISA 550, para 19" },
+        "D50": { t: "A deficiency exists when a control is designed, implemented or operated so it cannot prevent, or detect and correct, misstatements on a timely basis, or when such a control is missing", r: "ISA 265, para 6(a)" },
+        "D51": { t: "A significant deficiency is a deficiency or combination of deficiencies that, in the auditor's professional judgement, is of sufficient importance to merit the attention of TCWG", r: "ISA 265, para 6(b)" },
+        "D52": { t: "Significance does not depend only on whether a misstatement actually occurred, but also on the likelihood one could occur and its potential magnitude — a significant deficiency may exist with no identified misstatement; scoring factors include likelihood, susceptibility of the related asset/liability to loss or fraud, subjectivity/complexity of estimated amounts, amounts exposed, volume of activity, importance of the controls to financial reporting, cause and frequency of exceptions, and interaction with other deficiencies", r: "no; ISA 265, para A5; ISA 265, para A6" },
+        "D53": { t: "Indicators of significant deficiencies: evidence of an ineffective control environment (e.g. significant transactions in which management is financially interested not appropriately scrutinised by TCWG); identified management fraud, material or not, not prevented by internal control; management failure to implement remedial action on previously communicated significant deficiencies; absence of an entity risk-assessment process where one would ordinarily be expected; an ineffective risk-assessment process; ineffective response to identified significant risks; misstatements detected by the auditor's procedures that internal control did not prevent or detect and correct; restatement of previously issued financial statements for a material misstatement due to error or fraud; evidence of management's inability to oversee preparation of the financial statements", r: "ISA 265, para A7" },
+        "D54": { t: "Individually non-significant deficiencies affecting the same balance, disclosure, assertion or component must be aggregated — their combination may constitute a significant deficiency", r: "aggregated; ISA 265, para A8" },
+        "D55": { t: "Confirmation exceptions may indicate a deficiency in internal control over financial reporting; a material misstatement detected by the auditor's procedures is a strong indicator of a significant deficiency", r: "ISA 505, para A21; ISA 330, paras A41–A42" },
+        "D56": { t: "An accounting estimate is a monetary amount whose measurement is subject to estimation uncertainty — figures containing estimates are not precise observed amounts; estimate examples inside the four figures include inventory obsolescence, depreciation, expected credit losses, litigation outcomes, impairment, warranties, retirement benefits, share-based payments, business-combination fair values/goodwill and long-term contract revenue", r: "ISA 540, paras 12(a), A1, A14" },
+        "D57": { t: "The size of an estimate's recognised amount alone is not an indicator of its susceptibility to misstatement — an estimate may be understated", r: "ISA 540, para A73" },
+        "D58": { t: "Estimation uncertainty, complexity and subjectivity are the inherent-risk factors to score for every estimate; greater estimation uncertainty produces higher risk of material misstatement and requires more persuasive evidence", r: "ISA 540, paras 16(a)–(b); ISA 540, para A113" },
+        "D59": { t: "An assumption is significant if a reasonable variation in it would materially affect the estimate's measurement", r: "materially; ISA 540, para A42" },
+        "D60": { t: "Management-bias indicators to flag: changes in an estimate or method based on a subjective assessment of changed circumstances; selection or development of assumptions or data yielding a management-favourable point estimate; a pattern of optimism or pessimism, or point estimates consistently trending to the favourable end of the auditor's reasonable range; also method/assumption/data changes not based on new circumstances or information, and inconsistent significant assumptions", r: "ISA 540, paras A133–A134; ISA 540, para A95" },
+        "D61": { t: "Bias indicators are not themselves misstatements; but management judgements on estimates, even if individually reasonable, must be evaluated as possible bias indicators — and where there is intention to mislead, the bias is fraudulent", r: "ISA 540, paras 32, A134" },
+        "D62": { t: "Misstatement quantification for estimates: if the auditor's point estimate differs from management's, the difference is the misstatement; if management's point is outside the auditor's range, the misstatement is the difference to the nearest range point", r: "nearest; ISA 540, para A139" },
+        "D63": { t: "The auditor must determine whether estimates and related disclosures are reasonable in the framework's context, or are misstated; under a fair presentation framework, higher estimation uncertainty may make additional disclosures necessary, and omitting them may mean the statements are materially misstated", r: "ISA 540, para 35; ISA 540, para A143" },
+        "D64": { t: "General purpose financial statements are prepared on the going concern basis unless management intends to liquidate or cease operations, or has no realistic alternative", r: "ISA 570, para 2" },
+        "D65": { t: "A material uncertainty exists where the magnitude of potential impact and the likelihood of the events or conditions are such that, unless management's plans mitigate them, the entity may be unable to realise its assets and discharge its liabilities in the normal course and continue for the foreseeable future", r: "material uncertainty; ISA 570, para 10" },
+        "D66": { t: "Events or conditions may cast significant doubt individually or collectively, and the indicator list is not all-inclusive — absence of all listed indicators does not prove the absence of significant doubt", r: "individually or collectively; not all-inclusive; ISA 570, para A7" },
+        "D67": { t: "Financial indicators (each is a flag): net liability or net current liability position; fixed-term borrowings approaching maturity without realistic prospects of renewal or repayment, or excessive reliance on short-term borrowings to finance long-term assets; indications of withdrawal of financial support by creditors; recurring negative operating cash flows or inability to generate operating cash flows; adverse key financial ratios; substantial operating losses or significant deterioration in the value of assets used to generate cash flows; arrears or discontinuance of dividends; inability to pay creditors on due dates; non-compliance or marginal ability to meet debt repayment, covenant or loan-agreement terms; change from credit to cash-on-delivery terms with suppliers; inability to obtain financing for essential investment; liquidity risk from maturity mismatch of financial assets and liabilities", r: "ISA 570, para A7" },
+        "D68": { t: "Operating indicators: management intention to liquidate or cease operations; loss of key personnel or management without replacement; significant declines in customer demand; loss of a major market, significant customer(s), franchise, licence or principal supplier(s); labour difficulties; shortages of important supplies; emergence of a highly successful competitor", r: "ISA 570, para A7" },
+        "D69": { t: "Other indicators: significant or sustained business interruption from cyber attack; non-compliance or marginal ability to meet capital or statutory/regulatory requirements; pending litigation or contingent liabilities that may produce claims the entity is unlikely to satisfy; adverse changes in law, regulation or government policy (including sustainability matters); substantial decrease in share price; significant exposures to volatile markets (exchange rates, commodities, equities, interest rates); uninsured or underinsured catastrophe losses; war, civil unrest, disease outbreaks or climate physical risks", r: "ISA 570, para A7" },
+        "D70": { t: "Smaller-entity indicators: lender support ceasing, loss of a principal supplier, major customer, key employee, or a licence/franchise/legal right Recurring negative operating cash flows and covenant pressure are also fraud incentives/pressures", r: "ISA 570, para A15; ISA 570, para A8" },
+        "D71": { t: "Going-concern identification comes before considering mitigating factors in management's plans; procedures must not be biased toward corroborative evidence; the auditor remains alert throughout the audit for events or conditions management has not identified", r: "before; ISA 570, paras 11, 13, 14, 18" },
+        "D72": { t: "If a material uncertainty exists and disclosure is adequate, the opinion is unmodified with a \"Material Uncertainty Related to Going Concern\" section; if disclosure is inadequate, a qualified or adverse opinion is required If the going concern basis itself is inappropriate, the opinion is adverse regardless of disclosure Even where no material uncertainty exists, the adequacy of disclosures about identified events or conditions (including significant judgements of no material uncertainty) must be evaluated", r: "ISA 570, paras 35, 36; adverse regardless of disclosure; ISA 570, paras 38(a), A95; ISA 570, para 32" },
+        "D73": { t: "Version stop: ISA 570 (Revised 2024) applies to periods beginning on or after 15 December 2026; its reporting requirements must not be presented as applicable to earlier periods", r: "15 December 2026; ISA 570, paras 8, 34" },
+        "D74": { t: "Frameworks ordinarily identify two types of subsequent events: those providing evidence of conditions that existed at the date of the financial statements (adjusting), and those providing evidence of conditions that arose after that date (non-adjusting)", r: "existed at; arose after; ISA 560, para 2" },
+        "D75": { t: "Three date zones carry different workflows: financial-statement date → auditor's report date (active procedures); report date → issuance (no obligation to perform procedures, but known facts trigger the amendment workflow); after issuance (action to seek to prevent reliance)", r: "ISA 560, paras 5–17" },
+        "D76": { t: "Procedures in the first zone must cover the period to the report date (or as near as practicable) and include understanding management's identification procedures, inquiry of management/TCWG, reading post-period minutes, and reading the latest subsequent interim financial statements; every identified event must be recorded as appropriately adjusted or disclosed under the framework, not merely noted", r: "adjusted or disclosed; ISA 560, paras 7, 8, 9" },
+        "D77": { t: "Inquiry items to flag: new commitments, borrowings or guarantees; asset sales or acquisitions occurred or planned; capital increases, debt issuance, merger or liquidation agreements; assets appropriated or destroyed (fire, flood); contingency developments; unusual accounting adjustments made or contemplated; events questioning accounting policies including the going-concern basis; events relevant to the measurement of estimates or provisions; events relevant to the recoverability of assets", r: "ISA 560, para A9" },
+        "D78": { t: "If management amends the statements after the report date, procedures extend to the new report date and the new report must not be dated earlier than approval of the amended statements; if management does not amend when the auditor believes amendment is needed and the report has not been provided, the opinion must be modified", r: "ISA 560, paras 11, 13(a), 15" },
+        "D79": { t: "TCWG communication flag (ISA 260): significant qualitative aspects of accounting practices, significant difficulties encountered (delays, unavailability or unwillingness to provide information, unreasonably brief time allowed, extensive unexpected effort, restrictions imposed by management, unwillingness to make or extend a going-concern assessment), significant matters discussed with management, and requested written representations are communicated to TCWG, in writing where oral communication would not be adequate", r: "TCWG communication flag (ISA 260):; ISA 260, paras 15, 16, 21, 23, A21" },
+        "D80": { t: "Opening-balance flag (ISA 510): an initial engagement (prior period unaudited or audited by a predecessor) carries opening-balance risk; if opening balances contain a misstatement materially affecting the current period that is not appropriately accounted for or disclosed, a qualified or adverse opinion follows", r: "Opening-balance flag (ISA 510):; ISA 510, paras 4(a), 10, 11, 12, 13" },
+        "D81": { t: "Confirmation flags (ISA 505): management refusal to allow a confirmation request may indicate a fraud risk factor and its reasonableness must be evidenced; an unreliable response may indicate a fraud risk factor and require revising risk assessments; a non-response pattern (fewer or more responses than anticipated) may indicate a previously unidentified fraud risk factor", r: "Confirmation flags (ISA 505):; ISA 505, paras A8–A9, A17, A19" },
+        "D82": { t: "Sampling flags (ISA 530): the nature and cause of every deviation or misstatement must be investigated; deviations or misstatements sharing a common feature (transaction type, location, product line, period) may be intentional and indicate possible fraud, and procedures may be extended to all population items with that feature", r: "Sampling flags (ISA 530):; ISA 530, paras 12, 15, A17" },
+        "D83": { t: "Analytical flags (ISA 520): fluctuations or relationships inconsistent with other information, or differing from expected values by a significant amount, must be investigated — inquiry of management, evidence relevant to management's responses, and other procedures as necessary; overall-conclusion analytics may reveal a previously unrecognised risk requiring a revised risk assessment", r: "Analytical flags (ISA 520):; ISA 520, paras 7, A18, A21" },
+        "D84": { t: "Other-information flag (ISA 720): a material inconsistency between other information and the financial statements, or between other information and the auditor's knowledge, is a flag requiring discussion with management and, if necessary, further procedures; the auditor remains alert for other information that appears materially misstated even where unrelated to the statements or the auditor's knowledge; an uncorrected material misstatement of other information obtained before the report date is described in the report", r: "Other-information flag (ISA 720):; ISA 720, paras 11, 12(b), 14, 15, 16, 18, 22(e)(ii)" },
+        "D85": { t: "Comparative/restatement flags (ISA 710): a prior-period modified opinion whose matter is unresolved requires modification of the current-period opinion for corresponding figures, even if the matter is irrelevant to current figures, because of comparability; prior period audited by a predecessor, or not audited, each require specified Other Matter statements", r: "Comparative/restatement flags (ISA 710):; ISA 710, paras 11, 12, 13, 14, 17, 19, A4" },
+        "D86": { t: "Group flags (ISA 600): component auditors must communicate related parties not previously identified, going-concern events or conditions, non-compliance, corrected and uncorrected misstatements above the communicated threshold, indicators of possible management bias, control deficiencies, and fraud or suspected fraud (except matters clearly inconsequential to the component information); the group auditor must evaluate whether management's judgements in the consolidation process indicate possible management bias", r: "Group flags (ISA 600):; ISA 600, paras 31, 32, 38(c)–(d), 46, 56, A107, A145" },
+        "D87": { t: "Reporting flags (ISA 705/706): a material misstatement relating to qualitative disclosures requires explanation in the Basis for Opinion section of how the disclosures are misstated; non-disclosure of required information is itself a material-misstatement flag; an Emphasis of Matter paragraph is never a substitute for a required modification or for a key audit matter; ISA 706, paras 8, A7.", r: "Reporting flags (ISA 705/706):; ISA 705, paras 21, 22, 23; ISA 706, paras 8, A7" },
+        "D88": { t: "Special-purpose flag (ISA 800): use of a special purpose framework is a mandatory flag — the report must include an Emphasis of Matter paragraph alerting users that the statements are prepared under a special purpose framework and may not be suitable for another purpose", r: "Special-purpose flag (ISA 800):; ISA 800, para 14" },
+        "D89": { t: "Risk-assessment flags (ISA 315): risks are assessed by likelihood and magnitude together, on the spectrum of inherent risk; a risk is a significant risk when its inherent-risk assessment is close to the upper end of the spectrum, or when another ISA requires it to be treated as one (fraud risks under ISA 240 para 39(b); significant outside-normal-course related-party transactions under ISA 550 para 18)", r: "Risk-assessment flags (ISA 315):; likelihood and magnitude; significant risk; ISA 315, paras 5, 12(l), 31, 32, A208–A214" },
+        "D90": { t: "Engagement-level flags (ISA 200/210/220): conditions indicating possible fraud (professional skepticism duty); areas where inherent limitations bite hardest: fraud involving senior management or collusion, related-party completeness, non-compliance, going concern; a request to change the engagement to a lower level of assurance to avoid a qualified opinion or disclaimer; difficulties accessing records, facilities or people, lack of cooperation, undue pressure; information surfacing late that would have caused the firm to decline the engagement", r: "Engagement-level flags (ISA 200/210/220):; ISA 200, para 17; ISA 200, paras A55–A62; ISA 210, paras A31–A33; ISA 220, para A35; ISA 220, para 24" },
+        "E1": { t: "The master stop rule.. The nature of the International Standards requires the exercise of professional judgement; where a point requires it, the agent stops and hands the point to the auditor — it does not simulate the judgement; ISA 200, paras 15(k), 18.", r: "Preface, para 19; ISA 200, paras 15(k), 18" },
+        "E2": { t: ". The agent must never claim compliance with the ISAs unless all relevant ISAs have been complied with; Preface, para 3.", r: "all; ISA 200, para 22; Preface, para 3" },
+        "E3": { t: ". The agent must never present absolute assurance: reasonable assurance is a high but not absolute level, and audit risk can never be reduced to zero (estimates and judgement in reporting, concealed fraud and collusion, no document-authentication expertise or investigative legal powers, time and cost constraints)", r: "absolute; ISA 200, paras 15(n), A55–A62" },
+        "E4": { t: ". Difficulty, time or cost is not a valid basis to omit a procedure with no alternative or to accept less than persuasive evidence — the agent may not trade rigour for speed", r: "not; ISA 200, para A58" },
+        "E5": { t: ". A requirement may be departed from only in exceptional circumstances, by performing alternative procedures that achieve its aim; the agent must distinguish an irrelevant ISA, an unmet condition, and a missed requirement; ISA 230, para 12.", r: "ISA 200, paras 24, 25, A84–A85; ISA 230, para 12" },
+        "E6": { t: "Preconditions absent.. If the framework is determined unacceptable or management's agreement to the premise of an audit is not obtained, the engagement must not be accepted (unless required by law or regulation) — extraction does not begin", r: "ISA 210, paras 6, 8" },
+        "E7": { t: ". If management or TCWG impose a scope limitation in the proposed terms that the auditor believes will result in a disclaimer of opinion, the engagement must not be accepted as an audit engagement (unless required by law or regulation)", r: "ISA 210, para 7" },
+        "E8": { t: ". Where a conflict between the financial reporting framework and additional legal/regulatory requirements cannot be resolved by additional disclosures or by amending the framework description, the auditor must determine whether to modify the opinion — the agent escalates, it does not resolve; ISA 210, paras 19–20.", r: "ISA 210, para 18; ISA 210, paras 19–20" },
+        "E9": { t: "Evidence failure.. If sufficient appropriate audit evidence cannot be obtained, the consequence — opinion modification or withdrawal — is an auditor determination; failure to achieve an objective is a significant matter requiring documentation; ISA 330, para 27.", r: "ISA 200, paras 14, 26, A83; ISA 330, para 27" },
+        "E10": { t: ". The agent must not use an unapproved IT application on an engagement until it is determined to operate appropriately: data inputs complete and appropriate, outputs achieving their intended purpose, confidentiality preserved, supporting general IT controls in place", r: "ISQM 1, paras A103–A106" },
+        "E11": { t: "Fraud — the escalation chain.. On identified or suspected fraud (other than matters determined clearly inconsequential after the para 55 understanding procedures), the engagement partner determines whether additional ISA 315 procedures, further ISA 330 procedures and additional ISA 250 responsibilities are required, including prior-period impact", r: "ISA 240, para 56" },
+        "E12": { t: ". If a fraud misstatement is identified: determine materiality considering the qualitative/quantitative circumstances, determine whether control deficiencies (including in fraud prevention/detection) exist, consider management involvement, and reconsider the reliability of representations and previously obtained evidence", r: "ISA 240, para 57" },
+        "E13": { t: ". If the statements are determined materially misstated due to fraud, or sufficient appropriate evidence cannot be obtained to conclude whether they are, the implications for the audit and the opinion are determined under ISA 705, and legal advice is obtained if appropriate", r: "ISA 240, para 58" },
+        "E14": { t: ". If exceptional circumstances bring continuation into question (including the entity not taking necessary action even where fraud is immaterial, indications of material and pervasive fraud, or significant concern about management/TCWG competence or integrity), the auditor determines professional and legal responsibilities, considers withdrawal where legally possible, and determines any reporting duty", r: "ISA 240, paras 59, A173–A176" },
+        "E15": { t: ". Fraud communication stops: communicate timely to the appropriate management level (para 64) and to TCWG (para 65) unless prohibited by law or regulation; determine whether law, regulation or ethical requirements require reporting to an appropriate outside authority (para 67); fraud matters requiring significant auditor attention are assessed for key audit matter reporting, with a fraud subheading where applicable", r: "ISA 240, paras 60–62, 64, 65, 67" },
+        "E16": { t: "NOCLAR — the escalation chain.. If non-compliance is suspected, discuss with the appropriate level of management/TCWG unless prohibited; if they do not provide sufficient information supporting compliance and the effect may be material, consider legal advice If sufficient information cannot be obtained, evaluate the effect of the lack of sufficient appropriate evidence on the opinion", r: "ISA 250, para 20; ISA 250, para 21" },
+        "E17": { t: ". NOCLAR opinion outcomes: material effect not adequately reflected → qualified or adverse opinion; precluded by management/TCWG from obtaining evidence → qualified opinion or disclaimer on scope-limitation grounds; unable to determine because of circumstantial limitations → evaluate under ISA 705 External reporting is determined under para 29; withdrawal may be considered where permitted, with legal advice, and does not substitute for other NOCLAR responsibilities", r: "ISA 250, paras 26, 27, 28; ISA 250, paras 29, A25" },
+        "E18": { t: ". NOCLAR communication: to TCWG unless prohibited and unless all TCWG are involved in management (other than clearly inconsequential matters); if intentional and material, as soon as practicable; if management/TCWG are suspected, to the next higher authority — and where none exists or reporting may not be acted on, consider legal advice", r: "ISA 250, paras 23, 24, 25" },
+        "E19": { t: "Evidence conflicts (ISA 500).. Inconsistent evidence or doubted reliability → stop and resolve through modified/additional procedures (B11); where there is no sufficient basis to consider external information relevant/reliable and no alternative procedures exist, this is a possible scope limitation under ISA 705", r: "ISA 500, paras 11, A44" },
+        "E20": { t: "Estimates.. If sufficient appropriate evidence on estimates cannot be obtained, the estimate cannot be concluded reasonable — the implications for the audit and opinion are evaluated under ISA 705 Uncertainty may be so high that a reasonable estimate cannot be made and the framework may preclude recognition or fair-value measurement", r: "ISA 540, paras 33(c), 34; ISA 540, para A74" },
+        "E21": { t: "Related parties.. If arrangements suggest undisclosed related parties, the agent cannot assert they exist until the underlying circumstances are determined to confirm the relationships or transactions If related-party controls are ineffective and sufficient appropriate evidence cannot be obtained, ISA 705 implications are considered Apparently intentional non-disclosure of related parties indicates fraud risk and its implications must be evaluated", r: "confirm; ISA 550, para 21; ISA 550, para A18; ISA 550, para 22(e)" },
+        "E22": { t: "Going concern.. If management has not performed an assessment, none can be concluded — management must be requested to make it The assessment must cover at least twelve months from the date of approval of the financial statements; if it covers less, extension must be requested If management remains unwilling to extend and extension is judged necessary, the implications are determined by the auditor — the standard prescribes no automatic conclusion; unwillingness or non-extension with insufficient evidence is an evidence limitation (disclaimer if pervasive, under ISA 705) Beyond inquiry of management there is no responsibility to perform other procedures to identify events or conditions beyond management's assessment period", r: "ISA 570, para 16; at least twelve months from the date of approval of the financial statements; ISA 570, para 21; ISA 570, paras 22, 23; ISA 570, paras A33, A57; ISA 570, para A48" },
+        "E23": { t: "Written representations.. If management does not provide the representations required by paras 10–11, or there is sufficient doubt about management's integrity that they are not reliable, the auditor shall disclaim an opinion — this is not determinable by the agent", r: "shall disclaim an opinion; ISA 580, paras 20, A26" },
+        "E24": { t: "Group audits.. Before accepting or continuing, the group engagement partner must determine whether sufficient appropriate evidence can reasonably be expected; restrictions imposed by group management that will result in a disclaimer mean the engagement is not accepted, or withdrawal is considered If a component auditor's work is not adequate, the group auditor determines what additional procedures are needed and who performs them", r: "ISA 600, paras 17, 18, 21; ISA 600, paras 27, 49, 52, 53" },
+        "E25": { t: "Service organisations.. If sufficient appropriate evidence regarding a service organisation's relevant services cannot be obtained, the opinion is modified under ISA 705; a type 1 report gives no evidence of operating effectiveness of controls", r: "no; ISA 402, paras 19, 20, A22, A42" },
+        "E26": { t: "Inventory and litigation.. If attendance at inventory counting is impracticable, alternative procedures are performed; if they cannot provide sufficient appropriate evidence on existence and condition, the opinion is modified under ISA 705 If management refuses permission to communicate with external legal counsel (or counsel refuses/is prohibited) and no alternative evidence suffices, the opinion is modified", r: "ISA 501, paras 7, A14; ISA 501, para 11" },
+        "E27": { t: "Opening balances.. If sufficient appropriate evidence regarding opening balances cannot be obtained, a qualified opinion or disclaimer follows; material opening-balance misstatements not appropriately accounted for or disclosed, or inconsistent policies, lead to qualified or adverse opinions", r: "ISA 510, paras 10, 11, 12, 13" },
+        "E28": { t: "Confirmations.. If management's refusal to allow a confirmation is concluded unreasonable, or relevant reliable evidence cannot be obtained by alternative procedures, the matter is communicated to TCWG and the implications determined under ISA 705; where a positive confirmation response is necessary evidence and is not obtained, the same determination follows", r: "ISA 505, paras 9, 10, 11, 13" },
+        "E29": { t: "Sampling.. If sampling has not provided a reasonable basis for conclusions about the population, the agent stops: management may be requested to investigate and adjust, or further procedures are tailored (extend the sample, test an alternative control, modify the substantive procedure)", r: "ISA 530, para 15, A23" },
+        "E30": { t: "Opinion formation (ISA 705).. The agent never forms the opinion. The matrix it feeds is: material misstatement, not pervasive → qualified; material and pervasive → adverse; inability to obtain sufficient appropriate evidence with possible effects material but not pervasive → qualified; material and pervasive → disclaimer In extremely rare multiple-uncertainty cases a disclaimer may be required even where evidence was obtained on each individual uncertainty", r: "ISA 705, paras 6, 7, 8, 9; ISA 705, para 10" },
+        "E31": { t: ". When the opinion is disclaimed for inability to obtain sufficient appropriate evidence, the report shall not include Key Audit Matters, Going Concern, Material Uncertainty or Other Information sections unless required by law or regulation An unmodified opinion on a single statement must never be expressed in the same report as an adverse opinion or disclaimer on the complete set", r: "ISA 705, para 29; ISA 805, paras 13, 15, 16, 17" },
+        "E32": { t: "TCWG communication failure.. If two-way communication with TCWG has not been adequate, the effect on risk assessment and on the ability to obtain sufficient appropriate evidence must be evaluated and appropriate action taken (which may include modifying the opinion for scope limitation, legal advice, communicating with third parties or a higher authority, or withdrawal where possible)", r: "ISA 260, paras 24, A52–A54" },
+        "E33": { t: "Subsequent-events and post-report stops.. Facts becoming known after the report date that may have caused amendment trigger the discuss–determine–inquire workflow, not a silent update If summary financial statements are involved, the summary report must not be issued until ISA 560 consideration of such facts for the audited statements is complete", r: "ISA 560, paras 10, 14; ISA 810, para 13" },
+        "E34": { t: "Other information.. For matters in other information unrelated to the financial statements or the auditor's knowledge, the auditor may be unable to conclude whether a material misstatement exists; options include a qualified third party, legal advice, describing a limitation, or withdrawal where possible", r: "ISA 720, para A43" },
+        "E35": { t: "Documentation stops.. Any departure from an ISA requirement, and how the final conclusion was reached where identified information was inconsistent with it, must be documented; documentation is never deleted or discarded before the end of the retention period (ordinarily at least five years from the report date; final file assembly ordinarily within 60 days)", r: "ISA 230, paras 11, 12, 15, A21, A23" }
+      };
+      var HANDBOOK_UNDECIDABLE = {
+        "F1": { t: "Benchmark choice. Which of PBT, revenue, gross profit, total expenses, equity/net assets (or total/net cost) is appropriate for a given entity is professional judgement on the A4 factors; no paragraph ranks them", r: "ISA 320, paras 4, A4–A5" },
+        "F2": { t: "The percentage. No default or required percentage exists for any benchmark; 5% and 1% are examples only *Consequence: any fixed waterfall (e.g. \"profit → 5% of PBT, loss → 1% of revenue\") is an owner/firm policy, not a standard-derived rule.*", r: "ISA 320, para A8" },
+        "F3": { t: "The performance-materiality fraction. Performance materiality must be below overall materiality and is not mechanical, but no fraction (50%, 60%, 75% or any other) appears anywhere in Volume 1; ISA 600, paras A116–A123 (same for component performance materiality).", r: "ISA 320, paras 9(a), A13; ISA 600, paras A116–A123" },
+        "F4": { t: "The clearly-trivial amount. ISA 450 permits designating an amount but gives none *Consequence: \"clearly trivial = 5% of overall materiality\" is a firm convention, not a standard.*", r: "ISA 450, paras A2–A3" },
+        "F5": { t: "Whether a specific below-materiality item is qualitatively material. ISA 450 lists circumstances (A22) but states their presence does not automatically mean material", r: "ISA 450, paras 12, A18–A22" },
+        "F6": { t: "Whether fraud legally occurred. The auditor does not make legal determinations Likewise, whether an act legally is non-compliance is ultimately for a court or adjudicative body and is ordinarily beyond the auditor's competence", r: "ISA 240, para 6; ISA 250, paras 5, A4" },
+        "F7": { t: "Whether a fraud risk factor means fraud exists, and how much each factor weighs. Significance varies with size, complexity, ownership and constraining factors (effective TCWG oversight, internal audit, code of conduct, whistleblower programme)", r: "ISA 240, paras A25, A110–A112" },
+        "F8": { t: "Whether suspected fraud or non-compliance is \"clearly inconsequential.\" No quantitative test exists; it follows the para 55 understanding procedures and judgement; ISA 250, para 23.", r: "ISA 240, paras 55, 56, 65; ISA 250, para 23" },
+        "F9": { t: "Whether the revenue-recognition fraud presumption can be rebutted in a specific case", r: "ISA 240, paras 41, A119–A125" },
+        "F10": { t: "When withdrawal is appropriate in fraud or NOCLAR cases — it depends on involvement, reliability of representations, effects of continued association, and jurisdiction; ISA 250, para A25. Whether and when to report externally is likewise judgement, sometimes requiring legal advice; ISA 250, paras A28–A34.", r: "ISA 240, paras A173–A176; ISA 250, para A25; ISA 240, paras A201–A205; ISA 250, paras A28–A34" },
+        "F11": { t: "Whether a control deficiency is \"significant.\" Defined only as of sufficient importance in professional judgement to merit TCWG attention; the A6 factors and A7 indicators carry no numeric threshold", r: "ISA 265, paras 6(b), A5–A7" },
+        "F12": { t: "Whether a material uncertainty related to going concern exists, and whether the going concern basis is appropriate. Both are conclusions on the evidence, the feasibility and likely sufficiency of management's plans, and the intent and ability of management and of third-party or related-party supporters — no formula exists", r: "ISA 570, paras 10, 26, 28, 30, 31" },
+        "F13": { t: "Whether an estimate is reasonable or misstated where management's point lies inside a wide auditor's range; whether management bias is intentional (fraud) or unintentional; and whether an estimate's risk is a significant risk — all judgement", r: "ISA 540, paras 17, 32, 35, A134, A139" },
+        "F14": { t: "Whether an apparent undisclosed related party actually is one, and whether a related-party transaction is truly arm's length in all aspects (price may be comparable while credit terms, contingencies and charges are impracticable to confirm)", r: "ISA 550, paras 21, A42" },
+        "F15": { t: "Whether a subsequent event requires adjustment or disclosure only for a specific event — the determination is made under the applicable financial reporting framework, whose criteria are not in Volume 1 The correct action to prevent reliance on an issued report depends on the auditor's legal rights and obligations", r: "ISA 560, paras 2, 8; ISA 560, paras A17, A20" },
+        "F16": { t: "Pervasiveness. No quantitative threshold for \"pervasive\" or \"substantial proportion\" exists; pervasiveness is expressly the auditor's judgement Likewise whether a matter is \"fundamental to users' understanding\" for an Emphasis of Matter paragraph", r: "ISA 705, para 5(a); ISA 706, paras 6–8" },
+        "F17": { t: "Face vs notes precedence, and the SOCE as a tie-breaker. ISA 200 para 15(f) makes the face, the notes and cross-referenced disclosures all part of the financial statements and states no hierarchy; no standard in Volume 1 gives the statement of changes in equity a tie-breaking role for the equity figure. *Consequence: the project's working rules — \"the face's printed total governs\", \"equity = face total cross-checked to the SOCE closing total and to assets − liabilities\" — are sound audit practice conventions adopted by the owner/agent; they are not derivable from a paragraph and must not be cited as standard requirements.*", r: "no hierarchy" },
+        "F18": { t: "Which set to extract when one document contains both separate and consolidated statements. ISA 600 defines group financial statements and ISA 700 defines the complete set, but no paragraph instructs an extractor which set inside a combined annual report is \"the\" set — that follows from the engagement scope (ISA 210 terms; ISA 600 component determination, which is itself professional judgement), not from the figures.", r: "engagement scope; ISA 600, paras A20, A51" },
+        "F19": { t: "Scale and units. No ISA in Volume 1 contains a rule for detecting or converting presentation scale (rupees vs thousands vs millions) or for choosing between dual-currency columns. Presentation follows the applicable framework (ISA 200, para 15(f)); a scale-detection rule cannot be derived from the standards and must be treated as an extraction convention to be verified against the document's own stated basis of presentation.", r: "" },
+        "F20": { t: "Whether a component is a component at which work will be performed; whether internal-audit or expert work is usable; whether threats to an expert's objectivity are at an acceptable level; whether the statements achieve fair presentation; which matters are key audit matters and how many — all professional judgement with no stated test; ISA 610, para A5; ISA 620, para A22; ISA 700, para A8; ISA 701, paras A30, A32.", r: "ISA 600, paras A20, A51; ISA 610, para A5; ISA 620, para A22; ISA 700, para A8; ISA 701, paras A30, A32" },
+        "F21": { t: "Element and summary judgements. Whether a specific element is a \"major portion\" of the complete set (a single financial statement is deemed major; an element is not defined); how much lower element materiality should be; whether omitting comparatives from summary statements is \"reasonable in the circumstances\"; whether summary statements aggregate at a level \"so as not to be misleading\"; acceptability of a special purpose framework (attributes \"weighted by professional judgment\")", r: "ISA 805, paras 16(c), 17; ISA 805, para A15; ISA 810, para 23; ISA 810, para 8(f); ISA 800, para A8" },
+        "F22": { t: "The acceptable difference in analytical procedures and the sample design numbers. ISA 520 requires a threshold influenced by materiality and desired assurance but gives no formula; ISA 530 requires sample size sufficient to reduce sampling risk to an acceptably low level without fixing sizes", r: "ISA 520, paras 5(d), A16; ISA 530, paras 7, A10" },
+        "F23": { t: "Whether management-integrity doubt is sufficient to make the ISA 580 paras 10–11 representations unreliable — a conclusion without a stated test", r: "ISA 580, paras 16, 20" },
+        "F24": { t: "Loss-making and negative benchmarks. ISA 320 A5/A6 address a *volatile* or *exceptional* PBT and permit other benchmarks or a normalised figure, but no paragraph states a rule for a loss year, negative equity, or a benchmark that turns negative or near-zero. *Consequence: \"loss year → revenue benchmark\" is a reasonable application of A5/A6 judgement, not a stated rule.*", r: "loss" }
+      };
+      // OWNER POLICY — in force on this page, marked as owner policy.
+      // None of it is derived from the standards: F1/F2 (no benchmark
+      // ranking, no default percentage — ISA 320 A8 gives examples only),
+      // F3 (no performance-materiality fraction anywhere in Volume 1),
+      // F4 (no clearly-trivial amount — ISA 450 A2–A3), F24 (no loss-year
+      // benchmark rule). The standards require the judgements; the
+      // numbers below are the owner’s standing policy for making them.
+      var OWNER_POLICY = {
+        waterfall: 'OWNER POLICY: profit → PBT × 5%; loss year → revenue × 1%; no operations → assets × 1%; non-profit owners-use → equity × 1%, other use → assets × 1%; public sector → assets × 1%.',
+        pmRange: 'OWNER POLICY: performance materiality within 55–70% of overall materiality, default 60%.',
+        pmDefault: 60,
+        ctPct: 5,
+        ct: 'OWNER POLICY: clearly trivial = 5% of overall materiality — an accumulation filter only (C28–C30).'
+      };
+      // Consultation: every decision path records the handbook rules it
+      // relied on (A.hbConsulted, internal state only) and every stop
+      // point it honoured. hbStop() is the ONLY route by which a figure
+      // or conclusion is left open: it records the undecidable point and
+      // states NOT DETERMINABLE with the reason, in the figure’s own line.
+      function hbConsult() { for (var i = 0; i < arguments.length; i++) { if (HANDBOOK_RULES[arguments[i]] && A.hbConsulted.indexOf(arguments[i]) < 0) A.hbConsulted.push(arguments[i]); } }
+      function hbStop(point, message) { if ((HANDBOOK_UNDECIDABLE[point] || HANDBOOK_RULES[point]) && A.hbStops.indexOf(point) < 0) A.hbStops.push(point); A.undecided.push('NOT DETERMINABLE — ' + message); }
+      function hbHonour(point) { if (HANDBOOK_UNDECIDABLE[point] && A.hbStops.indexOf(point) < 0) A.hbStops.push(point); }
 
       // THE FIFTEEN QUALITATIVE FLAGS — the agent's full understanding of
       // each: its ISA, what it means, when it applies, how it is recognised
@@ -753,9 +1060,9 @@
         loaded: false, noFaces: false, fileName: '', entity: '', period: '',
         type: 'profit', npUse: 'other',
         pbt: null, rev: null, assets: null, equity: null, pbtCand: null,
-        bench: 'pbt', pct: 5, pmPct: 60,
+        bench: 'pbt', pct: 5, pmPct: OWNER_POLICY.pmDefault,
         src: { pbt: '', rev: '', assets: '', equity: '' },
-        checks: [], undecided: [], scaleNote: '', readSecs: null,
+        checks: [], undecided: [], scaleNote: '', readSecs: null, hbConsulted: [], hbStops: [],
         flags: [true, true, true, false, false, false, false, false, false, false, false, false, false, false, false]
       };
 
@@ -927,19 +1234,23 @@
         [/statement of cash flows|cash flow statement/i, 'cf'],
         [/notes to the/i, 'notes']
       ];
+      // The consolidated qualifier: "Unconsolidated" is the SEPARATE set, never
+      // the consolidated one — the word is stripped before the test, exactly
+      // as the hand method reads it (tool.js qualifier rule).
+      function consQualifier(s) { return /consolidated/i.test(String(s).replace(/unconsolidated/gi, '')); }
       // A face heading, in single-line form or split across two lines (G-7a);
       // a bare page number or a long prose sentence is never a heading (G-6g).
       function faceHeadRawAt(lines, i) {
         var l = lines[i].trim();
         if (l.length > 110 || /^\d+$/.test(l)) return null;
         for (var q = 0; q < FACE_HEADS.length; q++) {
-          if (FACE_HEADS[q][0].test(l)) return { kind: FACE_HEADS[q][1], cons: /consolidated/i.test(l) };
+          if (FACE_HEADS[q][0].test(l)) return { kind: FACE_HEADS[q][1], cons: consQualifier(l) };
         }
         if (/statement of$/i.test(l) && i + 1 < lines.length) {
           var n = (l + ' ' + lines[i + 1].trim());
           if (n.length <= 130) {
             for (var r = 0; r < FACE_HEADS.length; r++) {
-              if (FACE_HEADS[r][0].test(n)) return { kind: FACE_HEADS[r][1], cons: /consolidated/i.test(n) };
+              if (FACE_HEADS[r][0].test(n)) return { kind: FACE_HEADS[r][1], cons: consQualifier(n) };
             }
           }
         }
@@ -978,7 +1289,7 @@
         if (isSummaryContext(lines, i)) return null;
         return h;
       }
-      function isConsSection(l) { return /consolidated financial statements|consolidated statement/i.test(l) && l.trim().length < 120; }
+      function isConsSection(l) { return /consolidated (financial statements|statement)/i.test(String(l).replace(/unconsolidated/gi, '')) && l.trim().length < 120; }
       function isSepSection(l) { return /(separate|unconsolidated) financial statements|financial statements of the company/i.test(l) && l.trim().length < 120; }
       // The SEPARATE set only (G-1/G-6a): the scope runs from the first face of
       // the separate set to the first consolidated heading after it.
@@ -1356,6 +1667,7 @@
       // THE AGENT'S LOAN VERDICT — agent-knowledge B (R1–R5), G-3, rounds
       // 19 / 22 / 24 / 25. Decides itself; never asks. No verdict → OUT.
       function decideEquity(bs, soce, fbLoans, checks) {
+        hbConsult('A4', 'A18', 'B2', 'B4', 'B11'); hbHonour('F17');
         var printed = bs.printed, comp = bs.components;
         var equity = null, how = '';
         var candidates = bs.loans.concat(fbLoans);
@@ -1470,6 +1782,7 @@
         [14, /(liquidity risk|capital management|concentration of funding|undrawn facilities.{0,60}limited|current liabilities exceeded.{0,60}current assets|gearing ratio.{0,60}(exceeds|stood at)|dependent on the continued)/i]
       ];
       function applyDetectedFlags(text) {
+        hbConsult('C2', 'C6', 'C7', 'D1', 'D2', 'D6', 'D29', 'D37', 'D41'); hbHonour('F5');
         for (var i = 3; i < A.flags.length; i++) A.flags[i] = false;
         FLAGRULES.forEach(function (r) { if (r[1].test(text)) A.flags[r[0]] = true; });
         var gcAssert = /(not aware of any material uncertainties|no material uncertainties)/i.test(text);
@@ -1481,6 +1794,7 @@
       function benchAmount(b) { return b === 'pbt' ? (A.pbt || 0) : b === 'rev' ? (A.rev || 0) : b === 'assets' ? (A.assets || 0) : b === 'none' ? 0 : (A.equity || 0); }
       function benchLabel(b) { return b === 'pbt' ? 'Profit before tax and levies' : b === 'rev' ? 'Revenue' : b === 'assets' ? 'Total assets' : b === 'none' ? 'UNDETERMINED' : 'Equity'; }
       function waterfallPick() {
+        hbConsult('C5', 'C8', 'C13', 'C14', 'C15', 'C17', 'C18', 'C19'); hbHonour('F1'); hbHonour('F2'); hbHonour('F24');
         if (A.type === 'public') return { bench: 'assets', pct: 1 };
         if (A.type === 'dormant') return { bench: 'assets', pct: 1 };
         if (A.type === 'nonprofit') return A.npUse === 'owners' ? { bench: 'equity', pct: 1 } : { bench: 'assets', pct: 1 };
@@ -1492,8 +1806,8 @@
         return { bench: 'pbt', pct: 5 };
       }
       function overall() { return Math.round(benchAmount(A.bench) * A.pct / 100); }
-      function perf() { return Math.round(overall() * A.pmPct / 100); }
-      function trivial() { return Math.round(overall() * 0.05); }
+      function perf() { hbConsult('C10', 'C11', 'C12'); hbHonour('F3'); return Math.round(overall() * A.pmPct / 100); }
+      function trivial() { hbConsult('C28', 'C29', 'C30'); return Math.round(overall() * OWNER_POLICY.ctPct / 100); }
       function enforceBench() {
         if (A.bench === 'pbt' && A.pbt !== null && A.pbt < 0) { var w = waterfallPick(); A.bench = w.bench; A.pct = w.pct; }
         if (overall() < 0) { if ((A.rev || 0) > 0) { A.bench = 'rev'; A.pct = 1; } else if ((A.assets || 0) > 0) { A.bench = 'assets'; A.pct = 1; } }
@@ -1532,7 +1846,8 @@
         var text = normText(rawText);
         var lines = text.split(/\n/);
         A.fileName = fileName || '';
-        A.checks = []; A.undecided = []; A.readSecs = null;
+        A.checks = []; A.undecided = []; A.readSecs = null; A.hbConsulted = []; A.hbStops = [];
+        hbConsult('A1', 'A2', 'A3', 'A5', 'A8', 'A10', 'A11', 'A16', 'A20', 'A21', 'B1', 'B7'); hbHonour('F18'); hbHonour('F19');
         A.pbt = null; A.rev = null; A.assets = null; A.equity = null; A.pbtCand = null;
         A.src = { pbt: '', rev: '', assets: '', equity: '' };
         if (isTrialBalance(text)) {
@@ -1561,9 +1876,10 @@
             });
           }
           A.pbt = pr.pbt; A.pbtCand = pr.cand;
+          hbConsult('A9', 'C14', 'C16');
           if (pr.pbt !== null) A.src.pbt = 'Face of the statement of profit or loss \u2014 the profit line before ALL taxes and levies';
-          else if (pr.cand !== null) A.undecided.push('Profit before tax and levies is UNDECIDED: the only before-tax line on the face sits after a levy/tax, so it is a candidate only (' + fmt(pr.cand) + ') and is never auto-applied \u2014 the benchmark stays UNDETERMINED and no fallback is applied.');
-          else A.undecided.push('Profit before tax and levies is UNDECIDED: no profit line before taxes and levies was found on the profit-or-loss face.');
+          else if (pr.cand !== null) hbStop('F1', 'Profit before tax and levies: the only before-tax line on the face sits after a levy/tax, so it is a candidate only (' + fmt(pr.cand) + ') and is never auto-applied \u2014 the benchmark stays UNDETERMINED and no fallback is applied.');
+          else hbStop('E9', 'Profit before tax and levies: no profit line before taxes and levies was found on the profit-or-loss face.');
           var rr = findRevenue(lines, byKind.pl, scales.pl || 1, text, regs.filter(function (r) { return r.kind === 'notes'; }), lines);
           if (rr.rev === null) {
             regs.filter(function (r) { return r.kind === 'pl' && r !== byKind.pl; }).forEach(function (r2) {
@@ -1574,10 +1890,10 @@
           if (rr.rev !== null && rr.how === 'face') A.src.rev = 'Face of the statement of profit or loss \u2014 the final net revenue line, proved by the face\u2019s own arithmetic';
           else if (rr.rev !== null && rr.how.indexOf('note') === 0) A.src.rev = 'Revenue note \u2014 the face opens at gross profit; the note figure foots';
           else if (rr.rev === 0) A.src.rev = 'No revenue line and no revenue note \u2014 no operations';
-          else if (rr.how === 'note-unfooted') A.undecided.push('Revenue is UNDECIDED: the revenue note\u2019s prose sentence does not foot (net \u2260 gross \u2212 returns), so it is never taken.');
-          else A.undecided.push('Revenue is UNDECIDED: a revenue line appears to exist on the face but its caption was not recognised \u2014 it is not written as zero.');
+          else if (rr.how === 'note-unfooted') hbStop('E19', 'Revenue: the revenue note\u2019s prose sentence does not foot (net \u2260 gross \u2212 returns), so it is never taken.');
+          else hbStop('E19', 'Revenue: a revenue line appears to exist on the face but its caption was not recognised \u2014 it is not written as zero.');
         } else {
-          A.undecided.push('Profit before tax and levies and Revenue are UNDECIDED: no profit-or-loss face was found in the separate statements.');
+          hbStop('E9', 'Profit before tax and levies and Revenue: no profit-or-loss face was found in the separate statements.');
         }
 
         var soce = byKind.eq ? soceClosing(lines, byKind.eq, scales.eq || 1) : { value: null, reservesOnly: false };
@@ -1596,21 +1912,22 @@
         if (bs) {
           A.assets = bs.assets;
           if (bs.assets !== null) A.src.assets = 'Face of the statement of financial position \u2014 the footing total of the assets side';
-          else A.undecided.push('Total assets is UNDECIDED: no printed total assets and no footing (non-current + current) was found on the balance-sheet face.');
+          else hbStop('E9', 'Total assets: no printed total assets and no footing (non-current + current) was found on the balance-sheet face.');
           var fb = fallbackLoans(lines, bs.loans);
           var dec = decideEquity(bs, soce, fb, A.checks);
           A.equity = dec.equity;
           if (dec.equity !== null) A.src.equity = 'Face of the statement of financial position \u2014 ' + dec.how;
-          else A.undecided.push('Equity is UNDECIDED: no printed total, no closing SOCE total and no component sum on the face proves it.');
+          else hbStop('E9', 'Equity: no printed total, no closing SOCE total and no component sum on the face proves it.');
           // Cross-checks (Step 5) — footing totals only; the face governs.
           if (bs.ncaSub !== null && bs.caSub !== null && bs.assets !== null) A.checks.push({ ok: approx(bs.ncaSub + bs.caSub, bs.assets), label: 'Assets footing \u2014 non-current + current assets = total assets (' + fmt(bs.ncaSub + bs.caSub) + ' vs ' + fmt(bs.assets) + ')' });
           if (bs.nclSub !== null && bs.clSub !== null && bs.assets !== null && A.equity !== null) A.checks.push({ ok: approx(bs.assets - bs.nclSub - bs.clSub, A.equity), label: 'Accounting equation \u2014 total assets \u2212 footing liabilities = equity (' + fmt(bs.assets - bs.nclSub - bs.clSub) + ' vs ' + fmt(A.equity) + ')' });
           if (soce.value !== null && A.equity !== null) A.checks.push({ ok: approx(soce.value, A.equity), label: soce.reservesOnly ? 'SOCE is reserves-scoped (\u201cShare capital and reserves\u201d) \u2014 it cannot witness total equity; the face governs' : 'SOCE closing agrees with equity (' + fmt(soce.value) + ' vs ' + fmt(A.equity) + ')', soft: soce.reservesOnly });
           if (bs.tel !== null && bs.assets !== null) A.checks.push({ ok: approx(bs.tel, bs.assets), label: 'Face footing \u2014 total equity and liabilities = total assets (' + fmt(bs.tel) + ' vs ' + fmt(bs.assets) + ')' });
         } else {
-          A.undecided.push('Total assets and Equity are UNDECIDED: no statement of financial position face was found in the separate statements.');
+          hbStop('E9', 'Total assets and Equity: no statement of financial position face was found in the separate statements.');
         }
         if (cfPbt !== null && A.pbt !== null) A.checks.push({ ok: approx(cfPbt, A.pbt), label: 'Cash-flow tie \u2014 the indirect-method cash-flow statement opens at profit before tax (' + fmt(cfPbt) + ' vs ' + fmt(A.pbt) + ')' });
+        hbConsult('B11', 'E19', 'C23', 'C25', 'C47', 'C48'); if (A.checks.some(function (c) { return c.ok === false && !c.soft; })) hbHonour('E19');
 
         A.entity = findName(text, lines);
         A.period = findPeriod(text);
@@ -1791,7 +2108,7 @@
             cells[2].textContent = pct;
             cells[3].innerHTML = d[2] === null ? '<span class="cell-dash">\u2014</span>' : fmt(d[2] * pct / 100);
             cells[4].textContent = A.bench === d[0] ? 'Selected' : '\u2014';
-            cells[5].textContent = A.fileName || 'Figures by hand';
+            cells[5].textContent = '\u2014';
           });
         }
         // figures by hand
@@ -1808,7 +2125,6 @@
           else if (A.noFaces) dn.textContent = 'No faces were found in that file \u2014 nothing was extracted.';
           else {
             var parts = ['Detected from data: ' + typeLabel(A.type).toLowerCase() + ' \u2014 ' + benchLabel(A.bench).toLowerCase() + ' benchmark applies.'];
-            ['pbt', 'rev', 'assets', 'equity'].forEach(function (k) { if (A.src[k]) parts.push(A.src[k] + '.'); });
             if (A.scaleNote) parts.push(A.scaleNote);
             if (A.readSecs !== null && A.readSecs !== undefined) parts.push('The file was read and every figure decided in ' + A.readSecs + ' seconds.');
             A.undecided.forEach(function (u) { parts.push(u); });
@@ -1848,35 +2164,283 @@
 
       // ---------------- outputs (locked format) ----------------
       var FLAGNAMES = ['Non-compliance with laws or regulations (NOCLAR)', 'Related-party transactions', 'Any fraud risk factor', 'Affects regulatory requirements', 'Affects debt covenants or other contractual requirements', 'Masks a change in earnings or trends (loss \u2194 profit)', 'Affects ratios used to evaluate financial position / results / cash flows', 'Affects segment information', 'Increases management compensation (bonus / profit-linked pay)', 'Involves concealment or other fraud indicators', 'Accounting policy choice with likely material future effect', 'Senior-management fraud, however small', 'Significant related-party transaction outside the normal course of business', 'Deliberate non-disclosure of going-concern matters', 'Qualitative disclosure likely to be material (e.g. liquidity, capital management)'];
-      function reportRows() {
+      // ---------------- the locked report format ----------------
+      // Exactly the previous automation's reports: navy #1F3864 headings
+      // with white text on a white page, dark body text; section headings
+      // left-aligned in numbered sequence; table column headings centred;
+      // heavy borders on the navy header rows; Excel heading cells
+      // vertically centred. Every report carries the entity name, the
+      // period of accounts and "Subject: Materiality Computation /
+      // Calculation", stays concise — one page — and keeps the figure
+      // order PBT, Revenue, Total assets, Equity, with losses in brackets.
+      function xesc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function reportPeriod() {
+        var p = A.period || '';
+        var m = p.match(/(?:year ended|as at)\s+([A-Z][a-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
+        if (m) return (/^as at/i.test(p) ? 'As at ' : 'For the year ended ') + m[2] + ' ' + m[1] + ' ' + m[3];
+        return p;
+      }
+      function conclusionText() {
         var o = overall(), p = perf(), t = trivial();
-        var rows = [
-          ['ISA 320 \u2014 Materiality Computation / Calculation', ''],
-          ['Entity', A.entity || '\u2014'],
-          ['Period of accounts', A.period || '\u2014'],
-          ['Source file', A.fileName || 'Figures typed by hand'],
-          ['', ''],
-          ['Profit before tax and levies (PKR)', A.pbt === null ? 'UNDECIDED' : fmt(A.pbt)],
-          ['Revenue (PKR)', A.rev === null ? 'UNDECIDED' : fmt(A.rev)],
-          ['Total assets (PKR)', A.assets === null ? 'UNDECIDED' : fmt(A.assets)],
-          ['Equity (PKR)', A.equity === null ? 'UNDECIDED' : fmt(A.equity)],
-          ['', ''],
-          ['Benchmark applied', benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%'],
-          ['Why this benchmark', dynamicWhy()],
-          ['', ''],
-          ['Overall materiality (PKR)', A.bench === 'none' ? 'UNDETERMINED' : fmt(o)],
-          ['Performance materiality (PKR)', A.bench === 'none' ? 'UNDETERMINED' : fmt(p) + ' (' + A.pmPct + '% of overall)'],
-          ['Clearly trivial threshold (PKR)', A.bench === 'none' ? 'UNDETERMINED' : fmt(t) + ' (5% of overall \u2014 accumulation filter only, never a conclusion of immateriality)'],
-          ['', ''],
-          ['Documentation (ISA 320 para 14)', '(a) Overall materiality \u2014 above; (b) particular-class levels \u2014 none determined; (c) performance materiality \u2014 above; (d) revisions \u2014 none recorded yet.'],
-          ['', ''],
-          ['Qualitative flags selected (material by nature at any amount)', '']
-        ];
-        A.flags.forEach(function (f, i) { if (f) rows.push(['  \u2022 ' + FLAGNAMES[i], 'Flagged \u2014 ' + FLAG_KNOWLEDGE[i].isa + '. ' + FLAG_KNOWLEDGE[i].then]); });
-        if (A.checks.length) { rows.push(['', '']); rows.push(['Cross-checks on the faces', '']); A.checks.forEach(function (c) { rows.push(['  ' + c.label, c.soft ? 'Noted' : (c.ok ? 'Agrees' : 'Disagrees \u2014 face governs')]); }); }
-        A.undecided.forEach(function (u) { rows.push(['Undecided', u]); });
-        if (A.scaleNote) rows.push(['Scale', A.scaleNote]);
-        return rows;
+        if (!A.loaded) return '';
+        if (A.bench === 'none') return 'The benchmark is UNDETERMINED: profit before tax and levies is only an unconfirmed candidate on this face (the only before-tax line sits after a levy/tax), so no overall materiality has been computed and no fallback benchmark has been applied. Amounts below overall materiality may still be material by nature \u2014 see the qualitative flags.' + flagSentence();
+        return 'Overall materiality of PKR ' + fmt(o) + ' has been determined on ' + benchLabel(A.bench).toLowerCase() + ', the benchmark selected for this entity. Performance materiality is set at ' + A.pmPct + '% (PKR ' + fmt(p) + ') to keep aggregation risk at an appropriately low level. The clearly trivial threshold of PKR ' + fmt(t) + ' is an accumulation filter only. Amounts below overall materiality may still be material by nature \u2014 see the qualitative flags.' + flagSentence();
+      }
+      function whyText() { var el = document.getElementById('f-a4'); return (el && el.value) ? el.value : dynamicWhy(); }
+      function pmReasonText() { var el = document.getElementById('f-pmreason'); return (el && el.value) ? el.value : ''; }
+      function figSrcText(k) { return A.src[k] || 'Typed by the auditor in the figures-by-hand boxes'; }
+      function downloadOK() { return hasInput() && A.bench !== 'none'; }
+
+      // ---- Excel: the .xlsx package is assembled directly (stored-zip +
+      // OOXML), as the previous automation did, so the navy theme, borders,
+      // bracket number format and fit-to-one-page setup are genuinely in
+      // the file. One sheet, live formulas, heading cells centred
+      // vertically and horizontally.
+      var CRC_T = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+      function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+      function zipStore(files) {
+        var enc = new TextEncoder(); var parts = []; var central = []; var off = 0;
+        function u16(v) { return [v & 255, (v >> 8) & 255]; }
+        function u32(v) { return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255]; }
+        files.forEach(function (f) {
+          var nb = enc.encode(f.name); var crc = crc32(f.data); var sz = f.data.length;
+          var lh = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nb.length), u16(0));
+          parts.push(new Uint8Array(lh), nb, f.data); central.push({ nb: nb, crc: crc, sz: sz, off: off });
+          off += lh.length + nb.length + sz;
+        });
+        var cdStart = off;
+        central.forEach(function (c) {
+          var ch = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c.crc), u32(c.sz), u32(c.sz), u16(c.nb.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.off));
+          parts.push(new Uint8Array(ch), c.nb); off += ch.length + c.nb.length;
+        });
+        parts.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(off - cdStart), u32(cdStart), u16(0))));
+        var total = 0; parts.forEach(function (p) { total += p.length; });
+        var out = new Uint8Array(total); var pos = 0; parts.forEach(function (p) { out.set(p, pos); pos += p.length; });
+        return out;
+      }
+      function buildXlsxBytes() {
+        enforceBench();
+        var NAVY = 'FF1F3864';
+        var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0;(#,##0)"/></numFmts>' +
+        '<fonts count="5">' +
+        '<font><sz val="11"/><color rgb="FF262626"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="11"/><color rgb="' + NAVY + '"/><name val="Calibri"/></font>' +
+        '<font><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font>' +
+        '</fonts>' +
+        '<fills count="4">' +
+        '<fill><patternFill patternType="none"/></fill>' +
+        '<fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="' + NAVY + '"/><bgColor rgb="' + NAVY + '"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor rgb="FFD9E2F3"/></patternFill></fill>' +
+        '</fills>' +
+        '<borders count="5">' +
+        '<border><left/><right/><top/><bottom/></border>' +
+        '<border><left style="thin"><color rgb="FFB4C2DF"/></left><right style="thin"><color rgb="FFB4C2DF"/></right><top style="thin"><color rgb="FFB4C2DF"/></top><bottom style="thin"><color rgb="FFB4C2DF"/></bottom></border>' +
+        '<border><left style="thin"><color rgb="' + NAVY + '"/></left><right style="thin"><color rgb="' + NAVY + '"/></right><top style="thin"><color rgb="' + NAVY + '"/></top><bottom style="thin"><color rgb="' + NAVY + '"/></bottom></border>' +
+        '<border><left style="thin"><color rgb="FFFFFFFF"/></left><right style="thin"><color rgb="FFFFFFFF"/></right><top style="thin"><color rgb="FFFFFFFF"/></top><bottom style="thin"><color rgb="FFFFFFFF"/></bottom></border>' +
+        '<border><left style="thick"><color rgb="FFFFFFFF"/></left><right style="thick"><color rgb="FFFFFFFF"/></right><top style="thick"><color rgb="FFFFFFFF"/></top><bottom style="thick"><color rgb="FFFFFFFF"/></bottom></border>' +
+        '</borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="15">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>' +
+        '<xf numFmtId="0" fontId="2" fillId="2" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' +
+        '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+        // Style indices: 1 title · 2 subtitle · 3 subject · 4 section band · 5 header ·
+        // 6 text · 7 label · 8 number · 9 key number · 10 centre · 11/12/13 selected row · 14 note
+        var COLS = [34, 20, 12, 20, 14, 54]; var CL = 'ABCDEF';
+        var rowsXml = ''; var merges = []; var R = 0;
+        function cellXml(ref, c) {
+          if (c.rich) return '<c r="' + ref + '" s="' + c.s + '" t="inlineStr"><is>' + c.rich + '</is></c>';
+          if (c.f) return '<c r="' + ref + '" s="' + c.s + '"><f>' + c.f + '</f><v>' + c.v + '</v></c>';
+          if (c.t === 'n') return '<c r="' + ref + '" s="' + c.s + '"><v>' + c.v + '</v></c>';
+          if (c.v === undefined || c.v === null || c.v === '') return '<c r="' + ref + '" s="' + c.s + '"/>';
+          return '<c r="' + ref + '" s="' + c.s + '" t="inlineStr"><is><t xml:space="preserve">' + xesc(c.v) + '</t></is></c>';
+        }
+        function rowXml(h, cells) {
+          R++; var s = '<row r="' + R + '" ht="' + h + '" customHeight="1">';
+          cells.forEach(function (c) {
+            var ref = CL[c.c] + R;
+            if (c.mergeTo) merges.push(ref + ':' + CL[c.mergeTo] + R);
+            s += cellXml(ref, c);
+            if (c.mergeTo) for (var k = c.c + 1; k <= c.mergeTo; k++) s += '<c r="' + CL[k] + R + '" s="' + c.s + '"/>';
+          });
+          s += '</row>'; rowsXml += s; return R;
+        }
+        function estH(pairs) { var lines = 1; pairs.forEach(function (p) { var w = Math.max(6, p[1] - 1); var l = Math.ceil(String(p[0]).length / w); if (l > lines) lines = l; }); return Math.min(110, Math.round(lines * 13.5 + 5)); }
+        function bandRow(txt) { rowXml(19, [{ c: 0, s: 4, v: txt, mergeTo: 5 }]); }
+        function spacer() { rowXml(8, []); }
+        // Title block — same header as the PDF and Word reports
+        rowXml(24, [{ c: 0, s: 1, v: A.entity, mergeTo: 5 }]);
+        rowXml(16, [{ c: 0, s: 2, v: reportPeriod(), mergeTo: 5 }]);
+        rowXml(16, [{ c: 0, s: 3, v: 'Subject: Materiality Computation / Calculation', mergeTo: 5 }]);
+        rowXml(15, [{ c: 0, s: 2, v: 'Prepared under ISA 320 \u00B7 All amounts in Pakistan Rupees (PKR)', mergeTo: 5 }]);
+        spacer();
+        // Part 1 — Benchmarks (Computed column is a live formula: Amount \u00D7 % \u00F7 100)
+        bandRow('Part 1 \u2014 Benchmarks');
+        rowXml(19, [{ c: 0, s: 5, v: 'Benchmark' }, { c: 1, s: 5, v: 'Amount (PKR)' }, { c: 2, s: 5, v: '% applied' }, { c: 3, s: 5, v: 'Computed (PKR)' }, { c: 4, s: 5, v: 'Selected' }, { c: 5, s: 5, v: 'Source \u2014 how the figure was obtained' }]);
+        var benchRow = {};
+        [['pbt', 5], ['rev', 1], ['assets', 1], ['equity', 1]].forEach(function (x) {
+          var k = x[0]; var sel = A.bench === k; var pct = sel ? A.pct : x[1]; var amt = benchAmount(k);
+          var r = rowXml(estH([[figSrcText(k), 54], [benchLabel(k), 34]]), [
+            { c: 0, s: sel ? 11 : 7, v: benchLabel(k) },
+            { c: 1, s: sel ? 12 : 8, t: 'n', v: amt },
+            { c: 2, s: sel ? 13 : 10, t: 'n', v: pct },
+            { c: 3, s: sel ? 12 : 8, f: 'ROUND(B' + (R + 1) + '*C' + (R + 1) + '/100,0)', v: Math.round(amt * pct / 100) },
+            { c: 4, s: sel ? 13 : 10, v: sel ? 'Yes' : '\u2014' },
+            { c: 5, s: sel ? 11 : 6, v: figSrcText(k) }]);
+          benchRow[k] = r;
+        });
+        rowXml(estH([['Why chosen (the five ISA 320 A4 factors): ' + whyText(), 152]]), [{ c: 0, s: 14, v: 'Why chosen (the five ISA 320 A4 factors): ' + whyText(), mergeTo: 5 }]);
+        // The Benchmarks part ends at the confidentiality NOTE — "NOTE:" bold
+        // navy, the rest plain, the same note as the Dashboard.
+        var noteTxt = 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';
+        rowXml(estH([[noteTxt, 152]]), [{ c: 0, s: 14, rich: '<r><rPr><b/><sz val="11"/><color rgb="FF1F3864"/><rFont val="Calibri"/></rPr><t>NOTE:</t></r><r><rPr><sz val="11"/><color rgb="FF262626"/><rFont val="Calibri"/></rPr><t xml:space="preserve">' + xesc(noteTxt.slice(5)) + '</t></r>', mergeTo: 5 }]);
+        spacer();
+        // Part 2 — Decisions (amounts are live formulas linked to Part 1)
+        bandRow('Part 2 \u2014 Decisions');
+        rowXml(19, [{ c: 0, s: 5, v: 'Level' }, { c: 1, s: 5, v: 'Amount (PKR)' }, { c: 2, s: 5, v: 'Basis', mergeTo: 5 }]);
+        var oRow = rowXml(19, [{ c: 0, s: 7, v: 'Overall materiality' }, { c: 1, s: 9, f: (benchRow[A.bench] ? ('D' + benchRow[A.bench]) : undefined), v: overall() }, { c: 2, s: 6, v: benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%', mergeTo: 5 }]);
+        rowXml(19, [{ c: 0, s: 7, v: 'Performance materiality' }, { c: 1, s: 9, f: 'B' + oRow + '*' + (A.pmPct / 100), v: perf() }, { c: 2, s: 6, v: A.pmPct + '% of overall (firm range 55\u201370%)', mergeTo: 5 }]);
+        rowXml(19, [{ c: 0, s: 7, v: 'Clearly trivial threshold' }, { c: 1, s: 9, f: 'B' + oRow + '*0.05', v: trivial() }, { c: 2, s: 6, v: '5% of overall \u2014 accumulation filter only', mergeTo: 5 }]);
+        rowXml(19, [{ c: 0, s: 7, v: 'Specific materiality' }, { c: 1, s: 8 }, { c: 2, s: 6, v: 'None set', mergeTo: 5 }]);
+        if (pmReasonText()) rowXml(estH([['Performance materiality \u2014 reason (ISA 320 A13): ' + pmReasonText(), 152]]), [{ c: 0, s: 14, v: 'Performance materiality \u2014 reason (ISA 320 A13): ' + pmReasonText(), mergeTo: 5 }]);
+        spacer();
+        // Part 3 — Revision Log
+        bandRow('Part 3 \u2014 Revision Log');
+        rowXml(30, [{ c: 0, s: 5, v: 'Date' }, { c: 1, s: 5, v: 'Trigger' }, { c: 2, s: 5, v: 'Old overall (PKR)' }, { c: 3, s: 5, v: 'New overall (PKR)' }, { c: 4, s: 5, v: 'Reason' }, { c: 5, s: 5, v: 'Effect on procedures' }]);
+        rowXml(19, [{ c: 0, s: 6, v: 'No relevant revisions have been made', mergeTo: 5 }]);
+        spacer();
+        // Part 4 — Qualitative
+        bandRow('Part 4 \u2014 Qualitative');
+        rowXml(30, [{ c: 0, s: 5, v: 'Flag' }, { c: 1, s: 5, v: 'Why material by nature', mergeTo: 4 }, { c: 5, s: 5, v: 'Applies' }]);
+        A.flags.forEach(function (f, i) {
+          rowXml(estH([[FLAGNAMES[i], 34], [FLAG_KNOWLEDGE[i].what, 106]]), [
+            { c: 0, s: 6, v: FLAGNAMES[i] }, { c: 1, s: 6, v: FLAG_KNOWLEDGE[i].what, mergeTo: 4 }, { c: 5, s: 10, v: f ? 'Flagged' : 'Not identified' }]);
+        });
+        var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+        '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="15"/>' +
+        '<cols>' + COLS.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+        '<sheetData>' + rowsXml + '</sheetData>' +
+        (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
+        '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>' +
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>' +
+        '<headerFooter><oddFooter>&amp;CISA 320 \u2014 Materiality Working Paper \u00B7 Page &amp;P of &amp;N</oddFooter></headerFooter>' +
+        '</worksheet>';
+        var enc = new TextEncoder();
+        var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ISA 320 Materiality" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="124519" fullCalcOnLoad="1"/></workbook>';
+        var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+        var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+        var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+        return zipStore([
+          { name: '[Content_Types].xml', data: enc.encode(ct) },
+          { name: '_rels/.rels', data: enc.encode(rels) },
+          { name: 'xl/workbook.xml', data: enc.encode(wb) },
+          { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(wbRels) },
+          { name: 'xl/worksheets/sheet1.xml', data: enc.encode(sheet) },
+          { name: 'xl/styles.xml', data: enc.encode(styles) }
+        ]);
+      }
+      function dlExcel() {
+        if (!downloadOK()) return;
+        var bytes = buildXlsxBytes(); window.__lastXlsxBytes = bytes;
+        saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'ISA-320-Materiality-Working-Paper.xlsx');
+      }
+      // ---- Word: the same locked format as an HTML .doc ----
+      function reportHTML() {
+        enforceBench();
+        var navy = 'background:#1F3864;color:#ffffff;font-family:Arial;text-align:center;padding:4px;';
+        var navyL = 'background:#1F3864;color:#ffffff;font-family:Arial;text-align:left;padding:4px;';
+        var bd = 'border:1px solid #1F3864;padding:3px;';
+        var applied = A.flags.map(function (f, i) { return i; }).filter(function (i) { return A.flags[i]; });
+        return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Materiality Report</title><style>@page{size:A4;margin:8mm}@page Section1{size:595.3pt 841.9pt;margin:22.7pt;mso-header-margin:14pt;mso-footer-margin:14pt}div.Section1{page:Section1}body{font-family:Georgia,serif;font-size:9pt;line-height:1.12;color:#16202b}p{margin:2px 0}h1{font-family:Arial;font-size:13pt;text-align:center;color:#1F3864;margin:1px}h2{' + navyL + 'text-align:left;font-size:10pt;padding-left:12px;margin:4px 0 2px}table{border-collapse:collapse;width:100%;margin:2px 0}th{' + navy + 'border:2.5pt solid #FFFFFF}td{' + bd + '}td.n{text-align:right}.c{text-align:center}</style></head><body><div class="Section1">' +
+        '<h1>' + xesc(A.entity) + '</h1><p class="c" style="text-align:center">' + xesc(reportPeriod()) + '</p><p style="text-align:center"><b>Subject: Materiality Computation / Calculation</b><br>Prepared under ISA 320 \u00B7 All amounts in Pakistan Rupees (PKR)</p>' +
+        '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>' + xesc(conclusionText()) + '</p>' +
+        '<h2 style="text-align:left">&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>' +
+        [['pbt', 5], ['rev', 1], ['assets', 1], ['equity', 1]].map(function (x) { return '<tr><td>' + benchLabel(x[0]) + '</td><td class="n">' + fmt(benchAmount(x[0])) + '</td><td class="c" style="text-align:center">' + (A.bench === x[0] ? A.pct : x[1]) + '%</td><td class="n">' + fmt(benchAmount(x[0]) * (A.bench === x[0] ? A.pct : x[1]) / 100) + '</td><td style="text-align:center">' + (A.bench === x[0] ? 'Yes' : '\u2014') + '</td></tr>'; }).join('') + '</table><p><b>Why chosen:</b> ' + xesc(whyText()) + '</p>' +
+        '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>' +
+        '<h2 style="text-align:left">&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>' + benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%</td><td class="n">' + fmt(overall()) + '</td></tr><tr><td>Performance materiality</td><td>' + A.pmPct + '% of overall</td><td class="n">' + fmt(perf()) + '</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall \u2014 accumulation filter only</td><td class="n">' + fmt(trivial()) + '</td></tr></table>' +
+        '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>' + (applied.length ? '<table><tr><th>Flag</th><th>Why material by nature</th></tr>' + applied.map(function (i) { return '<tr><td>' + xesc(FLAGNAMES[i]) + '</td><td>' + xesc(FLAG_KNOWLEDGE[i].what) + '</td></tr>'; }).join('') + '</table>' : '<p>No qualitative matters flagged for this engagement.</p>') +
+        '<h2 style="text-align:left">&nbsp; 5 &nbsp; Revision Log</h2><p>No relevant revisions have been made.</p>' +
+        '<h2 style="text-align:left">&nbsp; 6 &nbsp; Conclusion</h2><p>Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.</p></div></body></html>';
+      }
+      function dlWord() {
+        if (!downloadOK()) return;
+        var html = reportHTML(); window.__lastDocHtml = html;
+        saveBlob(new Blob(['\ufeff' + html], { type: 'application/msword' }), 'ISA-320-Materiality-Report.doc');
+      }
+      // ---- PDF: jsPDF, A4, 18mm margins, laid out then re-laid scaled
+      // until the whole report fits exactly one page ----
+      function dlPdf() {
+        if (!downloadOK() || !(window.jspdf && window.jspdf.jsPDF)) return;
+        enforceBench();
+        var jsPDF = window.jspdf.jsPDF;
+        function buildPdf(SC) {
+          var doc = new jsPDF({ unit: 'mm', format: 'a4' });
+          var W = 210, H = 297, M = 18, CW = W - 2 * M, TOP = 18, BOT = H - 18; var y = TOP;
+          function newPage() { doc.addPage(); y = TOP; }
+          function need(h) { if (y + h > BOT) newPage(); }
+          function band(txt) { need(11 * SC + 1); doc.setFillColor(31, 56, 100); doc.rect(M, y, CW, 8 * SC, 'F'); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.05 * SC); doc.rect(M, y, CW, 8 * SC); doc.setLineWidth(0.2); doc.setDrawColor(31, 56, 100); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11 * SC); doc.text(txt, M + 3, y + 5.6 * SC); doc.setTextColor(22, 32, 43); y += 11.5 * SC; }
+          function para(txt, size) { doc.setFont('times', 'normal'); doc.setFontSize((size || 10.5) * SC); var lines = doc.splitTextToSize(txt, CW); for (var i = 0; i < lines.length; i++) { need(4.8 * SC); doc.text(lines[i], M, y); y += 4.6 * SC; } y += 2 * SC; }
+          function isNum(t) { return /\d/.test(t) && /^[\d,\u2014()\-.%]+$/.test(t); }
+          function table(head, rows, widths, aligns) {
+            function headerRow() { doc.setFont('helvetica', 'bold'); doc.setFontSize(9 * SC); var hl = head.map(function (h, i) { return doc.splitTextToSize(h, widths[i] - 3); }); var hh = 0; hl.forEach(function (l) { hh = Math.max(hh, l.length); }); hh = hh * 4 * SC + 2.6 * SC; need(hh); doc.setFillColor(31, 56, 100); doc.rect(M, y, CW, hh, 'F'); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.05 * SC); var bx = M; head.forEach(function (h, i) { doc.rect(bx, y, widths[i], hh); bx += widths[i]; }); doc.setLineWidth(0.2); doc.setDrawColor(31, 56, 100); doc.setTextColor(255, 255, 255); var x = M; head.forEach(function (h, i) { hl[i].forEach(function (ln, j) { doc.text(ln, x + widths[i] / 2, y + (4.1 + j * 4) * SC, { align: 'center' }); }); x += widths[i]; }); doc.setTextColor(22, 32, 43); y += hh; }
+            headerRow();
+            rows.forEach(function (r) {
+              doc.setFont('times', 'normal'); doc.setFontSize(9.5 * SC);
+              var cells = r.map(function (c, i) { return doc.splitTextToSize(String(c), widths[i] - 3.6); });
+              var nl = 0; cells.forEach(function (l) { nl = Math.max(nl, l.length); });
+              var rh = nl * 4.2 * SC + 2.8 * SC;
+              if (y + rh > BOT) { newPage(); headerRow(); doc.setFont('times', 'normal'); doc.setFontSize(9.5 * SC); }
+              doc.setDrawColor(31, 56, 100); var x = M;
+              r.forEach(function (c, i) { doc.rect(x, y, widths[i], rh); var al = aligns ? aligns[i] : (isNum(String(c)) ? 'r' : 'l'); cells[i].forEach(function (ln, j) { var ly = y + (4.5 + j * 4.2) * SC; if (al === 'r') doc.text(ln, x + widths[i] - 1.8, ly, { align: 'right' }); else if (al === 'c') doc.text(ln, x + widths[i] / 2, ly, { align: 'center' }); else doc.text(ln, x + 1.8, ly); }); x += widths[i]; });
+              y += rh;
+            });
+            y += 3 * SC;
+          }
+          function titleLine(txt, font, style, size, lh) { doc.setFont(font, style); doc.setFontSize(size * SC); var ls = doc.splitTextToSize(txt, CW); ls.forEach(function (ln) { need(lh * SC); doc.text(ln, W / 2, y, { align: 'center' }); y += lh * SC; }); }
+          doc.setTextColor(31, 56, 100); titleLine(A.entity || '\u2014', 'helvetica', 'bold', 15, 6.5);
+          doc.setTextColor(22, 32, 43); titleLine(reportPeriod(), 'times', 'normal', 11, 6);
+          doc.setTextColor(31, 56, 100); titleLine('Subject: Materiality Computation / Calculation', 'helvetica', 'bold', 11, 5.5);
+          doc.setTextColor(22, 32, 43); titleLine('Prepared under ISA 320 \u00B7 All amounts in Pakistan Rupees (PKR)', 'times', 'italic', 9.5, 5); y += 3 * SC;
+          band('1  Executive Summary of the Materiality Determination'); para(conclusionText());
+          band('2  Benchmark'); table(['Benchmark', 'Amount (PKR)', '% applied', 'Computed (PKR)', 'Selected'], [['pbt', 5], ['rev', 1], ['assets', 1], ['equity', 1]].map(function (x) { return [benchLabel(x[0]), fmt(benchAmount(x[0])), (A.bench === x[0] ? A.pct : x[1]) + '%', fmt(benchAmount(x[0]) * (A.bench === x[0] ? A.pct : x[1]) / 100), A.bench === x[0] ? 'Yes' : '\u2014']; }), [42, 38, 24, 38, 32], ['l', 'r', 'c', 'r', 'c']);
+          para('Why chosen: ' + whyText(), 10);
+          (function () { var full = 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.'; doc.setFont('times', 'normal'); doc.setFontSize(9.5 * SC); var lines = doc.splitTextToSize(full, CW); lines.forEach(function (ln, i) { need(4.8 * SC); if (i === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(31, 56, 100); doc.text('NOTE:', M, y); var w = doc.getTextWidth('NOTE: '); doc.setFont('times', 'normal'); doc.setTextColor(22, 32, 43); doc.text(ln.replace(/^NOTE:\s*/, ''), M + w, y); } else doc.text(ln, M, y); y += 4.6 * SC; }); y += 2 * SC; })();
+          band('3  Materiality Levels'); table(['Level', 'Basis', 'Amount (PKR)'], [['Overall materiality', benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%', fmt(overall())], ['Performance materiality', A.pmPct + '% of overall', fmt(perf())], ['Clearly trivial threshold', '5% of overall \u2014 accumulation filter only', fmt(trivial())]], [50, 76, 48], ['l', 'l', 'r']);
+          band('4  Qualitative Considerations'); var ap = A.flags.map(function (f, i) { return i; }).filter(function (i) { return A.flags[i]; });
+          if (ap.length) { table(['Flag', 'Why material by nature'], ap.map(function (i) { return [FLAGNAMES[i], FLAG_KNOWLEDGE[i].what]; }), [56, 118], ['l', 'l']); } else para('No qualitative matters flagged for this engagement.');
+          band('5  Revision Log'); para('No relevant revisions have been made.');
+          band('6  Conclusion'); para('Materiality has been determined in accordance with ISA 320 on the basis set out above and will be applied in planning and performing the audit, in evaluating misstatements under ISA 450, and in forming the opinion. It will be revised if circumstances change, new information arises, or actual results differ substantially from those anticipated.');
+          var pages = doc.getNumberOfPages();
+          return { doc: doc, pages: pages, used: (pages - 1) * (BOT - TOP) + (y - TOP), pageH: BOT - TOP };
+        }
+        var built = buildPdf(1), sc = 1, tries = 0;
+        while (built.pages > 1 && tries < 8) { sc = sc * (built.pageH / Math.max(built.used, 1)) * 0.99; built = buildPdf(sc); tries++; }
+        while (built.pages > 1 && tries < 14) { sc = sc * 0.92; built = buildPdf(sc); tries++; }
+        var doc = built.doc; window.__lastPdf = doc;
+        var pages = doc.getNumberOfPages();
+        for (var pi = 1; pi <= pages; pi++) { doc.setPage(pi); doc.setFont('times', 'normal'); doc.setFontSize(8); doc.setTextColor(90, 107, 125); var ft = doc.splitTextToSize((A.entity || '') + ' \u2014 Materiality Computation / Calculation \u00B7 Page ' + pi + ' of ' + pages, 174)[0]; doc.text(ft, 105, 287, { align: 'center' }); }
+        doc.save('ISA-320-Materiality-Report.pdf');
       }
       function saveBlob(blob, name) {
         var a = document.createElement('a');
@@ -1885,34 +2449,6 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
       }
       function baseName() { return (A.entity || 'isa-320-materiality').replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase(); }
-      function dlExcel() {
-        if (!hasInput() || !window.XLSX) return;
-        var ws = XLSX.utils.aoa_to_sheet(reportRows().map(function (r) { return [r[0], r[1]]; }));
-        ws['!cols'] = [{ wch: 52 }, { wch: 90 }];
-        var wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Materiality Calculation');
-        var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        saveBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), baseName() + '-materiality.xlsx');
-      }
-      function dlWord() {
-        if (!hasInput()) return;
-        var rows = reportRows().map(function (r) { return '<tr><td style="padding:4px 10px;border:1px solid #ccc;">' + r[0] + '</td><td style="padding:4px 10px;border:1px solid #ccc;">' + r[1] + '</td></tr>'; }).join('');
-        var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>ISA 320 \u2014 Planning Memorandum</title></head><body><h1>ISA 320 \u2014 Materiality Planning Memorandum</h1><table style="border-collapse:collapse;">' + rows + '</table></body></html>';
-        saveBlob(new Blob(['\ufeff' + html], { type: 'application/msword' }), baseName() + '-materiality.doc');
-      }
-      function dlPdf() {
-        if (!hasInput() || !(window.jspdf && window.jspdf.jsPDF)) return;
-        var doc = new window.jspdf.jsPDF();
-        doc.setFontSize(14); doc.text('ISA 320 \u2014 Materiality Computation / Calculation', 14, 16);
-        doc.setFontSize(10);
-        var y = 26;
-        reportRows().forEach(function (r) {
-          var line = r[1] ? (r[0] + ': ' + r[1]) : r[0];
-          var wrapped = doc.splitTextToSize(line, 180);
-          wrapped.forEach(function (w) { if (y > 280) { doc.addPage(); y = 16; } doc.text(w, 14, y); y += 5.5; });
-        });
-        doc.save(baseName() + '-materiality.pdf');
-      }
 
       // ---------------- wiring (tabs and fold keep their shell behaviour) ----------------
       (function () {
