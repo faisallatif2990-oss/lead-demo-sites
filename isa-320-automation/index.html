@@ -122,6 +122,9 @@
       }
       .note { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 0; }
       .note b { color: var(--navy); font-weight: 700; }
+      .ai-box { margin-top: 14px; border-top: 1px solid var(--line-strong); padding-top: 12px; }
+      .ai-label { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+      .ai-key { flex: 1 1 220px; width: auto; }
 
       /* ---------- buttons ---------- */
       .btn {
@@ -287,7 +290,15 @@
           <div class="btn-row">
             <button class="btn gold" id="btn-extract" type="button">Extract figures &amp; Calculate Materiality</button>
           </div>
-          <p class="note"><b>NOTE:</b>&nbsp; Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
+          <p class="note" id="conf-note"><b>NOTE:</b>&nbsp; Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
+          <div class="ai-box">
+            <label class="ai-label" for="ai-key">AI connection — free Gemini API key (from Google AI Studio). The key is kept only in this browser, on this device.</label>
+            <div class="btn-row">
+              <input class="file-input ai-key" type="password" id="ai-key" placeholder="Paste your free Gemini API key" autocomplete="off" />
+              <button class="btn" id="btn-ai-save" type="button">Connect AI</button>
+            </div>
+            <p class="note" id="ai-status">AI reader: not connected — the built-in reader is active.</p>
+          </div>
         </div>
 
         <div class="card">
@@ -1841,6 +1852,124 @@
         return ' ' + c + ' of the 15 qualitative flags are flagged on this engagement \u2014 each flagged item is material by nature at any amount, is never cleared by the clearly trivial filter, and goes to the auditor.';
       }
 
+      // ---------------- real AI reader (Google Gemini, free tier) ----------------
+      // The site is connected to a real AI: the file's text is sent to the
+      // model, which READS the statements the way an auditor reads them and
+      // returns the four figures; every calculation, check and download
+      // still runs here, in this browser, exactly as before. If the AI call
+      // fails for any reason, the built-in reader runs instead.
+      var AI_LS_KEY = 'isa320GeminiKey';
+      function aiSavedKey() { try { return window.localStorage.getItem(AI_LS_KEY) || ''; } catch (e) { return ''; } }
+      var AI_INSTRUCTION = [
+        'You are an expert auditor reading Pakistani financial statements to extract the four ISA 320 materiality figures. Read like an experienced auditor, from the faces of the statements, and return ONLY a JSON object.',
+        'SCOPE: read the SEPARATE (unconsolidated) financial statements of the company only. Ignore consolidated statements, directors reports, ratio pages, multi-year summaries and analysis sections.',
+        'SCALE: apply the scale the file itself states for each statement (for example "Rupees in thousand" means multiply that statement\u2019s figures by 1000). Return every figure in FULL rupees as an integer (negative only for a loss, in the pbt field).',
+        'PBT (pbt): from the FACE of the statement of profit or loss, current-year column \u2014 the profit line BEFORE ALL taxes and levies of every name: deferred tax, final tax, minimum tax, ACT, current tax, prior-year tax, income tax, levies and WPPF. If the only "before tax" line on the face sits AFTER a levy or tax line, do NOT take it as pbt: return pbt as null and that figure as pbtCandidate.',
+        'REVENUE (revenue): from the FACE of the profit or loss statement \u2014 the FINAL net revenue line, after every deduction printed on the face below the gross line (commission, discount, returns). Synonyms: revenue, turnover, net sales, sales. For a bank, revenue is the top line: mark-up / interest earned.',
+        'TOTAL ASSETS (totalAssets): the footing total of the assets side of the statement of financial position face (non-current assets + current assets).',
+        'EQUITY (equity): the PRINTED total equity on the face of the statement of financial position. A loan counts inside equity ONLY when it is presented on the face within the equity section AND share capital + all reserves + that loan equals the printed total; when the components alone equal the printed total, the loan is a liability and is NOT equity. For a bank: when a revaluation surplus is presented as its own line under NET ASSETS, outside equity, equity = net assets minus that surplus.',
+        'CHECKS: verify total assets minus total liabilities = equity against the face and set equationOk true or false. If a statement of changes in equity is present, return its closing total equity for the year as soceEquity.',
+        'ENTITY: entity = the company name exactly as printed on the statements; period = for example "For the year ended 30 June 2026". type = "profit" (profit year), "loss" (loss year), "dormant" (no operations / no revenue), "nonprofit", or "public" (public sector).',
+        'If the document has NO statement faces at all (only a trial balance or ledger listing), return {"noFaces": true}.',
+        'Return exactly this JSON and nothing else: {"entity":"","period":"","type":"profit","pbt":null,"pbtCandidate":null,"revenue":null,"totalAssets":null,"equity":null,"srcPbt":"","srcRev":"","srcAssets":"","srcEquity":"","equationOk":false,"soceEquity":null,"scaleNote":""}',
+        'In each src field write one short line naming the exact face line the figure came from. Use null for any figure the faces do not prove \u2014 never guess, never take a figure from a summary or analysis page.'
+      ].join('\n');
+
+      function aiFill(j, rawText, fileName) {
+        var text = normText(rawText);
+        var lines = text.split(/\n/);
+        A.fileName = fileName || '';
+        A.checks = []; A.undecided = []; A.readSecs = null; A.hbConsulted = []; A.hbStops = [];
+        A.pbt = null; A.rev = null; A.assets = null; A.equity = null; A.pbtCand = null;
+        A.src = { pbt: '', rev: '', assets: '', equity: '' };
+        if (j.noFaces || isTrialBalance(text)) {
+          A.noFaces = true; A.loaded = false;
+          renderAll('This file has no statement faces \u2014 it reads as a trial balance / ledger listing, so no figures have been extracted and the outputs stay locked. Attach the financial statements themselves (statement of financial position and statement of profit or loss) and the agent will read them.');
+          return;
+        }
+        A.noFaces = false;
+        var num = function (v) { return (typeof v === 'number' && isFinite(v)) ? Math.round(v) : null; };
+        A.pbt = num(j.pbt);
+        A.pbtCand = A.pbt === null ? num(j.pbtCandidate) : null;
+        A.rev = num(j.revenue);
+        A.assets = num(j.totalAssets);
+        A.equity = num(j.equity);
+        if (A.pbt !== null) A.src.pbt = String(j.srcPbt || 'Face of the statement of profit or loss \u2014 the profit line before ALL taxes and levies');
+        else if (A.pbtCand !== null) A.undecided.push('NOT DETERMINABLE \u2014 Profit before tax and levies: the only before-tax line on the face sits after a levy/tax, so it is a candidate only (' + fmt(A.pbtCand) + ') and is never auto-applied \u2014 the benchmark stays UNDETERMINED and no fallback is applied.');
+        else A.undecided.push('NOT DETERMINABLE \u2014 Profit before tax and levies: no profit line before taxes and levies was found on the profit-or-loss face.');
+        if (A.rev !== null) A.src.rev = String(j.srcRev || 'Face of the statement of profit or loss \u2014 the final net revenue line');
+        else if (A.rev === 0) A.src.rev = 'No revenue line and no revenue note \u2014 no operations';
+        if (A.assets !== null) A.src.assets = String(j.srcAssets || 'Face of the statement of financial position \u2014 the footing total of the assets side');
+        else A.undecided.push('NOT DETERMINABLE \u2014 Total assets: no printed total assets and no footing (non-current + current) was found on the balance-sheet face.');
+        if (A.equity !== null) A.src.equity = String(j.srcEquity || 'Face of the statement of financial position \u2014 the printed total equity');
+        else A.undecided.push('NOT DETERMINABLE \u2014 Equity: no printed total, no closing SOCE total and no component sum on the face proves it.');
+        if (typeof j.scaleNote === 'string' && j.scaleNote) A.scaleNote = j.scaleNote;
+        var soceEq = num(j.soceEquity);
+        if (soceEq !== null && A.equity !== null) A.checks.push({ ok: approx(soceEq, A.equity), label: 'SOCE closing agrees with equity (' + fmt(soceEq) + ' vs ' + fmt(A.equity) + ')' });
+        if (A.assets !== null && A.equity !== null) A.checks.push({ ok: !!j.equationOk, label: 'Accounting equation \u2014 total assets \u2212 total liabilities = equity, verified by the AI reader against the face' });
+        A.entity = String(j.entity || '') || findName(text, lines);
+        A.period = String(j.period || '') || findPeriod(text);
+        var t = String(j.type || '');
+        if (['profit', 'loss', 'dormant', 'nonprofit', 'public'].indexOf(t) >= 0) A.type = t;
+        else if (A.pbt !== null && A.pbt < 0) A.type = 'loss';
+        else if (!A.pbt && !A.rev && A.assets) A.type = 'dormant';
+        else if (A.pbt !== null && A.pbt > 0) A.type = 'profit';
+        applyDetectedFlags(text);
+        var w = waterfallPick(); A.bench = w.bench; A.pct = w.pct;
+        A.loaded = true;
+        renderAll();
+      }
+
+      function aiProcessText(rawText, fileName, done) {
+        var body = {
+          system_instruction: { parts: [{ text: AI_INSTRUCTION }] },
+          contents: [{ parts: [{ text: rawText.length > 1500000 ? rawText.slice(0, 1500000) : rawText }] }],
+          generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+        };
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 150000) : null;
+        fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiSavedKey() },
+          body: JSON.stringify(body),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.ok) throw new Error('AI HTTP ' + r.status);
+          return r.json();
+        }).then(function (data) {
+          var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          var txt = parts.map(function (p) { return p.text || ''; }).join('');
+          aiFill(JSON.parse(txt), rawText, fileName);
+          done(true);
+        }).catch(function (e) {
+          if (timer) clearTimeout(timer);
+          done(false);
+        });
+      }
+
+      function dispatchText(text, name, stamp, done) {
+        if (aiSavedKey()) {
+          aiProcessText(text, name, function (ok) {
+            if (!ok) processText(text, name);
+            stamp(); done();
+          });
+        } else {
+          processText(text, name);
+          stamp(); done();
+        }
+      }
+
+      function confNoteText() {
+        return aiSavedKey()
+          ? 'NOTE: Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.'
+          : 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';
+      }
+      function confNoteHtml() {
+        return aiSavedKey()
+          ? '<p><b style="color:#1F3864">NOTE:</b> Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.</p>'
+          : '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>';
+      }
       // ---------------- the read itself ----------------
       function processText(rawText, fileName) {
         var text = normText(rawText);
@@ -2045,14 +2174,12 @@
         rd.onload = function () {
           var name = file.name || '';
           if (/\.pdf$/i.test(name) && window.pdfjsLib) {
-            pdfToText(rd.result).then(function (t) { processText(t, name); stamp(); done(); }, function () { done(); });
+            pdfToText(rd.result).then(function (t) { dispatchText(t, name, stamp, done); }, function () { done(); });
           } else if (/\.(xlsx|xls)$/i.test(name) && window.XLSX) {
-            try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); processText(workbookToLines(wb), name); stamp(); }
-            catch (e) { }
-            done();
+            try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); dispatchText(workbookToLines(wb), name, stamp, done); }
+            catch (e) { done(); }
           } else {
-            try { processText(new TextDecoder('utf-8', { fatal: false }).decode(rd.result), name); stamp(); } catch (e) { }
-            done();
+            try { dispatchText(new TextDecoder('utf-8', { fatal: false }).decode(rd.result), name, stamp, done); } catch (e) { done(); }
           }
         };
         rd.onerror = function () { done(); };
@@ -2310,7 +2437,7 @@
         rowXml(estH([['Why chosen (the five ISA 320 A4 factors): ' + whyText(), 152]]), [{ c: 0, s: 14, v: 'Why chosen (the five ISA 320 A4 factors): ' + whyText(), mergeTo: 5 }]);
         // The Benchmarks part ends at the confidentiality NOTE — "NOTE:" bold
         // navy, the rest plain, the same note as the Dashboard.
-        var noteTxt = 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.';
+        var noteTxt = confNoteText();
         rowXml(estH([[noteTxt, 152]]), [{ c: 0, s: 14, rich: '<r><rPr><b/><sz val="11"/><color rgb="FF1F3864"/><rFont val="Calibri"/></rPr><t>NOTE:</t></r><r><rPr><sz val="11"/><color rgb="FF262626"/><rFont val="Calibri"/></rPr><t xml:space="preserve">' + xesc(noteTxt.slice(5)) + '</t></r>', mergeTo: 5 }]);
         spacer();
         // Part 2 — Decisions (amounts are live formulas linked to Part 1)
@@ -2377,7 +2504,7 @@
         '<h2 style="text-align:left">&nbsp; 1 &nbsp; Executive Summary of the Materiality Determination</h2><p>' + xesc(conclusionText()) + '</p>' +
         '<h2 style="text-align:left">&nbsp; 2 &nbsp; Benchmark</h2><table><tr><th>Benchmark</th><th>Amount (PKR)</th><th>% applied</th><th>Computed (PKR)</th><th>Selected</th></tr>' +
         [['pbt', 5], ['rev', 1], ['assets', 1], ['equity', 1]].map(function (x) { return '<tr><td>' + benchLabel(x[0]) + '</td><td class="n">' + fmt(benchAmount(x[0])) + '</td><td class="c" style="text-align:center">' + (A.bench === x[0] ? A.pct : x[1]) + '%</td><td class="n">' + fmt(benchAmount(x[0]) * (A.bench === x[0] ? A.pct : x[1]) / 100) + '</td><td style="text-align:center">' + (A.bench === x[0] ? 'Yes' : '\u2014') + '</td></tr>'; }).join('') + '</table><p><b>Why chosen:</b> ' + xesc(whyText()) + '</p>' +
-        '<p><b style="color:#1F3864">NOTE:</b> Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>' +
+        confNoteHtml() +
         '<h2 style="text-align:left">&nbsp; 3 &nbsp; Materiality Levels</h2><table><tr><th>Level</th><th>Basis</th><th>Amount (PKR)</th></tr><tr><td>Overall materiality</td><td>' + benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%</td><td class="n">' + fmt(overall()) + '</td></tr><tr><td>Performance materiality</td><td>' + A.pmPct + '% of overall</td><td class="n">' + fmt(perf()) + '</td></tr><tr><td>Clearly trivial threshold</td><td>5% of overall \u2014 accumulation filter only</td><td class="n">' + fmt(trivial()) + '</td></tr></table>' +
         '<h2 style="text-align:left">&nbsp; 4 &nbsp; Qualitative Considerations</h2>' + (applied.length ? '<table><tr><th>Flag</th><th>Why material by nature</th></tr>' + applied.map(function (i) { return '<tr><td>' + xesc(FLAGNAMES[i]) + '</td><td>' + xesc(FLAG_KNOWLEDGE[i].what) + '</td></tr>'; }).join('') + '</table>' : '<p>No qualitative matters flagged for this engagement.</p>') +
         '<h2 style="text-align:left">&nbsp; 5 &nbsp; Revision Log</h2><p>No relevant revisions have been made.</p>' +
@@ -2425,7 +2552,7 @@
           band('1  Executive Summary of the Materiality Determination'); para(conclusionText());
           band('2  Benchmark'); table(['Benchmark', 'Amount (PKR)', '% applied', 'Computed (PKR)', 'Selected'], [['pbt', 5], ['rev', 1], ['assets', 1], ['equity', 1]].map(function (x) { return [benchLabel(x[0]), fmt(benchAmount(x[0])), (A.bench === x[0] ? A.pct : x[1]) + '%', fmt(benchAmount(x[0]) * (A.bench === x[0] ? A.pct : x[1]) / 100), A.bench === x[0] ? 'Yes' : '\u2014']; }), [42, 38, 24, 38, 32], ['l', 'r', 'c', 'r', 'c']);
           para('Why chosen: ' + whyText(), 10);
-          (function () { var full = 'NOTE: Your data is kept completely confidential: the file you attach is read only in this browser, on this device \u2014 nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.'; doc.setFont('times', 'normal'); doc.setFontSize(9.5 * SC); var lines = doc.splitTextToSize(full, CW); lines.forEach(function (ln, i) { need(4.8 * SC); if (i === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(31, 56, 100); doc.text('NOTE:', M, y); var w = doc.getTextWidth('NOTE: '); doc.setFont('times', 'normal'); doc.setTextColor(22, 32, 43); doc.text(ln.replace(/^NOTE:\s*/, ''), M + w, y); } else doc.text(ln, M, y); y += 4.6 * SC; }); y += 2 * SC; })();
+          (function () { var full = confNoteText(); doc.setFont('times', 'normal'); doc.setFontSize(9.5 * SC); var lines = doc.splitTextToSize(full, CW); lines.forEach(function (ln, i) { need(4.8 * SC); if (i === 0) { doc.setFont('helvetica', 'bold'); doc.setTextColor(31, 56, 100); doc.text('NOTE:', M, y); var w = doc.getTextWidth('NOTE: '); doc.setFont('times', 'normal'); doc.setTextColor(22, 32, 43); doc.text(ln.replace(/^NOTE:\s*/, ''), M + w, y); } else doc.text(ln, M, y); y += 4.6 * SC; }); y += 2 * SC; })();
           band('3  Materiality Levels'); table(['Level', 'Basis', 'Amount (PKR)'], [['Overall materiality', benchLabel(A.bench) + ' \u00D7 ' + A.pct + '%', fmt(overall())], ['Performance materiality', A.pmPct + '% of overall', fmt(perf())], ['Clearly trivial threshold', '5% of overall \u2014 accumulation filter only', fmt(trivial())]], [50, 76, 48], ['l', 'l', 'r']);
           band('4  Qualitative Considerations'); var ap = A.flags.map(function (f, i) { return i; }).filter(function (i) { return A.flags[i]; });
           if (ap.length) { table(['Flag', 'Why material by nature'], ap.map(function (i) { return [FLAGNAMES[i], FLAG_KNOWLEDGE[i].what]; }), [56, 118], ['l', 'l']); } else para('No qualitative matters flagged for this engagement.');
@@ -2475,6 +2602,24 @@
         });
         var fileInput = document.getElementById('fs-file');
         if (fileInput) fileInput.addEventListener('change', function () { if (fileInput.files && fileInput.files[0]) runFile(fileInput.files[0]); });
+        var aiKeyIn = document.getElementById('ai-key');
+        var aiSave = document.getElementById('btn-ai-save');
+        var aiStatus = document.getElementById('ai-status');
+        var confNote = document.getElementById('conf-note');
+        var CONF_OFF = confNote ? confNote.innerHTML : '';
+        function paintAiStatus() {
+          var on = !!aiSavedKey();
+          if (aiStatus) aiStatus.textContent = on ? 'AI reader: connected (Google Gemini). The file\u2019s text is sent to the AI to be read; every calculation and download stays in this browser.' : 'AI reader: not connected \u2014 the built-in reader is active. Paste a free Gemini API key (Google AI Studio) to connect the real AI reader.';
+          if (confNote) confNote.innerHTML = on ? '<b>NOTE:</b>&nbsp; Your data is kept confidential: the file is read on this device, and its text is sent only to the AI reader you connected (Google Gemini) to read the figures. Nothing is stored on any server by this page, and your figures are never disclosed to anyone else.' : CONF_OFF;
+          if (aiSave) aiSave.textContent = on ? 'AI connected \u2014 replace key' : 'Connect AI';
+        }
+        if (aiKeyIn && aiSavedKey()) aiKeyIn.value = aiSavedKey();
+        if (aiSave) aiSave.addEventListener('click', function () {
+          var v = aiKeyIn ? aiKeyIn.value.trim() : '';
+          try { if (v) window.localStorage.setItem(AI_LS_KEY, v); else window.localStorage.removeItem(AI_LS_KEY); } catch (e) { }
+          paintAiStatus();
+        });
+        paintAiStatus();
         var exBtn = document.getElementById('btn-extract');
         if (exBtn) exBtn.addEventListener('click', function () {
           if (fileInput && fileInput.files && fileInput.files[0]) runFile(fileInput.files[0]);
