@@ -1965,6 +1965,18 @@
         });
       }
 
+      function geminiCall(model, body, ctrl) {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiSavedKey() },
+          body: JSON.stringify(body),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' - ' + String(t).replace(/\s+/g, ' ').slice(0, 220)); });
+          return r.json();
+        });
+      }
+
       function aiProcessText(rawText, fileName, done) {
         if (aiProvider() === 'groq') { oaiProcessText('https://api.groq.com/openai/v1/chat/completions', 'llama-3.3-70b-versatile', rawText, fileName, done); return; }
         if (aiProvider() === 'hf') { oaiProcessText('https://router.huggingface.co/v1/chat/completions', 'Qwen/Qwen2.5-72B-Instruct', rawText, fileName, done); return; }
@@ -1975,16 +1987,11 @@
         };
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 150000) : null;
-        fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiSavedKey() },
-          body: JSON.stringify(body),
-          signal: ctrl ? ctrl.signal : undefined
-        }).then(function (r) {
-          if (timer) clearTimeout(timer);
-          if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' \u2014 ' + String(t).replace(/\s+/g, ' ').slice(0, 220)); });
-          return r.json();
+        geminiCall('gemini-3.5-flash-lite', body, ctrl).catch(function (e) {
+          if (e && e.message && e.message.indexOf('HTTP 404') === 0) return geminiCall('gemini-3.8-flash', body, ctrl);
+          throw e;
         }).then(function (data) {
+          if (timer) clearTimeout(timer);
           var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           var txt = parts.map(function (p) { return p.text || ''; }).join('');
           AI_LAST.ok = true; AI_LAST.err = '';
