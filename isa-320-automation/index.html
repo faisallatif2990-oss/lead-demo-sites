@@ -1315,6 +1315,25 @@ function findRevenueNote(lines){
  var nStart=-1;
  for(var i=0;i<lines.length;i++){if(/notes to the/i.test(lines[i])){nStart=i;break;}}
  if(nStart<0)return null;
+ // PROSE REVENUE SENTENCE (permanent rule, N05): the revenue note may state
+ // everything in ONE prose sentence — "Gross sales for the year amounted to
+ // Rs G, less sales returns of Rs D, giving net sales of Rs N" — with all
+ // three amounts on the same line and no schedule at all. The face opens at
+ // gross profit and carries no revenue line, so this sentence IS the revenue.
+ // Take the stated net, proved by N == G - D; a sentence whose numbers do
+ // not foot is never taken.
+ for(var j=nStart+1;j<lines.length;j++){
+  var pl=lines[j];
+  if(/gross sales/i.test(pl)&&/\bless\b/i.test(pl)&&/net sales/i.test(pl)){
+   var pn=figNums(pl);
+   if(pn.length>=3){
+    var g0=pn[0],d0=pn[1],n0=pn[2];
+    if(n0===g0-d0||Math.abs(n0-(g0-d0))<=Math.max(1,Math.abs(g0)*0.000001)){
+     return{value:n0,context:'Revenue — taken from the revenue note (the profit-or-loss face opens at gross profit and carries no revenue line): gross sales '+fmt(g0)+' less returns '+fmt(d0)+' = net sales '+fmt(n0)+' per the note sentence',confident:true};
+    }
+   }
+  }
+ }
  var gross=null,grossIdx=-1,deds=0,netLine=null;
  for(var j=nStart+1;j<lines.length;j++){
   var l=lines[j];
@@ -3151,8 +3170,13 @@ function isEqLoanLabel(l){
  // A loan TO a related party is an ASSET (money lent out), never an
  // equity-classified loan — the exclusion must match the plural too
  // ("Long term loans to related parties" is an asset line).
- if(/bank|short[-\s]?term|current portion|markup|interest|unwinding|receivable|finance (cost|income)|loans?\s+to\b|repayable on demand|not subordinated/i.test(l))return false;
+ if(/bank|short[-\s]?term|current portion|markup|interest|unwinding|receivable|finance (cost|income)|loans?\s+to\b|repayable on demand|repayable (portion|part)|not subordinated/i.test(l))return false;
  if(/subordinat/i.test(l))return true;
+ // EQUITY PORTION (permanent rule, N05): a line that says "equity portion"
+ // of a loan / financing IS the equity-classified loan — the face itself
+ // classifies it. The sibling line marked "(repayable portion)" is the
+ // liability part and is excluded above; never the two confused.
+ if(/equity[-\s]?portion/i.test(l)&&/\b(loan|financing)\b/i.test(l))return true;
  if(/classified as (part of )?equity|equity[-\s]?classified/i.test(l))return true;
  if(/long[-\s]?term/i.test(l)&&/(from|associated|related|director|shareholder|holding)/i.test(l))return true;
  if(/\bloans?\s+from\b/i.test(l)&&/(associated|related|director|shareholder|holding)/i.test(l))return true;
@@ -3790,7 +3814,16 @@ function bsGridRegion(rows,sheet){
  // Equity base = share capital + all reserves: labelled total first, then the equity
  // section's subtotal row, then the accounting equation, then the component sum.
  var eqBase=null;
- eqSide.items.forEach(function(it){if(eqBase===null&&/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds|total\s+net\s+assets|\btot\.\s*—?\s*(equity|capital)/i.test(it.label)&&it.value!==null&&!/and\s+liabilit/i.test(it.label))eqBase=it.value;});
+ // PRINTED-TOTAL ARBITER (permanent rule, N05): the equity total is the
+ // face's GRAND total for the equity section — "Total/Tot. equity", "Total
+ // net assets", "Total funds", "Shareholders' equity/funds". A line
+ // "Tot. — capital & reserves" is a SUBTOTAL of the section, never the
+ // equity total — taking the first total-like line grabbed the subtotal
+ // (N05: 49,162,000,000) and the loan was then subtracted from it and added
+ // back, netting to the subtotal. Take the LAST grand-total line; fall back
+ // to a capital total only when the face prints no grand total at all.
+ eqSide.items.forEach(function(it){if(/total\s+equity|shareholders'?\s*equity|shareholders'?\s*funds|total\s+funds|total\s+net\s+assets|\btot\.[\s—–-]*equity/i.test(it.label)&&it.value!==null&&!/and\s+liabilit|&\s*liab/i.test(it.label))eqBase=it.value;});
+ if(eqBase===null)eqSide.items.forEach(function(it){if(/\btot\.[\s—–-]*capital|total\s+capital/i.test(it.label)&&it.value!==null&&!/and\s+liabilit|&\s*liab/i.test(it.label))eqBase=it.value;});
  if(eqBase===null)eqBase=subOf(eqSide.items,'eq');
  var nclSub=subOf(eqSide.items,'ncl'),clSub=subOf(eqSide.items,'cl');
  if(eqBase===null&&bal!==null&&nclSub!==null&&clSub!==null){var e2=bal-nclSub-clSub;if(e2>0)eqBase=e2;}
@@ -4241,6 +4274,29 @@ function extractGrids(grids){
   else if(r.kind==='eq'){var e=eqGridRegion(r.rows);if(e&&!soce)soce=e;}
   else if(r.kind==='cf'){var c=cfGridRegion(r.rows);if(c!==null&&cfv===null)cfv=c;}
  });
+ // REVENUE NOTE — PROSE SENTENCE (permanent rule, N05/N13): the profit-or-
+ // loss face may open at gross profit and carry no revenue line at all, the
+ // revenue living only in the revenue note — sometimes as one prose
+ // sentence ("Gross sales ... amounted to Rs G, less sales returns of Rs D,
+ // giving net sales of Rs N"). Notes sheets are searched here, because the
+ // face-text retry never sees them by design — and a notes sheet may carry
+ // grid kind 'other', so the sheet is recognised by its own "notes to the"
+ // heading, not by kind. findRevenueNote proves the sentence by N == G - D,
+ // so an unfooted sentence is never taken. A prose number sits in the
+ // note's own declared scale (scaleRows cannot reach numbers embedded in
+ // prose), so in per-region mode the note's declared scale is applied to
+ // it; otherwise the document multiplier applied to every figure below
+ // does it.
+ if(!found.rev){
+  var noteGrids=grids.filter(function(g){return g.kind==='notes'||/notes to the/i.test(g.text);});
+  for(var ni2=0;ni2<noteGrids.length;ni2++){
+   var rn2=findRevenueNote(noteGrids[ni2].text.split('\n'));
+   if(rn2){
+    if(perRegion){var nm2=gridMult[noteGrids[ni2].name];rn2.value*=((nm2!==null&&nm2!==undefined)?nm2:(inheritR||1));}
+    found.rev=rn2;break;
+   }
+  }
+ }
  if(bs){
   if(bs.assets!==null)found.assets={value:bs.assets,context:'Total assets — '+bs.assetsHow+' of the statement of financial position (sheet “'+bs.sheet+'”)'+(bs.curYear?', '+bs.curYear+' column':'')+(bs.nca!==null&&bs.ca!==null?' — footing of the assets side: non-current assets '+fmt(bs.nca)+' + current assets '+fmt(bs.ca):'')+' (the two-column face was read side by side, each side in its own columns and its own year column — never concatenated across columns or years)',confident:true};
   var loan=null;
@@ -4263,6 +4319,7 @@ function extractGrids(grids){
   if(loan&&loan.source!=='face'&&bs.faceLiabAmounts&&bs.faceLiabAmounts.indexOf(loan.amount)>=0)loan=null;
   if(loan&&loan.source!=='face'&&bs.eqBase!==null){
    var okLoan=false;
+   var barred=false;
    if(bs.eqComps)bs.eqComps.forEach(function(c){
     if(bs.eqBase===c+loan.amount)okLoan=true;
     if(soce&&soce.value===c+loan.amount)okLoan=true;
@@ -4274,26 +4331,33 @@ function extractGrids(grids){
    // LIABILITIES, amount-less, with no total needing its amount, is the
    // hidden-item case and stays out.
    if(bs.loanFace&&bs.loanFace.sec==='eq')okLoan=true;
-   // The face's own FOOTING also corroborates: where a section subtotal on the
-   // face exceeds the sum of its readable items by exactly the loan amount,
-   // the face's arithmetic itself carries the loan (its line is amount-less
-   // but its amount stands inside the printed subtotal).
-   if(bs.secGaps&&(bs.secGaps.ncl===loan.amount||bs.secGaps.eq===loan.amount||bs.secGaps.cl===loan.amount))okLoan=true;
-   // The face's own loan line also corroborates: where the face prints the
-   // loan line itself (amount-less) and the fallback amount is for the SAME
-   // loan (the same party), the loan stands on the statements — the fallback
-   // merely reads the amount the face line could not print. A loan with no
-   // face line at all (the buried-figure case) gets nothing from this.
-   if(bs.loanFace&&loan.party&&bs.loanFace.party){
+   // The face's own FOOTING also corroborates — but only inside the EQUITY
+   // section: where the equity subtotal exceeds the sum of its readable
+   // items by exactly the loan amount, the face's arithmetic itself carries
+   // the loan inside equity. A gap inside a LIABILITIES subtotal proves the
+   // opposite — the loan stands inside that liabilities section — so an
+   // ncl/cl gap BARS the loan from equity, it never corroborates it.
+   if(bs.secGaps&&bs.secGaps.eq===loan.amount)okLoan=true;
+   if(bs.secGaps&&(bs.secGaps.ncl===loan.amount||bs.secGaps.cl===loan.amount))barred=true;
+   // The face's own loan line also corroborates — but only when the face
+   // prints that line INSIDE its equity section: the fallback amount then
+   // merely reads the amount the face's own equity line could not print.
+   // A face line printed under LIABILITIES is a liability line; completing
+   // its amount does not make it equity (N07/N13/N27/N46: amount-less
+   // subordinated-loan line under non-current liabilities, same party in
+   // the trial balance — the loan stays a liability).
+   if(bs.loanFace&&bs.loanFace.sec==='eq'&&loan.party&&bs.loanFace.party){
     var lpS=String(loan.party).toLowerCase(),fpS=String(bs.loanFace.party).toLowerCase();
     if(lpS===fpS||lpS.indexOf(fpS)>=0||fpS.indexOf(lpS)>=0)okLoan=true;
    }
-   // The whole-face equation gap is the strongest corroboration of all: where
-   // the assets footing exceeds the equity-and-liabilities footing by exactly
-   // the loan amount, the statement's own balancing figure carries the loan —
-   // the face does not balance without it. A face that balances without the
-   // loan (gap nil) proves the loan is no part of this year's statement.
-   if(bs.assets!==null&&bs.assets!==undefined&&bs.bal!==null&&bs.bal!==undefined&&(bs.assets-bs.bal)===loan.amount)okLoan=true;
+   // The whole-face equation gap does NOT corroborate equity on its own:
+   // where the assets footing exceeds the equity-and-liabilities footing by
+   // exactly the loan amount, the gap proves the loan stands SOMEWHERE on
+   // the equity-and-liabilities side — and where the face prints the loan
+   // line under liabilities, the gap is satisfied there, in liabilities.
+   // Equity needs its own proof (printed total, SOCE, equity section).
+   // (Removed: the gap as equity corroboration — it let N07/N13/N27/N46
+   // in, whose printed equity totals and SOCE closings both exclude the loan.)
    // NOTE: a note sentence classifying the financing as equity is NOT
    // corroboration on its own. Where the amount lives only outside the
    // face (a trial balance / notes schedule) and no face total, face
@@ -4301,7 +4365,7 @@ function extractGrids(grids){
    // buried item and stays out - the owner's hidden-item rule (the
    // Hunza 2025 loan; set-2 file N07, corrected 2026-12-06 on exactly
    // this ground).
-   if(!okLoan)loan=null;
+   if(!okLoan||barred)loan=null;
   }
   if(bs.eqBase!==null){
    // Reconcile the base against the equity component sum before the loan is
