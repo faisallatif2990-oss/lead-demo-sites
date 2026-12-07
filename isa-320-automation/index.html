@@ -2825,10 +2825,29 @@ function bsFallback(text,key){
  }
  return null;
 }
+function cfHeadingIdx(lines){
+ // AGENT (round 28, owner's order): the cash-flow statement's REAL heading —
+ // never a contents entry ("123. Cash Flow Statement"), never an analysis
+ // heading. A heading counts only when the following 16 lines carry the
+ // indirect-method opening (a profit-before-tax/levies line with a figure):
+ // the contents block and the direct-method statement never do.
+ var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before levies/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i];
+ for(var i=0;i<lines.length;i++){
+  if(!/statement of cash flows|cash flow statement/i.test(lines[i]))continue;
+  for(var j=i+1;j<Math.min(i+17,lines.length);j++){
+   if(/cash flows from investing/i.test(lines[j]))break;
+   for(var r=0;r<res.length;r++){var m=lines[j].match(res[r]);if(!m)continue;
+    var v=firstNum(lines[j].slice(m.index+m[0].length));
+    if(v===null){for(var n=j+1;n<Math.min(j+3,lines.length);n++){if(numOnlyLine(lines[n])){v=firstNum(lines[n]);break;}}}
+    if(v!==null)return i;
+   }
+  }
+ }
+ return -1;
+}
 function cfPbt(text){
  // Indirect-method cash-flow statement: the FIRST figure under operating activities is profit before tax and levies itself (before ALL taxes and levies) — it must agree with the P&L face, and can supply PBT when the P&L face carries no before-all-taxes profit line.
- var lines=text.split(/\n/);var start=-1;
- for(var i=0;i<lines.length;i++){if(/statement of cash flows|cash flow statement/i.test(lines[i])){start=i;break;}}
+ var lines=text.split(/\n/);var start=cfHeadingIdx(lines);
  if(start<0)return null;
  var res=[/profit\s*\/\s*\(loss\)\s*before[^0-9\n]{0,45}(?:tax|lev)/i,/profit before taxation/i,/profit before tax/i,/profit before levies/i,/\(loss\)\s*before\s*tax/i,/\(loss\)\s*before\s*lev/i,/loss before taxation/i,/loss before tax/i,/loss before levies/i,/(profit|loss)\s+before[^0-9\n]{0,45}(?:tax|lev)/i,/(surplus|deficit)\s+before[^0-9\n]{0,45}(?:tax|lev)/i];
  for(var j=start+1;j<Math.min(start+16,lines.length);j++){
@@ -3424,6 +3443,34 @@ function extractAll(text){
    }
   }
  }
+ // AGENT AUDIT — PDF PATH (round 28, owner's order 2026-12-07): the agent
+ // audits the loan on a PDF exactly as on an Excel file. The old
+ // loan-corroboration above decides only where the agent has no verdict;
+ // where the agent's rules (R1–R4) decide, its verdict governs the loan.
+ // It never asks the auditor — a found figure is decided by the agent from
+ // the face's own evidence and shown in its own box with its reason.
+ if(found.equity&&loanAmt&&loanSrc!=='face'&&typeof agentLoanVerdict==='function'){
+  var agBs={eqBase:(compSum!==null&&compSum!==undefined)?compSum:null,eqComps:(compSum!==null&&compSum!==undefined)?[compSum]:[],eqPrinted:true,bal:(secF2&&secF2.bal!==null&&secF2.bal!==undefined)?secF2.bal:null,nclSub:(secF2&&secF2.subs)?secF2.subs.ncl:null,clSub:(secF2&&secF2.subs)?secF2.subs.cl:null,assets:found.assets?found.assets.value:null,loanFace:{unreadable:true,party:loanT?loanT.party:null},sheet:'',curYear:null};
+  var agSoce=soe?{value:soe.value,reservesOnly:soceRsv}:null;
+  var agLoan={amount:loanAmt,party:loanT?loanT.party:null,source:loanSrc};
+  var agentV=agentLoanVerdict(agBs,agSoce,agLoan);
+  var agentRule='';
+  if(agentV.verdict===true){
+   agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;
+   var agEq=(compSum!==null&&compSum!==undefined)?compSum+loanAmt:E+loanAmt;
+   found.equity={value:agEq,context:agentRule,confident:found.equity.confident};
+   if(eqB){eqB.base=(compSum!==null&&compSum!==undefined)?compSum:E-loanAmt;eqB.loan=mkLoan();eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;}
+  } else if(agentV.verdict===false){
+   agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;
+   found.equity={value:E,context:agentRule,confident:found.equity.confident};
+   if(eqB){var agNl=mkLoan();agNl.included=false;agNl.counted=false;eqB.loan=agNl;eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;}
+  } else {
+   agentRule='AGENT AUDIT: the face shape is not covered by R1–R4 — the face’s own corroboration decides (loan '+(eqB&&eqB.loan&&eqB.loan.included?'in':'out')+')';
+   if(eqB)eqB.baseContext=(eqB.baseContext||'')+' — '+agentRule;
+   found.equity.context=agentRule;
+  }
+  found.equity.agentAudit=agentRule;
+ }
  // No operations: a profit-or-loss face that carries NO revenue line at all
  // means revenue is nil — the figure is 0, not “not found”, so the waterfall
  // can continue to total assets instead of stalling on a missing figure.
@@ -3445,7 +3492,8 @@ function extractAll(text){
  // declaration, or units when it declares none).
  var plMult=null;
  var cfLines=text.split(/\n/);
- var cfStart=-1;for(var cfi=0;cfi<cfLines.length;cfi++){if(/statement of cash flows/i.test(cfLines[cfi])){cfStart=cfi;break;}}
+ var cfStart=cfHeadingIdx(cfLines);
+ if(cfStart<0){for(var cfi=0;cfi<cfLines.length;cfi++){if(/statement of cash flows|cash flow statement/i.test(cfLines[cfi])){cfStart=cfi;break;}}}
  // ROUND 21: the cash-flow section's scale is read only from its own
  // heading block — the window ends at the next statement heading (or 12
  // lines), so a later statement's scale declaration is never borrowed.
@@ -3547,14 +3595,20 @@ function extractAll(text){
   if(found.pbt){
    var pbtTrue=found.pbt.value*(plMult!==null?plMult:sc.mult);
    var cfTrue=cfp.value*cfScale;
-   if(cfp.value===found.pbt.value||cfTrue===pbtTrue){found.pbt.confident=true;found.pbt.context+=' — cross-checked: the same figure opens the cash-flow statement (indirect method): “'+cfp.context+'”';}
+   if(cfp.value===found.pbt.value||cfTrue===pbtTrue){found.pbt.confident=true;found.pbt.context=found.pbt.context.replace(/ — CANDIDATE profit before tax.*?confirm the profit before ALL taxes and levies(?: by hand)?/,'');found.pbt.context+=' — AGENT CONFIRMS: the indirect-method cash-flow statement opens at this exact figure, so this IS the profit before ALL taxes and levies — the agent confirms it itself and no confirmation is asked of anyone: “'+cfp.context+'”';}
    else if(found.pbt.confident){found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs; the profit-or-loss figure is used';}
    else{
-    // CANDIDATE RULE (permanent): an after-levies / after-tax candidate is
-    // NEVER auto-applied — not even by the cash-flow cross-check. The
-    // cash-flow opening figure is noted against the candidate, and the
-    // candidate stays unconfirmed for the auditor's Confirm control.
-    found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+'; the candidate above remains unconfirmed — confirm the profit before ALL taxes and levies';
+    // AGENT SELF-CONFIRM (round 28, owner's order 2026-12-07): a candidate
+    // whose value differs from the cash-flow opening is NOT the pre-levy
+    // figure — but that case is already handled by the tie branch above
+    // (a tie CONFIRMS the candidate: the indirect-method cash-flow
+    // statement opens at profit before tax and levies by definition, so a
+    // candidate that ties to its opening cannot be an after-levies figure).
+    // A differing candidate stays a candidate here; the agent's add-back
+    // rule (candidate + the readable hard levies above it on the face)
+    // decides it in the face-levy step. Nothing is ever left for the
+    // auditor to confirm.
+    found.pbt.context+=' — note: the cash-flow statement (indirect method) opens with '+fmt(cfp.value)+', which differs from the candidate; the agent’s add-back rule decides the profit before ALL taxes and levies from the face’s own levy lines';
    }
   } else {
    found.pbt={value:cfp.value,context:'Taken from the cash-flow statement — under the indirect method its first figure under operating activities is profit before tax and levies (before ALL taxes and levies): “'+cfp.context+'” (no profit-before-tax-and-levies line was found on the profit-or-loss face)',confident:true};
@@ -4867,14 +4921,35 @@ function agentLoanVerdict(bs,soce,loan){
  var comps=bs.eqComps||[];
  function isC(v){for(var i=0;i<comps.length;i++)if(comps[i]===v)return true;return false;}
  function isCplusL(v){for(var i=0;i<comps.length;i++)if(comps[i]+loan.amount===v)return true;return false;}
- if(soce&&soce.value!==null&&soce.value!==undefined&&isCplusL(soce.value))return{verdict:true,rule:'R1',detail:'the statement of changes in equity closes at components + loan ('+fmt(soce.value)+') — the SOCE itself carries the loan'};
  var nclF=(bs.nclSub!==null&&bs.nclSub!==undefined)?bs.nclSub:bs.nclSum;
  var clF=(bs.clSub!==null&&bs.clSub!==undefined)?bs.clSub:bs.clSum;
+ // FACE RESIDUAL (round 28, Q02/Q20): total assets less the PRINTED
+ // non-current and current liability subtotals. When it equals the
+ // components ALONE, the face already carries the loan inside its
+ // liabilities (the NCL subtotal foots WITH it) — no SOCE witness and no
+ // gap can move the loan into equity.
+ var faceResid=(bs.assets!==null&&bs.assets!==undefined&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined)?bs.assets-nclF-clF:null;
+ var faceCarriesLoanInLiab=(faceResid!==null&&faceResid===bs.eqBase);
+ // FULL-SOCE ARBITRATION (round 28): a FULL statement of changes in
+ // equity (not reserves-scoped) whose closing is a sane total-equity
+ // figure (never above total assets — a closing above total assets is a
+ // misread, never a witness) and anything but components + loan arbitrates
+ // the loan OUT — the whole-face gap is then the loan's missing amount
+ // (it stands in no subtotal), not equity. A reserves-scoped SOCE closes
+ // on the reserves total by design and never arbitrates; no SOCE at all
+ // leaves the gap to speak.
+ var soceBarsGap=(soce&&soce.value!==null&&soce.value!==undefined&&!soce.reservesOnly&&!isCplusL(soce.value)&&(bs.assets===null||bs.assets===undefined||soce.value<=bs.assets));
+ if(!faceCarriesLoanInLiab&&soce&&soce.value!==null&&soce.value!==undefined&&isCplusL(soce.value))return{verdict:true,rule:'R1',detail:'the statement of changes in equity closes at components + loan ('+fmt(soce.value)+') — the SOCE itself carries the loan'};
+ // R2: the printed subtotals foot to the printed balancing total and the
+ // printed TOTAL EQUITY is the components alone — the face foots complete
+ // without the loan, so the loan stands outside equity. The printed
+ // totals govern; a face short by the loan in its balancing total is
+ // still decided by its printed totals (round 24).
  var footComplete=(bs.bal!==null&&bs.bal!==undefined&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined&&(bs.eqBase+nclF+clF)===bs.bal);
  if(footComplete&&bs.eqPrinted&&isC(bs.eqBase))return{verdict:false,rule:'R2',detail:'TOTAL EQUITY AND LIABILITIES foots complete without the loan ('+fmt(bs.bal)+') and the printed TOTAL EQUITY is the components alone ('+fmt(bs.eqBase)+') — the loan stands outside equity'};
- if((bs.bal===null||bs.bal===undefined)&&bs.assets!==null&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined){
+ if(!soceBarsGap&&!footComplete&&bs.assets!==null&&nclF!==null&&nclF!==undefined&&clF!==null&&clF!==undefined){
   var gap=bs.assets-(bs.eqBase+nclF+clF);
-  if(gap===loan.amount)return{verdict:true,rule:'R3',detail:'no TOTAL EQUITY AND LIABILITIES is printed and the whole-face gap equals the loan ('+fmt(gap)+') — the gap is the only footing available'};
+  if(gap===loan.amount)return{verdict:true,rule:'R3',detail:'the face does not foot complete and the whole-face gap equals the loan ('+fmt(gap)+') — the balance sheet balances only with the loan on the equity side'};
  }
  if(bs.eqPrinted&&isCplusL(bs.eqBase))return{verdict:true,rule:'R4',detail:'the printed TOTAL EQUITY equals components + loan ('+fmt(bs.eqBase)+')'};
  if(bs.eqPrinted&&isC(bs.eqBase))return{verdict:false,rule:'R4',detail:'the printed TOTAL EQUITY equals the components alone ('+fmt(bs.eqBase)+') and no gap rule carries the loan'};
@@ -5068,7 +5143,8 @@ function extractGrids(grids){
    // BLOCKED. Only the agent decides the loan question. A null verdict
    // means the agent has no opinion: the loan stays OUT and the auditor
    // is told, instead of the old code guessing in its place.
-   var agentV=agentLoanVerdict(bs,soce,loan);
+   if(soce)soce.reservesOnly=soceRsvG;
+  var agentV=agentLoanVerdict(bs,soce,loan);
    var agentRule='';
    if(agentV.verdict===true){okLoan=true;barred=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
    else if(agentV.verdict===false){okLoan=false;agentRule='AGENT AUDIT ('+agentV.rule+'): '+agentV.detail;}
