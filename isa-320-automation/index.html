@@ -293,11 +293,12 @@
           </div>
           <p class="note" id="conf-note"><b>NOTE:</b>&nbsp; Your data is kept completely confidential: the file you attach is read only in this browser, on this device — nothing is uploaded, stored or shared with anyone, and your figures are never disclosed. There is no confidentiality breach.</p>
           <div class="ai-box">
-            <label class="ai-label" for="ai-key">AI connection — free API key (Gemini from Google AI Studio, or Groq). The key is kept only in this browser, on this device.</label>
+            <label class="ai-label" for="ai-key">AI connection — free API key (Gemini from Google AI Studio, Groq, or Hugging Face). The key is kept only in this browser, on this device.</label>
             <div class="btn-row">
               <select class="file-input ai-prov" id="ai-provider">
                 <option value="gemini">Google Gemini</option>
                 <option value="groq">Groq (free)</option>
+                <option value="hf">Hugging Face (free)</option>
               </select>
               <input class="file-input ai-key" type="password" id="ai-key" placeholder="Paste your free API key" autocomplete="off" />
               <button class="btn" id="btn-ai-save" type="button">Connect AI</button>
@@ -1865,11 +1866,12 @@
       // fails for any reason, the built-in reader runs instead.
       var AI_LS_KEY = 'isa320GeminiKey';
       var AI_GROQ_KEY = 'isa320GroqKey';
+      var AI_HF_KEY = 'isa320HfKey';
       var AI_PROV_LS = 'isa320AiProvider';
       var AI_LAST = { ok: null, err: '' };
       function aiProvider() { try { return window.localStorage.getItem(AI_PROV_LS) || 'gemini'; } catch (e) { return 'gemini'; } }
-      function aiProviderName() { return aiProvider() === 'groq' ? 'Groq' : 'Google Gemini'; }
-      function aiKeyName() { return aiProvider() === 'groq' ? AI_GROQ_KEY : AI_LS_KEY; }
+      function aiProviderName() { return aiProvider() === 'groq' ? 'Groq' : aiProvider() === 'hf' ? 'Hugging Face' : 'Google Gemini'; }
+      function aiKeyName() { return aiProvider() === 'groq' ? AI_GROQ_KEY : aiProvider() === 'hf' ? AI_HF_KEY : AI_LS_KEY; }
       function aiSavedKey() { try { return window.localStorage.getItem(aiKeyName()) || ''; } catch (e) { return ''; } }
       var AI_INSTRUCTION = [
         'You are an expert auditor reading Pakistani financial statements to extract the four ISA 320 materiality figures. Read like an experienced auditor, from the faces of the statements, and return ONLY a JSON object.',
@@ -1931,9 +1933,9 @@
         renderAll();
       }
 
-      function groqProcessText(rawText, fileName, done) {
+      function oaiProcessText(url, model, rawText, fileName, done) {
         var body = {
-          model: 'llama-3.3-70b-versatile', temperature: 0,
+          model: model, temperature: 0,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: AI_INSTRUCTION },
@@ -1942,7 +1944,7 @@
         };
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 150000) : null;
-        fetch('https://api.groq.com/openai/v1/chat/completions', {
+        fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiSavedKey() },
           body: JSON.stringify(body),
@@ -1964,7 +1966,8 @@
       }
 
       function aiProcessText(rawText, fileName, done) {
-        if (aiProvider() === 'groq') { groqProcessText(rawText, fileName, done); return; }
+        if (aiProvider() === 'groq') { oaiProcessText('https://api.groq.com/openai/v1/chat/completions', 'llama-3.3-70b-versatile', rawText, fileName, done); return; }
+        if (aiProvider() === 'hf') { oaiProcessText('https://router.huggingface.co/v1/chat/completions', 'Qwen/Qwen2.5-72B-Instruct', rawText, fileName, done); return; }
         var body = {
           system_instruction: { parts: [{ text: AI_INSTRUCTION }] },
           contents: [{ parts: [{ text: rawText.length > 1500000 ? rawText.slice(0, 1500000) : rawText }] }],
