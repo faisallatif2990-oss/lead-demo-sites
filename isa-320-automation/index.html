@@ -127,10 +127,10 @@ input[type=range]{width:100%}
         <label for="ai-key">AI connection — free API key (Gemini from Google AI Studio, Groq, Hugging Face, or OpenRouter). The key is kept only in this browser, on this device.</label>
         <div class="ai-row">
           <select id="ai-provider" aria-label="AI provider">
-            <option value="gemini" selected>Google Gemini</option>
+            <option value="gemini">Google Gemini</option>
             <option value="groq">Groq (free)</option>
             <option value="hf">Hugging Face (free)</option>
-            <option value="openrouter">OpenRouter (free)</option>
+            <option value="openrouter" selected>OpenRouter (free)</option>
           </select>
           <input type="password" id="ai-key" placeholder="Paste your free API key" autocomplete="off"/>
           <button class="btn alt" id="btn-ai" type="button">Connect AI</button>
@@ -5595,7 +5595,7 @@ function geminiKey() { try { return window.localStorage.getItem(GEMINI_KEY_NAME)
 function groqKey() { try { return window.localStorage.getItem(GROQ_KEY_NAME) || ''; } catch (e) { return ''; } }
 function hfKey() { try { return window.localStorage.getItem(HF_KEY_NAME) || ''; } catch (e) { return ''; } }
 function openrouterKey() { try { return window.localStorage.getItem(OPENROUTER_KEY_NAME) || ''; } catch (e) { return ''; } }
-function aiProvider() { try { var p = window.localStorage.getItem(AI_PROVIDER_NAME); return (p === 'groq' || p === 'hf' || p === 'openrouter') ? p : 'gemini'; } catch (e) { return 'gemini'; } }
+function aiProvider() { try { var p = window.localStorage.getItem(AI_PROVIDER_NAME); return (p === 'groq' || p === 'hf' || p === 'openrouter' || p === 'gemini') ? p : 'openrouter'; } catch (e) { return 'openrouter'; } }
 function providerName() { var p = aiProvider(); return p === 'groq' ? 'Groq' : p === 'hf' ? 'Hugging Face' : p === 'openrouter' ? 'OpenRouter' : 'Google Gemini'; }
 function aiKey() { var p = aiProvider(); return p === 'groq' ? groqKey() : p === 'hf' ? hfKey() : p === 'openrouter' ? openrouterKey() : geminiKey(); }
 function keyNameFor(p) { return p === 'groq' ? GROQ_KEY_NAME : p === 'hf' ? HF_KEY_NAME : p === 'openrouter' ? OPENROUTER_KEY_NAME : GEMINI_KEY_NAME; }
