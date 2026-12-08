@@ -5664,11 +5664,16 @@ function geminiRead(key, text) {
 // The Groq read: the same auditor instruction and the same JSON
 // contract as the Gemini read, over Groq's OpenAI-compatible chat
 // endpoint. Same outcome reporting and the same fallback behaviour.
-function groqRead(key, text) {
-  lastAiOutcome = null;
-  if (!window.fetch) { lastAiOutcome = { ok: false, detail: 'this browser cannot make the AI call (no fetch)' }; return Promise.resolve(null); }
+// Groq model note (checked 2026-12-08 on console.groq.com/docs/models):
+// llama-3.3-70b-versatile is now an Enterprise model — a free key gets
+// "The model llama-3.3-70b-versatile does not exist. Or you do not have
+// access to it." The current Production models on a developer key are
+// openai/gpt-oss-120b (primary) and openai/gpt-oss-20b (fallback), both
+// 131k context, both OpenAI-compatible JSON mode. On a model error the
+// read retries once with the fallback, same pattern as the Gemini fix.
+function groqPost(key, text, model) {
   var body = {
-    model: 'llama-3.3-70b-versatile',
+    model: model,
     temperature: 0,
     response_format: { type: 'json_object' },
     messages: [
@@ -5691,14 +5696,32 @@ function groqRead(key, text) {
     });
   }).then(function (j) {
     var content = (j && j.choices && j.choices[0] && j.choices[0].message) ? j.choices[0].message.content : null;
-    if (!content) { lastAiOutcome = { ok: false, detail: 'the AI returned no usable figures' }; return null; }
-    try { var ai = JSON.parse(content); if (ai && typeof ai === 'object') { lastAiOutcome = { ok: true }; return ai; } } catch (e) { }
-    lastAiOutcome = { ok: false, detail: 'the AI response was not valid JSON' };
-    return null;
+    if (!content) throw { aiHttp: false, msg: 'the AI returned no usable figures' };
+    try { var ai = JSON.parse(content); if (ai && typeof ai === 'object') return ai; } catch (e) { }
+    throw { aiHttp: false, msg: 'the AI response was not valid JSON' };
+  });
+}
+function groqRead(key, text) {
+  lastAiOutcome = null;
+  if (!window.fetch) { lastAiOutcome = { ok: false, detail: 'this browser cannot make the AI call (no fetch)' }; return Promise.resolve(null); }
+  return groqPost(key, text, 'openai/gpt-oss-120b').then(function (ai) {
+    lastAiOutcome = { ok: true };
+    return ai;
   }).catch(function (err) {
-    if (err && err.aiHttp) lastAiOutcome = { ok: false, detail: 'HTTP ' + err.status + (err.msg ? ' \u2014 ' + err.msg : '') };
-    else if (!lastAiOutcome) lastAiOutcome = { ok: false, detail: 'request failed' + (err && err.message ? ' \u2014 ' + String(err.message).replace(/\s+/g, ' ').trim().slice(0, 220) : '') };
-    return null;
+    var modelGone = err && err.aiHttp && (err.status === 404 || (err.msg && /does not exist|no longer supported|decommissioned|not found/i.test(err.msg)));
+    if (!modelGone) {
+      if (err && err.aiHttp) lastAiOutcome = { ok: false, detail: 'HTTP ' + err.status + (err.msg ? ' \u2014 ' + err.msg : '') };
+      else lastAiOutcome = { ok: false, detail: (err && err.msg) || 'request failed' };
+      return null;
+    }
+    return groqPost(key, text, 'openai/gpt-oss-20b').then(function (ai) {
+      lastAiOutcome = { ok: true };
+      return ai;
+    }).catch(function (err2) {
+      if (err2 && err2.aiHttp) lastAiOutcome = { ok: false, detail: 'HTTP ' + err2.status + (err2.msg ? ' \u2014 ' + err2.msg : '') };
+      else lastAiOutcome = { ok: false, detail: (err2 && err2.msg) || 'request failed' };
+      return null;
+    });
   });
 }
 // The Hugging Face read: the same auditor instruction and the same
