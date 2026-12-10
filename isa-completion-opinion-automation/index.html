@@ -71,6 +71,15 @@
   .kpi .k{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
   .kpi .v{font-size:1.3rem;font-weight:700;color:var(--navy);margin-top:4px;font-variant-numeric:tabular-nums}
   .kpi .s{font-size:.8rem;color:var(--muted);margin-top:2px}
+  /* materiality result + worked calculation, side by side */
+  .matwrap{display:grid;gap:14px}
+  @media(min-width:760px){.matwrap{grid-template-columns:1fr 1fr;align-items:start}}
+  .matcalc{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fbfcfe}
+  .matcalc h3{font-size:1rem;margin-bottom:6px}
+  .calcsteps{list-style:none;margin:0;padding:0;counter-reset:cs}
+  .calcsteps li{padding:8px 0 8px 36px;position:relative;border-top:1px solid var(--line-soft);font-size:.95rem;line-height:1.55;font-variant-numeric:tabular-nums}
+  .calcsteps li:first-child{border-top:0}
+  .calcsteps li::before{counter-increment:cs;content:counter(cs);position:absolute;left:0;top:8px;width:23px;height:23px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.8rem}
   .verdict{border-radius:6px;padding:16px;border:1px solid var(--line);background:#fbfcfe}
   .verdict .big{font-family:Georgia,serif;font-size:1.45rem;color:var(--navy);margin:2px 0 6px}
   .seg{display:flex;flex-wrap:wrap;gap:8px}
@@ -332,10 +341,13 @@
           <input type="number" id="pmPct" step="1" value="60" /></div>
       </div>
       <p class="small" style="margin-top:12px">Clearly trivial threshold is set at <strong>5% of overall materiality</strong> (ISA 450). A misstatement below it is accumulated only if it is not trivial by nature. Items flagged <strong>non-compliance, related party or fraud risk factor</strong> are treated as material by nature even when the amount is small. A total <strong>exactly equal</strong> to overall materiality is treated as material.</p>
-      <div class="kpis" id="matKpis">
-        <div class="kpi"><div class="k">Overall materiality</div><div class="v" data-k="om">—</div><div class="s">ISA 320</div></div>
-        <div class="kpi"><div class="k">Performance materiality</div><div class="v" data-k="pm">—</div><div class="s" data-k="pmp">55–70% of overall</div></div>
-        <div class="kpi"><div class="k">Clearly trivial</div><div class="v" data-k="ct">—</div><div class="s">5% of overall · ISA 450</div></div>
+      <div class="matwrap">
+        <div class="kpis" id="matKpis" style="margin:0">
+          <div class="kpi"><div class="k">Overall materiality</div><div class="v" data-k="om">—</div><div class="s">ISA 320</div></div>
+          <div class="kpi"><div class="k">Performance materiality</div><div class="v" data-k="pm">—</div><div class="s" data-k="pmp">55–70% of overall</div></div>
+          <div class="kpi"><div class="k">Clearly trivial</div><div class="v" data-k="ct">—</div><div class="s">5% of overall · ISA 450</div></div>
+        </div>
+        <div class="matcalc" id="matCalc" aria-live="polite"></div>
       </div>
       <div id="matAlert"></div>
     </div>
@@ -545,7 +557,7 @@
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
-var state={fileKind:null,fileName:"",extracted:{},evaluated:false,approved:false,opinion:null,material:null,
+var state={fileKind:null,fileName:"",extracted:{},matCalc:null,evaluated:false,approved:false,opinion:null,material:null,
   edits:{},changeLog:[],editMode:false,changedSinceApproval:false,lastFindings:[]};
 
 function fmt(n){ if(n===null||n===undefined||isNaN(n)) return "—";
@@ -753,8 +765,18 @@ var SCALE_RX=[
 function parseAmount(s){
   if(!s) return null;
   var neg=/\(.*\)/.test(s);
-  var m=String(s).replace(/,/g,"").match(/-?\d+(\.\d+)?/);
-  if(!m) return null; var v=parseFloat(m[0]); return neg?-Math.abs(v):v;
+  var str=String(s).replace(/,/g,"");
+  var re=/-?\d+(\.\d+)?/g, m;
+  while((m=re.exec(str))){
+    /* A number that is really a percentage — the "5" in "5% of profit before
+       tax" — is a RATE, never an amount. Skip it and keep looking for a real
+       figure on the line; if the line holds only a percentage, there is no
+       amount on it at all. */
+    var after=str.slice(m.index+m[0].length);
+    if(/^\s*(%|percent\b|per\s?cent\b)/i.test(after)) continue;
+    var v=parseFloat(m[0]); return neg?-Math.abs(v):v;
+  }
+  return null;
 }
 /* Amount on a labelled line, ignoring a leading note number: a line such as
    "24  Total assets  84,250,000" — strip a short leading note reference, and
@@ -919,7 +941,11 @@ function scanRange(lines,i,end,acc){
       if(slot[L.key]) return;
       if(L.rx.test(line)){
         var v=amountAfterLabel(line,L.rx);
-        if(v===null){ for(var j=k+1;j<Math.min(k+3,lines.length);j++){ v=parseAmount(lines[j]); if(v!==null) break; } }
+        /* No next-line fallback on a percentage line: a line that states a
+           rate ("materiality is 5% of profit before tax") holds no amount,
+           and the figure on a neighbouring line belongs to that line's own
+           label — it is never borrowed for this one. */
+        if(v===null&&!/%|percent|per\s?cent/i.test(line)){ for(var j=k+1;j<Math.min(k+3,lines.length);j++){ v=parseAmount(lines[j]); if(v!==null) break; } }
         if(v!==null) slot[L.key]={value:v,line:line.trim().slice(0,90),at:k+1,set:acc.ctx||"face"};
       }
     });
@@ -981,6 +1007,7 @@ function renderClassified(){
 function renderExtract(found,meta){
   var box=$("extractBox"), tb=$("extractTable").querySelector("tbody");
   var keys=Object.keys(found);
+  state.matCalc=null;
   if(meta){ renderSections(meta.sections,meta.total,"lines",meta.chunks,meta.extra); }
   if(!keys.length){ box.classList.remove("hidden"); tb.innerHTML=""; renderClassified();
     alertBox("fileAlert","<strong>No figures could be read by label from this file.</strong> The whole file was still read and its sections and faces are listed above. Nothing has been filled in and nothing guessed. Enter overall materiality in Step 2 (from the ISA 320 module) and the misstatements in Step 3.","red");
@@ -993,9 +1020,28 @@ function renderExtract(found,meta){
     tr.innerHTML="<td>"+esc(L.label)+"</td><td class='num'>"+fmt(found[L.key].value)+"</td><td>"+esc(found[L.key].line)+(found[L.key].at?" (line "+fmt(found[L.key].at)+")":"")+(found[L.key].set?" · from: "+esc(found[L.key].set):"")+"</td>";
     tb.appendChild(tr);
   });
-  if(found.omateriality && !$("overallMat").value){ $("overallMat").value=found.omateriality.value; updateMatKpis(); renderTotals(); }
+  /* Materiality: a genuine overall-materiality AMOUNT stated in the file is
+     used as stated. Otherwise the ISA 320 benchmark is applied automatically
+     to the extracted figures (profit-oriented: 5% of profit before tax) —
+     a percentage written in the file is a rate, never the amount itself. */
+  var matNote="";
+  if(!$("overallMat").value){
+    if(found.omateriality){
+      $("overallMat").value=found.omateriality.value; state.matCalc={type:"stated"};
+      matNote=" <strong>Overall materiality of "+fmt(found.omateriality.value)+"</strong>, stated as an amount in the file, has been filled into Step 2.";
+    } else {
+      var auto=autoBenchmark(found);
+      if(auto){
+        $("benchmark").value=auto.bench;
+        $("overallMat").value=auto.base*auto.pct/100;
+        state.matCalc={type:"bench",label:auto.label,base:auto.base,pct:auto.pct};
+        matNote=" <strong>Materiality worked out automatically:</strong> overall materiality = "+auto.pct+"% × "+fmt(auto.base)+" ("+esc(auto.label)+") = <strong>"+fmt(auto.base*auto.pct/100)+"</strong> — every step is shown under “How materiality is calculated” in Step 2.";
+      }
+    }
+    if(state.matCalc){ updateMatKpis(); renderTotals(); }
+  }
   renderClassified();
-  alertBox("fileAlert","Figures found by label are listed below. <strong>Check each one against the face of the accounts</strong> — a label found in the notes is not the face figure, and overall materiality, performance materiality and clearly trivial are reported as three separate lines. Missing figures stay blank.","green");
+  alertBox("fileAlert","Figures found by label are listed below. <strong>Check each one against the face of the accounts</strong> — a label found in the notes is not the face figure, and overall materiality, performance materiality and clearly trivial are reported as three separate lines. Missing figures stay blank."+matNote,"green");
 }
 function handleFile(file){
   if(!file) return;
@@ -1095,8 +1141,56 @@ function updateMatKpis(){
   if(t.om>0&&(t.pct<55||t.pct>70)){
     alertBox("matAlert","Performance materiality of "+t.pct+"% is <strong>outside</strong> the firm's ISA 320 range of 55–70%. The documents will say so plainly — they will not claim it is within the range. Set it inside the range, or record the qualitative reason for the specific assertion it applies to.","");
   } else alertBox("matAlert","");
+  renderMatCalc();
+}
+/* The ISA 320 benchmark, applied automatically from the extracted figures
+   (the firm's waterfall): a profit-oriented entity → 5% of profit before tax
+   and levies; a loss year → 1% of revenue; otherwise 1% of total assets,
+   then 1% of equity. Returns null when no usable figure was extracted. */
+function autoBenchmark(found){
+  var pbt=found.pbt?found.pbt.value:null, rev=found.revenue?found.revenue.value:null,
+      ast=found.assets?found.assets.value:null, eq=found.equity?found.equity.value:null;
+  if(pbt!==null&&pbt>0) return {bench:"Profit before tax",label:"profit before tax",base:pbt,pct:5};
+  if(pbt!==null&&pbt<=0&&rev!==null&&rev>0) return {bench:"Revenue",label:"revenue — loss year, so the profit benchmark is not usable",base:rev,pct:1};
+  if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets",base:ast,pct:1};
+  if(eq!==null&&eq>0) return {bench:"Equity",label:"equity",base:eq,pct:1};
+  if(rev!==null&&rev>0) return {bench:"Revenue",label:"revenue",base:rev,pct:1};
+  return null;
+}
+/* "How materiality is calculated" — the worked steps beside the result,
+   rebuilt from the live figures every time anything changes. */
+function renderMatCalc(){
+  var box=$("matCalc"); if(!box) return;
+  var t=thresholds(), h="<h3>How materiality is calculated</h3>";
+  if(!t.om||t.om<=0){
+    h+="<p class='small' style='margin:0'>No materiality yet. Attach a file in Step 1 and the benchmark is applied automatically from the extracted figures — or enter overall materiality here — and every step will be shown in this panel with the real numbers.</p>";
+    box.innerHTML=h; return;
+  }
+  var mc=state.matCalc, step1;
+  if(mc&&mc.type==="bench"&&Math.abs(mc.base*mc.pct/100-t.om)<0.51){
+    step1="Overall materiality = "+mc.pct+"% × "+fmt(mc.base)+" <span class='small'>("+esc(mc.label)+")</span> = <strong>"+fmt(t.om)+"</strong>";
+  } else if(mc&&mc.type==="stated"){
+    step1="Overall materiality = <strong>"+fmt(t.om)+"</strong> <span class='small'>(the amount stated in the file)</span>";
+  } else {
+    step1="Overall materiality = <strong>"+fmt(t.om)+"</strong> <span class='small'>(entered in Step 2)</span>";
+  }
+  h+="<ol class='calcsteps'><li>"+step1+"</li>"+
+     "<li>Performance materiality = "+t.pct+"% × "+fmt(t.om)+" = <strong>"+fmt(t.pm)+"</strong></li>"+
+     "<li>Clearly trivial = 5% × "+fmt(t.om)+" = <strong>"+fmt(t.ct)+"</strong></li></ol>"+
+     "<p class='small' style='margin:8px 0 0'>The benchmark is applied automatically from the figures extracted in Step 1. Change the benchmark or the performance-materiality % and these steps update with the new numbers.</p>";
+  box.innerHTML=h;
 }
 ["overallMat","pmPct"].forEach(function(id){ $(id).addEventListener("input",function(){ updateMatKpis(); renderTotals(); invalidate("materiality in Step 2"); }); });
+/* Changing the benchmark re-applies it to the extracted figure for that
+   benchmark, so the worked calculation beside the result stays true. */
+$("benchmark").addEventListener("change",function(){
+  var map={"Profit before tax":["pbt",5],"Revenue":["revenue",1],"Total assets":["assets",1],"Equity":["equity",1]};
+  var m=map[this.value]; if(!m) return;
+  var f=state.extracted[m[0]]; if(!f) return;
+  $("overallMat").value=f.value*m[1]/100;
+  state.matCalc={type:"bench",label:this.value.toLowerCase(),base:f.value,pct:m[1]};
+  updateMatKpis(); renderTotals();
+});
 
 /* ---------------- Step 3 : misstatement rows ---------------- */
 var FLAGS=[["none","None"],["noncompliance","Non-compliance"],["related","Related party"],["fraud","Fraud risk factor"],["qual","Qualitatively significant — other (turns a loss into a profit, affects a trend, ratio or covenant)"]];
@@ -1168,7 +1262,9 @@ function breakdown(kind){
   if(kind==="known") h=lines(rows.filter(function(r){return r.type==="known";}),"Breakdown — Known total (each known misstatement, added one by one)");
   else if(kind==="proj") h=lines(rows.filter(function(r){return r.type==="projected";}),"Breakdown — Projected total (each projected misstatement, added one by one)");
   else if(kind==="grand") h=lines(rows,"Breakdown — Grand total uncorrected (every misstatement, added one by one)");
-  else if(kind==="om") h="<h3>Overall materiality — where it comes from</h3><p>Overall materiality of <strong>"+fmt(t.om)+"</strong> is entered in Step 2 from the ISA 320 module"+($("benchmark").value?(", benchmark: "+esc($("benchmark").value)):"")+". It is the line the grand total is judged against: a grand total equal to or above it is material by amount.</p>";
+  else if(kind==="om"){ var mc=state.matCalc, calcTxt="";
+    if(mc&&mc.type==="bench"&&Math.abs(mc.base*mc.pct/100-t.om)<0.51) calcTxt=" It is worked out in Step 2 as "+mc.pct+"% × "+fmt(mc.base)+" ("+esc(mc.label)+") = "+fmt(t.om)+" — see “How materiality is calculated” beside the Step 2 result.";
+    h="<h3>Overall materiality — where it comes from</h3><p>Overall materiality of <strong>"+fmt(t.om)+"</strong> comes from Step 2 (ISA 320)"+($("benchmark").value?(", benchmark: "+esc($("benchmark").value)):"")+"."+calcTxt+" It is the line the grand total is judged against: a grand total equal to or above it is material by amount.</p>"; }
   else if(kind==="pm") h="<h3>Performance materiality — how it is worked out</h3><p>Overall materiality "+fmt(t.om)+" × "+t.pct+"% = <strong>"+fmt(t.pm)+"</strong>. "+(t.pct>=55&&t.pct<=70?"That percentage is inside the firm's 55–70% range.":"<strong>Warning:</strong> "+t.pct+"% is outside the firm's 55–70% range — the documents say so and never claim otherwise.")+"</p>";
   else if(kind==="ct") h="<h3>Clearly trivial — how it is worked out</h3><p>Overall materiality "+fmt(t.om)+" × 5% = <strong>"+fmt(t.ct)+"</strong> (ISA 450). Items at or below this are accumulated only, unless they are material by nature.</p>";
   else if(kind==="vs"){ var s=sums(readRows());
@@ -1906,6 +2002,8 @@ var EXAMPLES=[
  {kind:"EOM / OM / KAM (ISA 706 / 701)",name:"KAM exist but the opinion is a disclaimer",expect:"KAM section is NOT communicated with a disclaimer (ISA 701.14)",source:"IAASB Handbook 2026 — ISA 701.14 (equivalent example)",run:function(){ var ok=$("kamText").value, oo=state.opinion, om=state.material; $("kamText").value="Revenue recognition"; state.opinion={opinion:"Disclaimer of opinion"}; state.material={total:0,known:0,proj:0,natureCount:0,t:{om:1000000,pm:600000,ct:50000}}; var d=docReport(); $("kamText").value=ok; state.opinion=oo; state.material=om; var has=d.paras.some(function(p){return p.indexOf("Key Audit Matters")===0}); return {pass:!has,got:has?"KAM wrongly shown":"KAM correctly suppressed"}; }},
  {kind:"File kinds",name:"Text file with labelled faces — figures read by label",expect:"Revenue, total assets and equity found with their lines",source:"Tool test — synthetic equivalent of a text-based PDF/CSV",run:function(){ var a=scanAll("Revenue 12,000,000\nProfit before tax 2,000,000\nTotal assets 40,000,000\nTotal equity 15,000,000"); return {pass:!!(a.finalFound.revenue&&a.finalFound.assets&&a.finalFound.equity),got:"found: "+Object.keys(a.finalFound).join(", ")}; }},
  {kind:"File kinds",name:"Overall / performance / clearly-trivial lines kept separate",expect:"Only the overall line fills overall materiality; PM and CT are reported separately",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Overall materiality 1,000,000\nPerformance materiality 600,000\nClearly trivial 50,000"); return {pass:a.finalFound.omateriality&&a.finalFound.omateriality.value===1000000&&a.finalFound.pmateriality&&a.finalFound.pmateriality.value===600000&&a.finalFound.ct&&a.finalFound.ct.value===50000,got:"OM="+(a.finalFound.omateriality?a.finalFound.omateriality.value:"—")+" PM="+(a.finalFound.pmateriality?a.finalFound.pmateriality.value:"—")+" CT="+(a.finalFound.ct?a.finalFound.ct.value:"—")}; }},
+ {kind:"File kinds",name:"Materiality written as a percentage — “5% of profit before tax” is a rate, not an amount",expect:"No materiality amount is taken from the percentage line (never the “5”); profit before tax is still read as 42,000,000 from its own face line",source:"Tool test — the percentage-as-amount bug (owner's live check)",run:function(){ var a=scanAll("Overall materiality is set at 5% of profit before tax and levies\nProfit before tax 42,000,000"); return {pass:!a.finalFound.omateriality&&a.finalFound.pbt&&a.finalFound.pbt.value===42000000,got:"OM taken: "+(a.finalFound.omateriality?a.finalFound.omateriality.value:"none — correct")+"; PBT: "+(a.finalFound.pbt?a.finalFound.pbt.value:"not found")}; }},
+ {kind:"File kinds",name:"Benchmark auto-applies from the extracted figures — profit-oriented entity",expect:"5% × profit before tax 42,000,000 → overall materiality 2,100,000; performance materiality 60% → 1,260,000; clearly trivial 5% → 105,000",source:"Tool test — ISA 320 auto-benchmark (owner's worked example)",run:function(){ var ab=autoBenchmark({pbt:{value:42000000}}); if(!ab) return {pass:false,got:"no benchmark applied"}; var om=ab.base*ab.pct/100; return {pass:ab.bench==="Profit before tax"&&om===2100000&&om*60/100===1260000&&om*0.05===105000,got:"OM "+fmt(om)+"; PM "+fmt(om*60/100)+"; CT "+fmt(om*0.05)}; }},
  {kind:"File kinds",name:"Separate face preferred over consolidated face",expect:"The separate-statement figure is used when both sets are present",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Consolidated financial statements\nTotal assets 90,000\nSeparate financial statements\nTotal assets 60,000"); return {pass:a.finalFound.assets&&a.finalFound.assets.value===60000&&a.sets.length===2,got:"assets read: "+(a.finalFound.assets?a.finalFound.assets.value:"none")+" from set: "+(a.finalFound.assets?a.finalFound.assets.set:"—")}; }},
  {kind:"File kinds",name:"Faces reported — P&L present, balance sheet / SOCE / cash flow missing",expect:"Face list says exactly which faces were found and which were not",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Statement of profit or loss\nRevenue 5,000,000\nProfit before tax 800,000"); var fl={}; a.faceList.forEach(function(f){ fl[f.name]=f.found; }); return {pass:fl["Profit and loss face"]===true&&fl["Balance sheet face"]===false&&fl["Cash flow statement"]===false,got:a.faceList.map(function(f){return f.name+":"+(f.found?"found":"missing")}).join("; ")}; }},
  {kind:"File kinds",name:"Scanned file — extracted stream has no readable text",expect:"No figures found; the tool refuses and asks for a readable file instead of guessing",source:"Tool test — synthetic equivalent of a scanned PDF",run:function(){ var a=scanAll("#### **** 1234 5678 #### ****\n9999 8888 7777"); return {pass:Object.keys(a.finalFound).length===0,got:"figures found: "+Object.keys(a.finalFound).length}; }},
@@ -1943,7 +2041,7 @@ function resetAll(){
   $("gcSel").value="none"; $("eomSel").value="none";
   $("misBody").innerHTML="";
   setSegSilent("segNature","none"); setSegSilent("segPerv","no");
-  state.edits={}; state.changeLog=[]; state.editMode=false; state.fileKind=null; state.fileName=""; state.extracted={};
+  state.edits={}; state.changeLog=[]; state.editMode=false; state.fileKind=null; state.fileName=""; state.extracted={}; state.matCalc=null;
   state.evaluated=false; state.approved=false; state.opinion=null; state.material=null; state.changedSinceApproval=false;
   $("editToggle").textContent="Edit this document"; $("editToggle").disabled=true;
   $("gateState").innerHTML="<span class='draftmark'>DRAFT — NOT FINAL</span>";
