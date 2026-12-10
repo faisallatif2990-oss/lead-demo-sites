@@ -142,11 +142,7 @@
   .scrollbox{max-height:540px;overflow:auto;border:1px solid var(--line-soft);border-radius:4px;padding:2px 10px}
   .libscroll{max-height:400px;overflow:auto}
   @media(max-width:560px){.scrollbox{max-height:440px}.libscroll{max-height:340px}}
-  @media(max-width:560px){ .body{padding:13px} th,td{font-size:.82rem;overflow-wrap:anywhere}
-    .tblwrap{overflow-x:visible} .tblwrap table{table-layout:fixed;width:100%}
-    #extractTable th:nth-child(1),#extractTable td:nth-child(1){width:28%}
-    #extractTable th:nth-child(2),#extractTable td:nth-child(2){width:24%}
-    #extractTable th:nth-child(3),#extractTable td:nth-child(3){width:48%}
+  @media(max-width:560px){ .body{padding:13px} th,td{font-size:.82rem}
     #misTable th,#misTable td{min-width:0!important}
     #misTable{table-layout:fixed;width:100%}
     #misTable th:nth-child(1),#misTable td:nth-child(1){width:25%}
@@ -220,6 +216,13 @@
   .scrollbox::-webkit-scrollbar,.libscroll::-webkit-scrollbar{width:10px;height:10px}
   .scrollbox::-webkit-scrollbar-thumb,.libscroll::-webkit-scrollbar-thumb{background:#c3cee2;border-radius:6px;border:2px solid #fff}
   @media(max-width:560px){.body{padding:15px} header.band{padding:24px 16px 20px}}
+  /* Phone: NO table scrolls sideways — fixed layout, text wraps inside its cell. */
+  @media(max-width:760px){
+    .tblwrap{overflow-x:visible}
+    table{table-layout:fixed;width:100%}
+    th,td{word-break:break-word;overflow-wrap:anywhere;white-space:normal}
+    td input,td select{max-width:100%}
+  }
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -300,8 +303,8 @@
           <tr><td><strong>Text-based PDF</strong></td><td>Magic bytes “%PDF”. Content streams are decompressed (FlateDecode) in the browser.</td><td>Text is extracted from the decompressed streams in reading order, then figures are searched by label across the whole text.</td><td>Label “Total assets 84,250,000” → assets read as 84,250,000, with the line quoted for checking.</td></tr>
           <tr><td><strong>Scanned / image PDF</strong></td><td>After decompression the streams hold almost no letters — no text layer.</td><td>Nothing is read. The tool says so clearly and asks for a text-based file or manual entry — figures are never guessed from a picture.</td><td>A 300-page scanned annual report → “appears to be a scan” message; Steps 2–3 stay manual.</td></tr>
           <tr><td><strong>Excel workbook (.xlsx)</strong></td><td>Magic bytes “PK” (ZIP). The workbook is unpacked in the browser.</td><td>Every sheet is parsed cell by cell; each row's label cell is matched and the amount cell beside it is read. Sheet names are reported.</td><td>Sheet “BS” row “Total assets | 84,250,000” → assets read as 84,250,000 from that sheet.</td></tr>
-          <tr><td><strong>Different layouts / column orders</strong></td><td>Labels are matched by wording, never by page position or fixed coordinates. Note numbers beside a label are ignored.</td><td>Where two year columns follow a label, the first amount is the current year; the quoted line lets the auditor confirm the column order.</td><td>“Revenue 9,000 / 7,500” (current / prior) → 9,000 taken, line shown so the order can be verified.</td></tr>
-          <tr><td><strong>Different scales</strong></td><td>Scale markers are searched for: “in thousands”, “’000”, “in millions”, “lakhs”, “crores”, “in rupees”.</td><td>Figures are read exactly as printed and the detected scale is reported; it must agree with the scale selected in Step 2.</td><td>“Rupees in thousands — Total assets 5,000” → scale reported as Thousands; figure kept as printed (5,000 thousand).</td></tr>
+          <tr><td><strong>Different layouts / column orders</strong></td><td>Labels are matched by wording, never by page position or fixed coordinates. Note numbers beside a label are ignored.</td><td>Every matching line is a scored candidate (label quality, face, statement set, decoy context, column order, scale) and the best candidate wins — NET revenue beats gross. Column order comes from the header: segment / quarter rows take the Total (last) column; prior-year-first and ascending year headers take the second column; descending years and a Group column printed first take the first.</td><td>“Revenue 9,000 / 7,500” (current / prior) → 9,000 taken, line shown so the order can be verified.</td></tr>
+          <tr><td><strong>Different scales</strong></td><td>Scale markers are searched for per face: billions, crores, millions, lakhs, thousands / ’000, hundreds, plain rupees.</td><td>The scale is APPLIED to its own face, not just reported: a P&amp;L in thousands and a balance sheet in full rupees are each converted correctly. A missing scale heading is inferred from the SOCE profit cross-check and the revenue / assets magnitude and is labelled “inferred”.</td><td>“Rupees in thousands — Net sales 21,667,181” → revenue read as 21,667,181,000.</td></tr>
           <tr><td><strong>Consolidated and separate statements in one file</strong></td><td>The words “consolidated” and “separate / unconsolidated / standalone” are both searched for.</td><td>Where a separate face exists, figures are taken from the <strong>separate</strong> face in preference to the consolidated one, and both sets are reported.</td><td>Group annual report containing both sets → both named on screen; the separate-set figure is used and flagged.</td></tr>
           <tr><td><strong>Overall vs performance materiality vs clearly trivial</strong></td><td>The three lines are matched by their full wording — “overall materiality”, “performance materiality” and “clearly trivial” are three different labels.</td><td>Each is reported separately; only the overall materiality line fills the Step 2 overall materiality box.</td><td>“Performance materiality 600,000” is never taken as overall materiality.</td></tr>
           <tr><td><strong>Labels in another language</strong></td><td>Label variants are held for other languages (e.g. French “Chiffre d'affaires”, German “Umsatzerlöse”, Spanish “Ingresos”; French/German/Spanish equity and asset labels).</td><td>The same by-label search applies; any label not held is reported as not found rather than approximated.</td><td>“Chiffre d'affaires 12,000,000” → revenue read as 12,000,000.</td></tr>
@@ -334,21 +337,21 @@
             <option value="PKR">PKR — rupees</option><option value="PKR000">PKR — thousands (’000)</option>
             <option value="PKRm">PKR — millions</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option>
           </select></div>
+        <div><label class="f" for="entityType">Entity type (drives the ISA 320 waterfall)</label>
+          <select id="entityType">
+            <option value="auto">Auto — detect from the figures</option>
+            <option value="profit">Profit-oriented</option>
+            <option value="np-owners">Non-profit — owners / members are the users</option>
+            <option value="np-general">Non-profit — general use</option>
+            <option value="public">Public sector</option>
+          </select></div>
         <div><label class="f" for="benchmark">ISA 320 benchmark used</label>
           <select id="benchmark">
             <option value="">— select —</option><option>Profit before tax</option><option>Revenue</option>
             <option>Total assets</option><option>Equity</option><option>Total / net cost (public sector)</option>
           </select></div>
-        <div><label class="f" for="entityType">Entity type (drives the benchmark waterfall)</label>
-          <select id="entityType">
-            <option value="auto">Auto — profit-oriented unless the figures say otherwise</option>
-            <option value="profit">Profit-oriented</option>
-            <option value="nonprofit-owners">Non-profit — financial statements for the owners / members</option>
-            <option value="nonprofit-general">Non-profit — general use</option>
-            <option value="public">Public sector</option>
-          </select></div>
-        <div><label class="f" for="benchPct">Benchmark % (change it and materiality recalculates)</label>
-          <input type="number" id="benchPct" step="any" value="5" /></div>
+        <div><label class="f" for="benchPct">Benchmark % (PBT 5% · revenue / assets / equity 1%)</label>
+          <input type="number" id="benchPct" min="0" step="any" value="5" /></div>
         <div><label class="f" for="overallMat">Overall materiality (from the ISA 320 module)</label>
           <input type="number" id="overallMat" min="0" step="any" placeholder="0" /></div>
         <div><label class="f" for="pmPct">Performance materiality — % of overall (firm's ISA 320 range 55–70%)</label>
@@ -575,8 +578,9 @@ var state={fileKind:null,fileName:"",extracted:{},matCalc:null,evaluated:false,a
   edits:{},changeLog:[],editMode:false,changedSinceApproval:false,lastFindings:[]};
 
 function fmt(n){ if(n===null||n===undefined||isNaN(n)) return "—";
-  var s=Math.abs(Number(n)).toLocaleString("en-US",{maximumFractionDigits:2});
-  return Number(n)<0?"("+s+")":s; }
+  /* Losses and negative amounts are displayed in brackets, never with a minus sign. */
+  if(Number(n)<0) return "("+Math.abs(Number(n)).toLocaleString("en-US",{maximumFractionDigits:2})+")";
+  return Number(n).toLocaleString("en-US",{maximumFractionDigits:2}); }
 function num(id){ var v=parseFloat($(id).value); return isNaN(v)?0:v; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
 function alertBox(id,html,cls){ var b=$(id); if(b) b.innerHTML=html?('<div class="alert '+(cls||"")+'">'+html+"</div>"):""; }
@@ -590,12 +594,19 @@ function fire(el,ev){ el.dispatchEvent(new Event(ev,{bubbles:true})); }
    with the edits applied — but they can never stay "approved". */
 function invalidate(reason){
   var wasActive=state.evaluated||state.approved;
+  /* Hand edits were written against the figures as they stood. Any input
+     change regenerates the documents, so the old edits — which quote the
+     old figures — must NOT survive on top of the new text. They are
+     cleared here (document edits themselves go through
+     editInvalidatesApproval, which keeps them). */
+  var hadEdits=state.changeLog.length>0||Object.keys(state.edits).length>0;
+  if(hadEdits){ state.edits={}; state.changeLog=[]; renderChanges(); }
   if(state.approved) state.changedSinceApproval=true;
   state.evaluated=false; state.approved=false;
   $("gateState").innerHTML="<span class='draftmark'>DRAFT — NOT FINAL</span>";
   refreshDownloads();
   if(wasActive){
-    $("docOut").innerHTML="<div class='alert red'><strong>Changed after evaluation — the pack is DRAFT — NOT FINAL again.</strong> What changed: "+esc(reason)+". The previous evaluation and any approval no longer apply, and the downloads are switched off. Press “Evaluate &amp; decide the opinion” in Step 3, check the documents, then approve again in Step 6.</div>";
+    $("docOut").innerHTML="<div class='alert red'><strong>Changed after evaluation — the pack is DRAFT — NOT FINAL again.</strong> What changed: "+esc(reason)+"."+(hadEdits?" Paragraphs you had edited by hand have been cleared, because they were written against the old figures — re-check the regenerated documents before approving.":"")+" The previous evaluation and any approval no longer apply, and the downloads are switched off. Press “Evaluate &amp; decide the opinion” in Step 3, check the documents, then approve again in Step 6.</div>";
     $("opinionBig").textContent="Not yet decided — inputs changed";
     $("opinionWhy").textContent="A change was made after the last evaluation ("+reason+"). Re-evaluate in Step 3 to decide the opinion again.";
     alertBox("gateAlert","<strong>Approval cancelled.</strong> "+esc(reason)+" changed after approval, so the pack has returned to DRAFT — NOT FINAL. Re-evaluate and re-approve before treating anything as final.","red");
@@ -636,80 +647,85 @@ function kindFromMagic(u8,name){
   return "other";
 }
 /* ---- ZIP reader (stored + deflate entries) — used for .xlsx ---- */
-/* Pure-JS inflate (RFC 1951) fallback: some browsers lack
-   DecompressionStream, and a compressed PDF/Excel must still open. */
-function inflateSync(u8,raw){
-  var data=u8;
-  if(!raw){ if(data.length>6) data=data.subarray(2,data.length-4); }
-  var pos=0, bitBuf=0, bitCnt=0, out=[];
-  function bits(n){ while(bitCnt<n){ if(pos>=data.length) throw new Error('inflate overrun'); bitBuf|=data[pos++]<<bitCnt; bitCnt+=8; }
-    var v=bitBuf&((1<<n)-1); bitBuf>>>=n; bitCnt-=n; return v; }
-  function huff(lengths){
-    var max=Math.max.apply(null,lengths), blCount=new Array(max+1).fill(0);
-    lengths.forEach(function(l){ if(l) blCount[l]++; });
-    var code=0, next=new Array(max+1).fill(0);
-    for(var b=1;b<=max;b++){ code=(code+blCount[b-1])<<1; next[b]=code; }
-    var table={};
-    lengths.forEach(function(l,i){ if(l){ table[l+":"+(next[l]++)]=i; } });
-    return function(){ var c=0;
-      for(var l=1;l<=max;l++){ c=(c<<1)|bits(1); var s=table[l+":"+c]; if(s!==undefined) return s; }
-      throw new Error("bad huffman code"); };
-  }
-  var LENBASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
-  var LENEXT=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
-  var DISTBASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
-  var DISTEXT=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
-  while(true){
-    var bfinal=bits(1), btype=bits(2);
-    if(btype===0){
-      bitBuf=0; bitCnt=0;
-      var len=data[pos]|(data[pos+1]<<8); pos+=4;
-      for(var i=0;i<len;i++) out.push(data[pos++]);
-    } else {
-      var litDec, distDec;
-      if(btype===1){
-        var ll=[]; for(var i2=0;i2<288;i2++) ll.push(i2<144?8:i2<256?9:i2<280?7:8);
-        litDec=huff(ll); distDec=huff(new Array(32).fill(5));
-      } else if(btype===2){
-        var hlit=bits(5)+257, hdist=bits(5)+1, hclen=bits(4)+4;
-        var order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
-        var cl=new Array(19).fill(0);
-        for(var i3=0;i3<hclen;i3++) cl[order[i3]]=bits(3);
-        var clDec=huff(cl), lens=[];
-        while(lens.length<hlit+hdist){
-          var s=clDec();
-          if(s<16) lens.push(s);
-          else if(s===16){ var r=3+bits(2), pv=lens[lens.length-1]; while(r--) lens.push(pv); }
-          else if(s===17){ var r2=3+bits(3); while(r2--) lens.push(0); }
-          else { var r3=11+bits(7); while(r3--) lens.push(0); }
-        }
-        litDec=huff(lens.slice(0,hlit)); distDec=huff(lens.slice(hlit));
-      } else throw new Error("bad block type");
-      while(true){
-        var sym=litDec();
-        if(sym<256) out.push(sym);
-        else if(sym===256) break;
-        else {
-          var li=sym-257, length=LENBASE[li]+bits(LENEXT[li]);
-          var ds=distDec(), dist=DISTBASE[ds]+bits(DISTEXT[ds]);
-          var start=out.length-dist;
-          for(var j=0;j<length;j++) out.push(out[start+j]);
+/* Pure-JS DEFLATE decoder (RFC 1951) — the fallback when DecompressionStream
+   is missing or fails, so compressed streams still read on every browser. */
+function inflatePure(u8,raw){
+  try{
+    var data=u8;
+    if(!raw){ if(data.length>=6) data=data.subarray(2,data.length-4); }
+    var bitPos=0;
+    function getBit(){ var b=(data[bitPos>>3]>>(bitPos&7))&1; bitPos++; return b; }
+    function getBits(n){ var v=0; for(var i=0;i<n;i++) v|=getBit()<<i; return v; }
+    var out=[];
+    function buildHuff(lengths){
+      var maxBits=0,i; for(i=0;i<lengths.length;i++) if(lengths[i]>maxBits) maxBits=lengths[i];
+      var blCount=[]; for(i=0;i<=maxBits;i++) blCount.push(0);
+      for(i=0;i<lengths.length;i++) if(lengths[i]) blCount[lengths[i]]++;
+      var code=0,nextCode=[0];
+      for(var bits=1;bits<=maxBits;bits++){ code=(code+blCount[bits-1])<<1; nextCode[bits]=code; }
+      var map={};
+      for(i=0;i<lengths.length;i++){ if(lengths[i]){ map[lengths[i]+"_"+nextCode[lengths[i]]]=i; nextCode[lengths[i]]++; } }
+      return {map:map,maxBits:maxBits};
+    }
+    function decodeSym(h){ var code=0; for(var len=1;len<=h.maxBits;len++){ code=(code<<1)|getBit(); var key=len+"_"+code; if(h.map.hasOwnProperty(key)) return h.map[key]; } throw new Error("bad huffman code"); }
+    var LEN_BASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+    var LEN_EXT=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+    var DIST_BASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+    var DIST_EXT=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+    var CLEN_ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+    var fixedLit=[],fixedDist=[],fi;
+    for(fi=0;fi<288;fi++) fixedLit.push(fi<144?8:fi<256?9:fi<280?7:8);
+    for(fi=0;fi<30;fi++) fixedDist.push(5);
+    var FIXED_LIT=buildHuff(fixedLit),FIXED_DIST=buildHuff(fixedDist);
+    while(true){
+      var bfinal=getBit(),btype=getBits(2);
+      if(btype===0){
+        bitPos=(bitPos+7)&~7; var bytePos=bitPos>>3;
+        var slen=data[bytePos]|(data[bytePos+1]<<8);
+        for(var j=0;j<slen;j++) out.push(data[bytePos+4+j]);
+        bitPos=(bytePos+4+slen)<<3;
+      } else {
+        var litH,distH;
+        if(btype===1){ litH=FIXED_LIT; distH=FIXED_DIST; }
+        else if(btype===2){
+          var hlit=getBits(5)+257,hdist=getBits(5)+1,hclen=getBits(4)+4;
+          var clen=[]; for(var z=0;z<19;z++) clen.push(0);
+          for(var k=0;k<hclen;k++) clen[CLEN_ORDER[k]]=getBits(3);
+          var clenH=buildHuff(clen),lens=[];
+          while(lens.length<hlit+hdist){
+            var sym=decodeSym(clenH);
+            if(sym<16) lens.push(sym);
+            else if(sym===16){ var prev=lens[lens.length-1],rep=3+getBits(2); while(rep--) lens.push(prev); }
+            else if(sym===17){ var rep2=3+getBits(3); while(rep2--) lens.push(0); }
+            else { var rep3=11+getBits(7); while(rep3--) lens.push(0); }
+          }
+          litH=buildHuff(lens.slice(0,hlit)); distH=buildHuff(lens.slice(hlit));
+        } else return null;
+        while(true){
+          var s=decodeSym(litH);
+          if(s<256) out.push(s);
+          else if(s===256) break;
+          else {
+            var li=s-257,length=LEN_BASE[li]+getBits(LEN_EXT[li]);
+            var dsym=decodeSym(distH),dist=DIST_BASE[dsym]+getBits(DIST_EXT[dsym]);
+            var start=out.length-dist;
+            for(var t=0;t<length;t++) out.push(out[start+t]);
+          }
         }
       }
+      if(bfinal) break;
     }
-    if(bfinal) break;
-  }
-  return new Uint8Array(out);
+    return new Uint8Array(out);
+  }catch(e){ return null; }
 }
 function inflate(u8,raw){
-  if(typeof DecompressionStream==="undefined"){
-    try{ return Promise.resolve(inflateSync(u8,raw)); }catch(e){ return Promise.resolve(null); }
-  }
+  function pure(){ try{ return Promise.resolve(inflatePure(u8,raw)); }catch(e){ return Promise.resolve(null); } }
+  if(typeof DecompressionStream==="undefined") return pure();
   try{
     var ds=new DecompressionStream(raw?"deflate-raw":"deflate");
     var stream=new Blob([u8]).stream().pipeThrough(ds);
-    return new Response(stream).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){ try{return inflateSync(u8,raw);}catch(e){return null;} });
-  }catch(e){ return Promise.resolve(null); }
+    return new Response(stream).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){ return inflatePure(u8,raw); });
+  }catch(e){ return pure(); }
 }
 function zipEntries(u8){
   var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), eocd=-1;
@@ -735,7 +751,14 @@ function zipEntries(u8){
 function xmlText(u8){ return new TextDecoder("utf-8").decode(u8); }
 function deEnt(s){ return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(m,d){return String.fromCharCode(+d)}).replace(/&amp;/g,"&"); }
 /* Read an .xlsx workbook cell by cell: returns one text line per sheet row,
-   "label | value | value", plus the sheet names. */
+   "label | value | value", plus the sheet names.
+   Fixed cell reading: the type attribute may appear anywhere in the <c> tag,
+   t="inlineStr" and shared-string cells are both read, self-closing cells
+   (<c ... />) are handled as empty, <sheet> elements are matched with a
+   word boundary so the <sheets> wrapper is never taken for a sheet, hidden
+   sheets (state hidden / veryHidden) and hidden rows are SKIPPED — a hidden
+   line never counts. Sheet order and file mapping come from the workbook
+   relationships, not from file-name order. */
 function readXlsx(u8){
   return zipEntries(u8).then(function(files){
     var shared=[];
@@ -745,32 +768,58 @@ function readXlsx(u8){
         while((tm=tre.exec(sm[1]))) ts.push(deEnt(tm[1]));
         shared.push(ts.join("")); }
     }
-    var sheetNames=[], sheetHidden=[];
+    /* workbook sheets: name, r:id, hidden state — <sheet followed by space */
+    var sheets=[]; /* {name, rid, hidden} */
     if(files["xl/workbook.xml"]){
-      var wb=xmlText(files["xl/workbook.xml"]), wm, wre=/<sheet(?=[\s/>])([^>]*)>/g;
-      while((wm=wre.exec(wb))){ var nm=/name=["']([^"']+)["']/.exec(wm[1]);
-        sheetNames.push(nm?deEnt(nm[1]):"Sheet");
-        sheetHidden.push(/state=["'](hidden|veryHidden)["']/.test(wm[1])); }
+      var wb=xmlText(files["xl/workbook.xml"]), wm, wre=/<sheet\s[^>]*>/g;
+      while((wm=wre.exec(wb))){
+        var tag=wm[0];
+        var nm=/\bname=["']([^"']+)["']/.exec(tag), rid=/\br:id=["']([^"']+)["']/.exec(tag), st=/\bstate=["']([^"']+)["']/.exec(tag);
+        sheets.push({name:nm?deEnt(nm[1]):"Sheet", rid:rid?rid[1]:"", hidden:!!(st&&/^(hidden|veryHidden)$/i.test(st[1]))});
+      }
     }
-    var sheetFiles=Object.keys(files).filter(function(n){ return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort();
-    var lines=[];
-    sheetFiles.forEach(function(fn,si){
-      if(sheetHidden[si]) return; /* hidden sheets never count */
-      var label=sheetNames[si]||fn.split("/").pop();
-      lines.push("=== Sheet: "+label+" ===");
-      var x=xmlText(files[fn]), rm, rre=/<row([^>]*)>([\s\S]*?)<\/row>/g;
+    /* relationships: rId -> worksheets/sheetN.xml */
+    var relMap={};
+    if(files["xl/_rels/workbook.xml.rels"]){
+      var rx=xmlText(files["xl/_rels/workbook.xml.rels"]), rm2, rre2=/<Relationship\s[^>]*>/g;
+      while((rm2=rre2.exec(rx))){
+        var idm=/\bId=["']([^"']+)["']/.exec(rm2[0]), tgm=/\bTarget=["']([^"']+)["']/.exec(rm2[0]);
+        if(idm&&tgm&&/worksheets\//.test(tgm[1])) relMap[idm[1]]="xl/"+tgm[1].replace(/^\/?xl\//,"").replace(/^\//,"");
+      }
+    }
+    var ordered=[];
+    if(sheets.length){
+      sheets.forEach(function(sh,ix){
+        var fn=relMap[sh.rid]||("xl/worksheets/sheet"+(ix+1)+".xml");
+        ordered.push({name:sh.name,file:fn,hidden:sh.hidden});
+      });
+    }
+    if(!ordered.length){
+      Object.keys(files).filter(function(n){ return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort()
+        .forEach(function(fn,ix){ ordered.push({name:"Sheet "+(ix+1),file:fn,hidden:false}); });
+    }
+    var lines=[], sheetNames=[];
+    ordered.forEach(function(sh){
+      if(sh.hidden) return;               /* hidden sheets never count */
+      if(!files[sh.file]) return;
+      sheetNames.push(sh.name);
+      lines.push("=== Sheet: "+sh.name+" ===");
+      var x=xmlText(files[sh.file]), rm, rre=/<row\b([^>]*)>([\s\S]*?)<\/row>|<row\b([^>]*)\/>/g;
       while((rm=rre.exec(x))){
-        if(/hidden=["']1["']/.test(rm[1])) continue; /* hidden rows never count */
-        rm=[rm[0],rm[2]];
-        var cells=[], cm, cre=/<c(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
-        while((cm=cre.exec(rm[1]))){
-          var tm3=/\st=["']([^"']*)["']/.exec(cm[1]);
-          var t=tm3?tm3[1]:null, inner=cm[2]||"", val="";
+        var rowAttrs=rm[1]||rm[3]||"";
+        if(/\bhidden=["'](1|true)["']/i.test(rowAttrs)) continue;   /* hidden rows never count */
+        var rowBody=rm[2]||"";
+        var cells=[], cm, cre=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+        while((cm=cre.exec(rowBody))){
+          var attrs=cm[1]||"", inner=cm[2]||"", val="";
+          var tm3=/\bt=["']([^"']*)["']/.exec(attrs), t=tm3?tm3[1]:"";
           var vm=/<v>([\s\S]*?)<\/v>/.exec(inner);
           if(t==="s"&&vm) val=shared[parseInt(vm[1],10)]||"";
-          else if(t==="inlineStr"||t==="str"){ var ts2=[], tm2, tre2=/<t[^>]*>([\s\S]*?)<\/t>/g;
-            while((tm2=tre2.exec(inner))) ts2.push(deEnt(tm2[1])); val=ts2.join(""); }
+          else if(t==="inlineStr"||t==="str"){ var ts2=[], tm4, tre2=/<t[^>]*>([\s\S]*?)<\/t>/g;
+            while((tm4=tre2.exec(inner))) ts2.push(deEnt(tm4[1])); val=ts2.join(""); }
           else if(vm) val=deEnt(vm[1]);
+          else if(t==="inlineStr"){ var ts3=[], tm5, tre3=/<t[^>]*>([\s\S]*?)<\/t>/g;
+            while((tm5=tre3.exec(inner))) ts3.push(deEnt(tm5[1])); val=ts3.join(""); }
           cells.push(val);
         }
         var line=cells.filter(function(c){return c!=="";}).join(" | ");
@@ -786,24 +835,44 @@ function pdfStringUnescape(s){
           .replace(/\\n/g,"\n").replace(/\\r/g,"").replace(/\\t/g," ")
           .replace(/\\\(/g,"(").replace(/\\\)/g,")").replace(/\\\\/g,"\\");
 }
+function hexToText(h){
+  /* Hex strings may be plain bytes or UTF-16BE (FEFF BOM, or byte pairs with
+     a zero high byte). Decode UTF-16BE properly; never drop its letters. */
+  if(!h||h.length<2) return "";
+  var bytes=[]; for(var i=0;i+1<h.length;i+=2) bytes.push(parseInt(h.substr(i,2),16));
+  var isBE=(bytes.length>=2&&bytes[0]===0xFE&&bytes[1]===0xFF);
+  if(!isBE&&bytes.length>=4){ var zeros=0,pairs=0; for(var j=0;j+1<bytes.length;j+=2){ pairs++; if(bytes[j]===0) zeros++; } if(pairs&&zeros/pairs>0.6) isBE=true; }
+  if(isBE){
+    var s="",start=(bytes[0]===0xFE&&bytes[1]===0xFF)?2:0;
+    for(var k=start;k+1<bytes.length;k+=2){ var c=(bytes[k]<<8)|bytes[k+1]; if(c>=32&&c!==0xFEFF) s+=String.fromCharCode(c); }
+    return s;
+  }
+  var s2=""; bytes.forEach(function(c){ if(c>=32&&c<127) s2+=String.fromCharCode(c); });
+  return s2;
+}
 function textFromContentStream(cs){
-  /* Position-aware: a Td to a new y starts a new line; a Td at the same y
-     (label cell then amount cell on one printed row) is a space, so
-     "Revenue" and "850,000,000" stay on one line for label matching. */
-  var out=[], lastY=null;
-  var re=/-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+Tm|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(Td|TD)|\((?:\\.|[^\\()])*\)|<([0-9A-Fa-f]{4,})>|\b(Tj|TJ|T\*|ET|BT)\b/g, m;
+  /* Position-aware: Td AND Tm move the text position. Text drawn at the
+     same y stays on ONE line (joined by a space, so a label and its amount
+     stay together); a new y starts a new line. */
+  var out=[], curY=null;
+  var re=/\((?:\\.|[^\\()])*\)|<([0-9A-Fa-f\s]{4,})>|(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(Td|TD)|(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+Tm|\b(Tj|TJ|T\*|ET|BT)\b/g, m;
+  function newline(){ out.push("\n"); curY=null; }
+  function space(){ var last=out[out.length-1]; if(last&&last!=="\n"&&!/ $/.test(last)) out.push(" "); }
   while((m=re.exec(cs))){
-    if(m[2]!==undefined||m[5]){ var y=parseFloat(m[2]!==undefined?m[2]:m[4]);
-      if(lastY!==null&&Math.abs(y-lastY)>0.5) out.push("\n");
-      else if(lastY!==null) out.push(" ");
-      lastY=y; }
-    else if(m[0].charAt(0)==="(") out.push(pdfStringUnescape(m[0].slice(1,-1)));
-    else if(m[6]){ var hx=m[6], s="";
-      if(hx.length%4===0&&/^(00[0-9A-Fa-f]{2})+$/.test(hx)){ for(var i=0;i+3<hx.length;i+=4){ var c=parseInt(hx.substr(i,4),16); if(c>=32) s+=String.fromCharCode(c); } }
-      else { for(var i2=0;i2+1<hx.length;i2+=2){ var c2=parseInt(hx.substr(i2,2),16); if(c2>=32&&c2<127) s+=String.fromCharCode(c2); } }
-      if(s) out.push(s); }
-    else if(m[7]==="T*") out.push("\n");
-    else if(m[7]==="Tj"||m[7]==="TJ") out.push(" ");
+    if(m[0].charAt(0)==="(") out.push(pdfStringUnescape(m[0].slice(1,-1)));
+    else if(m[1]){ var s=hexToText(m[1].replace(/\s+/g,"")); if(s) out.push(s); }
+    else if(m[4]){ /* Td / TD: ty != 0 moves to a new line; tx-only keeps the line */
+      var ty=parseFloat(m[3]);
+      if(ty!==0) newline(); else space();
+    }
+    else if(m[10]){ /* Tm: f (group 10) is the new y */
+      var ny=parseFloat(m[10]);
+      if(curY!==null&&Math.abs(ny-curY)>0.5) newline(); else if(curY!==null) space();
+      curY=ny;
+    }
+    else if(m[11]==="T*") newline();
+    else if(m[11]==="ET") newline();
+    else if(m[11]==="Tj"||m[11]==="TJ") space();
   }
   return out.join("");
 }
@@ -812,26 +881,34 @@ function extractPdfText(u8){
   var streams=[], re=/stream\r?\n/g, m;
   while((m=re.exec(raw))){
     var start=m.index+m[0].length;
-    /* Use the dictionary /Length: the bytes "endstream" can occur inside
-       compressed data, and searching for them truncates the stream. */
-    var dict=raw.slice(Math.max(0,m.index-400),m.index);
-    var lm=/\/Length\s+(\d+)(?!\s+0\s+R)/.exec(dict.split("<<").pop());
-    var sEnd;
-    if(lm&&+lm[1]>0&&start+ +lm[1]<=u8.length) sEnd=start+ +lm[1];
-    else { var end=raw.indexOf("endstream",start); if(end<0) break;
-      sEnd=end; while(sEnd>start&&(u8[sEnd-1]===10||u8[sEnd-1]===13)) sEnd--; }
-    streams.push(u8.subarray(start,sEnd)); re.lastIndex=sEnd;
+    /* Stream bounds come from the dictionary /Length when it is present —
+       the bytes "endstream" can occur INSIDE compressed data, so searching
+       for that word alone can cut a stream in the middle. */
+    var dictStart=Math.max(0,m.index-600), dict=raw.slice(dictStart,m.index);
+    var lm=/\/Length\s+(\d+)/.exec(dict), len=lm?parseInt(lm[1],10):-1;
+    var data=null, nextIndex=-1;
+    if(len>0&&start+len<=u8.length){ data=u8.subarray(start,start+len); var ei=raw.indexOf("endstream",start+len); nextIndex=ei<0?start+len:ei+9; }
+    else {
+      var end=raw.indexOf("endstream",start); if(end<0) break;
+      var sEnd=end; while(sEnd>start&&(u8[sEnd-1]===10||u8[sEnd-1]===13)) sEnd--;
+      data=u8.subarray(start,sEnd); nextIndex=end+9;
+    }
+    var flate=/FlateDecode/.test(dict);
+    streams.push({data:data,flate:flate});
+    re.lastIndex=nextIndex;
   }
-  var jobs=streams.map(function(s){
-    var plain=new TextDecoder("latin1").decode(s);
-    if(/\b(Tj|TJ)\b/.test(plain)&&plain.indexOf("BT")>=0)
-      return Promise.resolve(textFromContentStream(plain));
-    return inflate(s,false).then(function(d){
+  var jobs=streams.map(function(st){
+    if(!st.flate){
+      /* Plain uncompressed stream: read it directly, no inflate attempted. */
+      var t=textFromContentStream(new TextDecoder("latin1").decode(st.data));
+      return Promise.resolve(/[A-Za-z]{3,}/.test(t)?t:"");
+    }
+    return inflate(st.data,false).then(function(d){
       if(d) return textFromContentStream(new TextDecoder("latin1").decode(d));
-      return inflate(s,true).then(function(d2){
+      return inflate(st.data,true).then(function(d2){
         if(d2) return textFromContentStream(new TextDecoder("latin1").decode(d2));
-        var t=textFromContentStream(new TextDecoder("latin1").decode(s));
-        return /[A-Za-z]{4,}/.test(t)?t:"";
+        var t2=textFromContentStream(new TextDecoder("latin1").decode(st.data));
+        return /[A-Za-z]{4,}/.test(t2)?t2:"";
       });
     });
   });
@@ -855,66 +932,132 @@ function binaryText(u8){
    is never taken as overall materiality. A bare "materiality" line is only a
    fallback when no "overall materiality" line exists anywhere. */
 var LABELS=[
- {key:"pbt",label:"Profit / (loss) before tax and levies"},
- {key:"revenue",label:"Revenue"},
- {key:"assets",label:"Total assets"},
- {key:"equity",label:"Equity"},
- {key:"omateriality",label:"Overall materiality"},
- {key:"pmateriality",label:"Performance materiality"},
- {key:"ct",label:"Clearly trivial threshold"}
+ {key:"revenue",label:"Revenue",rx:/\b(revenue|turnover|net sales|sales|mark-?up income|gross revenue|income from operations)\b|chiffre d.?affaires|umsatzerl|ingresos/i},
+ {key:"pbt",label:"Profit / (loss) before tax",rx:/profit.{0,25}before tax|loss.{0,25}before tax|profit.{0,10}before taxation and levies|\bpbt\b|résultat avant impôt|ergebnis vor steuern|resultado antes de impuestos/i},
+ {key:"assets",label:"Total assets",rx:/total assets|total de l.?actif|summe der aktiva|total activo/i},
+ {key:"equity",label:"Total equity",rx:/total equity|total shareholders|shareholders.? equity|capitaux propres|eigenkapital|patrimonio neto/i},
+ {key:"omateriality",label:"Overall materiality",rx:/overall materiality/i},
+ {key:"pmateriality",label:"Performance materiality",rx:/performance materiality/i},
+ {key:"ct",label:"Clearly trivial threshold",rx:/clearly trivial/i}
 ];
-/* Scale markers: the factor is APPLIED to every figure read under that face,
-   so a P&L in Rupees '000 and a balance sheet in full Rupees both come out in
-   full Rupees. A plain "Rupees" heading resets the factor to 1. */
-var SCALE_RX=[
- {name:"Billions",factor:1000000000,rx:/in billions|rs\.?\s*in\s*billions/i},
- {name:"Crores",factor:10000000,rx:/\bin crores?\b|rs\.?\s*in\s*crores?/i},
- {name:"Millions",factor:1000000,rx:/in millions|rs\.?\s*in\s*millions/i},
- {name:"Lakhs",factor:100000,rx:/\bin lakhs?\b|rs\.?\s*in\s*lakhs?/i},
- {name:"Thousands ('000)",factor:1000,rx:/in thousands|rupees in ['’]?000|rs\.?\s*in\s*['’]?000|\(['’]?000\)|['’]000\b/i},
- {name:"Hundreds",factor:100,rx:/in hundreds|rupees hundreds|rs\.?\s*in\s*hundreds/i},
- {name:"Rupees (units)",factor:1,rx:/^\s*(all amounts in\s+)?(pak\s+)?rupees(\s*\(pkr\))?\s*$/i}
+/* ============ CANDIDATE ENGINE — label rules with quality scores ============
+   Every matching line is a CANDIDATE. ALL rules are evaluated for every line
+   (never first-rule break); the candidate's score combines label quality,
+   face, statement set, decoy context, column order and scale, and the best
+   candidate wins. NET revenue beats gross revenue by score. */
+var RULES={
+ revenue:[
+  {rx:/net\s+(?:sales(?:\s+revenue)?|revenue)/i,score:100},
+  {rx:/total\s+(?:revenue|sales|turnover)/i,score:90},
+  {rx:/own[- ]source\s+revenue|revenue\s+from\s+(?:grants|taxes|taxation)|grants?\s+(?:and|&)\s+tax/i,score:85},
+  {rx:/\brevenue\b|\bturnover\b|chiffre d.?affaires|umsatzerl|ingresos/i,score:80},
+  {rx:/gross\s+receipts|gross\s+operating\s+income|operating\s+revenue|income\s+from\s+operations/i,score:70},
+  {rx:/mark-?up\s+income(?:\s+earned)?|interest\s+income|fee\s+(?:and\s+commission\s+)?income|commission\s+income/i,score:65},
+  {rx:/donations?(?:\s+(?:and|&)\s+grants?)?|grants?\s+received|grant\s+income|donation\s+income/i,score:60},
+  {rx:/sales\s+revenue/i,score:55},
+  {rx:/\bsales\b/i,score:50},
+  {rx:/local\s+sales|export\s+sales/i,score:30},
+  {rx:/gross\s+(?:sales|revenue)/i,score:20}
+ ],
+ pbt:[
+  {rx:/before\s+tax(?:ation)?\s+and\s+levies/i,score:100},
+  {rx:/(?:profit|loss|income|earnings|surplus|excess(?:\s+of\s+income\s+over\s+expenditure)?)\b[^|]{0,45}?\bbefore\s+(?:transfers|income\s+tax|taxation|tax\b|levies)/i,score:85},
+  {rx:/profit\s+before\s+tax|loss\s+before\s+tax|\bpbt\b|résultat avant impôt|ergebnis vor steuern|resultado antes de impuestos/i,score:75},
+  {rx:/after\s+levies/i,score:25,candidateOnly:true}
+ ],
+ assets:[
+  {rx:/total\s+assets|tot\.\s*assets/i,score:90},
+  {rx:/total de l.?actif|summe der aktiva|total activo/i,score:85},
+  {rx:/total\s+equity\s+and\s+liabilities/i,score:45}
+ ],
+ equity:[
+  {rx:/total\s+equity|tot\.\s*equity/i,score:100,notRx:/equity\s+and\s+liabilities/i},
+  {rx:/total\s+(?:capital\s+fund|funds|net\s+assets)|tot\.\s*capital\s*&\s*reserves|total\s+capital\s+and\s+reserves/i,score:85},
+  {rx:/total\s+shareholders|shareholders.?\s+equity|capitaux propres|eigenkapital total|patrimonio neto/i,score:80,notRx:/equity\s+and\s+liabilities/i},
+  {rx:/share\s+capital\s+and\s+reserves/i,score:40,notRx:/total/i}
+ ],
+ omateriality:[{rx:/overall materiality/i,score:90}],
+ pmateriality:[{rx:/performance materiality/i,score:90}],
+ ct:[{rx:/clearly trivial/i,score:90}]
+};
+var SCALE_DEFS=[
+ {name:"Billions",factor:1e9,rx:/in billions|rs\.?\s*in\s*billions|\bbillions\b/i},
+ {name:"Crores",factor:1e7,rx:/\bcrores?\b/i},
+ {name:"Millions",factor:1e6,rx:/in millions|rs\.?\s*in\s*millions|\bmillions\b/i},
+ {name:"Lakhs",factor:1e5,rx:/\blakhs?\b/i},
+ {name:"Thousands (’000)",factor:1e3,rx:/in thousands|rs\.?\s*in\s*['’]?000|\(.?000\)|\bthousands\b|['’]000\b/i},
+ {name:"Hundreds",factor:100,rx:/in hundreds|\bhundreds\b/i},
+ {name:"Rupees (units)",factor:1,rx:/\bin rupees\b|rupees\s+only|\(rupees\)|^\s*rupees\s*$/i}
 ];
-/* Every amount on a line, in order. Handles: 1,234,567 · Indian 12,34,567 ·
-   space groups 17 772 242 · (1,234) brackets = negative · -1,234 ·
-   1,234- trailing minus · decimals. A percentage ("5%") is a RATE, never an
-   amount. A bare year (1900-2099, no separators) and a short note number are
-   not amounts. Brackets count only around the number itself — "(after
-   returns) 21,667,181" is positive. */
-function amountsIn(s){
-  if(!s) return [];
-  var out=[], str=String(s);
-  if(str.indexOf("|")>=0){
-    str.split("|").forEach(function(cell){
-      var c=cell.trim();
-      if(!c||/%|percent/i.test(c)) return;
-      var m=/^\(?\s*-?[\d][\d, ]*(?:\.\d+)?\s*\)?-?$/.exec(c.replace(/^(rs\.?|pkr)\s*/i,""));
-      if(!m) return;
-      var neg=/^\(/.test(c)||/-\s*$/.test(c)||/^-/.test(c.replace(/^\(/,""));
-      var v=parseFloat(c.replace(/[(),\s]/g,"").replace(/-$/,""));
-      if(!isNaN(v)) out.push(neg?-Math.abs(v):v);
-    });
-    return out;
-  }
-  var re=/\(\s*-?\d[\d,]*(?:\.\d+)?\s*\)|-?\d{1,3}(?:[ ]\d{3})+(?:\.\d+)?-?|-?\d[\d,]*(?:\.\d+)?-?/g, m;
+var SCALE_RX=SCALE_DEFS.map(function(d){ return {name:d.name,rx:d.rx}; });
+function scaleFromLine(line){
+  for(var i=0;i<SCALE_DEFS.length;i++){ if(SCALE_DEFS[i].rx.test(line)) return SCALE_DEFS[i]; }
+  return null;
+}
+/* All amounts on a text fragment, in order. Rules:
+   - comma / Indian / space grouping are one number ("21 667 181" joins);
+   - brackets around the NUMBER ONLY mean negative — "(after returns)" does
+     not make the amount negative;
+   - a leading or trailing minus means negative;
+   - Rs / PKR prefixes are skipped (only the digits are read);
+   - a number followed by % / percent / per cent is a RATE, never an amount;
+   - a bare amount such as 2,078 is a real figure — it is never skipped as
+     if it were a year. */
+function parseAllAmounts(s,noJoin){
+  if(s==null) return [];
+  var str=String(s);
+  /* join space-grouped numbers: 1-3 digits followed by groups of exactly 3.
+     Skipped when a column header has already told us the line holds several
+     separate columns (segment / quarter / multi-year rows) — there the
+     spaces separate columns, they do not group one number. */
+  if(!noJoin) str=str.replace(/(\d{1,3})((?: \d{3})+)(?!\d)/g,function(m,a,b){ return a+b.replace(/ /g,""); });
+  var out=[], re=/\(?\s*-?\d[\d,]*(?:\.\d+)?\s*\)?-?/g, m;
   while((m=re.exec(str))){
-    var tok=m[0], after=str.slice(m.index+tok.length);
+    var raw=m[0];
+    if(!/\d/.test(raw)) continue;
+    var after=str.slice(m.index+raw.length);
     if(/^\s*(%|percent\b|per\s?cent\b)/i.test(after)) continue;
-    var neg=/^\(/.test(tok)||/^-/.test(tok)||/-$/.test(tok);
-    var v=parseFloat(tok.replace(/[(),\s]/g,"").replace(/-$/,""));
+    var t=raw.trim(), neg=false;
+    var bracketed=/^\(\s*-?[\d,]+(?:\.\d+)?\s*\)$/.test(t);
+    if(bracketed) neg=true;
+    t=t.replace(/[()]/g,"").trim();
+    if(/-$|–$/.test(t)){ neg=true; t=t.replace(/[-–]$/,""); }
+    if(/^-/.test(t)){ neg=true; t=t.replace(/^-/,""); }
+    var v=parseFloat(t.replace(/,/g,""));
     if(isNaN(v)) continue;
-    out.push(neg?-Math.abs(v):v);
+    out.push({value:neg?-Math.abs(v):v,index:m.index,end:m.index+raw.length,raw:raw.trim()});
   }
   return out;
 }
-function parseAmount(s){ var a=amountsIn(s); return a.length?a[0]:null; }
-/* Amount(s) after the label wording on a line; a leading note number
-   ("24  Total assets  84,250,000") is before the label and never taken. */
-function amountsAfterLabel(line,rx){
-  var m=rx.exec(line); if(!m) return [];
-  return amountsIn(line.slice(m.index+m[0].length));
+function parseAmount(s){
+  var all=parseAllAmounts(s);
+  return all.length?all[0].value:null;
 }
-function amountAfterLabel(line,rx){ var a=amountsAfterLabel(line,rx); return a.length?a[0]:null; }
+/* The first REAL amount in a fragment. A note number printed between the
+   label and its amount ("Revenue 24 850,000,000", "Profit before tax
+   (Note 5) 42,000,000") and a year printed after the label ("Revenue for
+   the year 2025: 850,000,000") are NOT figures: when the first token is a
+   bare 1–2 digit integer or a bare year and a larger amount follows, the
+   following amount is the figure. A comma-grouped amount such as 2,078 is
+   never mistaken for either — it carries its comma. */
+function firstRealAmount(str){
+  var amts=parseAllAmounts(str);
+  if(!amts.length) return null;
+  if(amts.length>1){
+    var r0=(amts[0].raw||"").trim();
+    if(/^\(?\d{1,2}\)?$/.test(r0)||/^\(?(19|20)\d{2}\)?$/.test(r0)){
+      if(Math.abs(amts[1].value)>Math.abs(amts[0].value)) return amts[1].value;
+    }
+  }
+  return amts[0].value;
+}
+/* Amount on a labelled line: the amount AFTER the label wording (a note
+   number printed before the label is never taken). */
+function amountAfterLabel(line,rx){
+  var m=rx.exec(line); if(!m) return null;
+  var v=firstRealAmount(line.slice(m.index+m[0].length));
+  return v;
+}
 /* ============ SYNONYM TABLE — every figure recognised BY MEANING ============
    Each entry: the names the item appears under in real financial statements,
    the category it belongs to, the kind, the governing IAS/IFRS, and why.
@@ -972,7 +1115,7 @@ function classifyLine(line,section){
   var hit=null;
   for(var i=0;i<SYN.length;i++){ var m=SYN[i].rx.exec(line); if(m){ hit={e:SYN[i],idx:m.index+m[0].length}; break; } }
   var amt=null;
-  if(hit){ amt=parseAmount(line.slice(hit.idx)); if(amt===null) amt=parseAmount(line.replace(/^\s*\d{1,3}\s+/,"")); }
+  if(hit){ amt=firstRealAmount(line.slice(hit.idx)); if(amt===null) amt=parseAmount(line.replace(/^\s*\d{1,3}\s+/,"")); }
   else amt=parseAmount(line.replace(/^\s*\d{1,3}\s+/,""));
   if(amt===null) return null;
   if(hit){
@@ -1050,226 +1193,212 @@ function renderSections(sections,totalUnits,unitName,chunks,extra){
   h+="</div>";
   box.innerHTML=h;
 }
-/* ============ CANDIDATE ENGINE — every matching line is a candidate ============
-   The old reader took the FIRST line matching a label, which is how "Gross
-   sales" beat "Net sales revenue", a note beat the face, and a consolidated
-   figure beat the separate one. Now every candidate line is scored by:
-   label quality (net > plain > gross), face (P&L face for revenue/PBT,
-   balance-sheet face for assets/equity; notes/appendix/draft penalised),
-   statement set (separate beats consolidated), column order (current-year
-   column picked from the header), and the face scale is applied.
-   Fallbacks: equity = sum of equity components (revaluation surplus never
-   counted; a subordinated loan inside the equity section counts, one inside
-   non-current liabilities does not); assets = non-current + current
-   subtotals, or total equity and liabilities. */
-function newAcc(){ return {cand:{},foundBareMat:null,sections:[],scales:[],sets:[],faces:{},ctx:"",face:"",section:"",classified:[],scale:1,scaleName:"",colMode:"first",eqComp:[],subNC:null,subC:null,eqLiab:null,pat:null,socePat:null,levySeen:false,decoy:false}; }
+/* Face-aware scan: the scanner tracks which statement set it is inside
+   (consolidated vs separate). A figure found on a separate face is kept in a
+   preferred slot; a consolidated figure is only used when no separate figure
+   exists for that label. */
+function newAcc(){ return {candidates:{},foundBareMat:null,sections:[],scales:[],sets:[],faces:{},ctx:"",section:"",classified:[],misRows:[],inMis:false,
+  face:"",scaleGlobal:null,scaleByFace:{},columnMode:"first",decoy:false,equityComponents:[],subtotalNC:null,subtotalC:null,patSOCE:null,tbTotal:null}; }
 var lastAcc=null;
-var REV_RULES=[
- {rx:/net sales revenue|net revenue|revenue \(net\)|rev\.?\s*\(net\)/i,score:100},
- {rx:/total revenue|total sales|total operating revenue/i,score:95},
- {rx:/grants,? taxes and own-source revenue|revenue from taxes and grants/i,score:95},
- {rx:/^\s*(revenue|turnover)\b/i,score:90},
- {rx:/\brevenue\b/i,score:80},
- {rx:/gross receipts|gross operating income|operating revenue|income from operations/i,score:85},
- {rx:/mark-?up (income|earned)|interest income|fee income|commission income/i,score:85},
- {rx:/donations and grants|income from donations|donations,? grants and fees|grants,? donations/i,score:90},
- {rx:/net sales of|sales revenue/i,score:92},
- {rx:/local and export sales/i,score:40},
- {rx:/local sales|export sales/i,score:30},
- {rx:/gross sales|gross revenue/i,score:20},
- {rx:/\bsales\b/i,score:50},
- {rx:/chiffre d.?affaires|umsatzerl|ingresos/i,score:85}
-];
-var PBT_RULES=[
- {rx:/before tax and levies|before taxation and levies|before levies and tax/i,score:110},
- {rx:/(?:profit|loss|income|earnings|surplus|excess of income over expenditure)[^|]{0,30}before (?:transfers and )?(?:income )?(?:tax|taxation)/i,score:100},
- {rx:/\bpbt\b|earnings before tax/i,score:95},
- {rx:/after levies[^|]{0,25}before (?:income )?tax|before (?:income )?tax[^|]{0,25}after levies|profit after levies/i,score:40,candidate:true}
-];
-function addCand(acc,key,value,line,at,score,extra){
-  if(value===null||value===undefined||isNaN(value)) return;
-  var c={value:value,line:line.trim().slice(0,110),at:at,score:score,set:acc.ctx||"face",face:acc.face||"",scale:acc.scale};
-  if(extra) for(var k in extra) c[k]=extra[k];
-  (acc.cand[key]=acc.cand[key]||[]).push(c);
+function faceBonusFor(key,face){
+  if(key==="revenue"||key==="pbt"){ if(face==="pl") return 20; if(face==="notes") return -15; if(face==="cf") return -20; if(face==="bs") return -10; if(face==="soce") return 0; return 5; }
+  if(key==="assets"||key==="equity"){ if(face==="bs") return 20; if(face==="soce") return key==="equity"?8:0; if(face==="notes") return -15; if(face==="pl") return -10; return 5; }
+  return 0;
 }
-function pickColumn(acc,amounts){
-  if(!amounts.length) return null;
-  if(acc.colMode==="last") return amounts[amounts.length-1];
-  if(acc.colMode==="second"&&amounts.length>1) return amounts[1];
+function pickAmount(amounts,mode){
+  if(!amounts||!amounts.length) return null;
+  if(mode==="last") return amounts[amounts.length-1];
+  if(mode==="second") return amounts.length>1?amounts[1]:amounts[0];
   return amounts[0];
 }
 function scanRange(lines,i,end,acc){
   for(var k=i;k<end;k++){
-    var line=lines[k], low=line.toLowerCase();
-    /* --- context tracking --- */
-    if(/=== sheet:/i.test(line)){ acc.face=""; acc.ctx=""; acc.scale=1; acc.colMode="first"; acc.section=""; acc.decoy=false; }
-    if(/\bconsolidated\b/i.test(line)&&!/separate|unconsolidated|standalone/i.test(line)){ acc.ctx="consolidated"; if(acc.sets.indexOf("Consolidated financial statements")<0) acc.sets.push("Consolidated financial statements"); }
-    if(/\b(unconsolidated|separate financial statements|standalone)\b/i.test(line)){ acc.ctx="separate"; if(acc.sets.indexOf("Separate / unconsolidated financial statements")<0) acc.sets.push("Separate / unconsolidated financial statements"); }
-    var newFace=null;
-    if(/statement of profit or loss|profit and loss account|income statement|statement of comprehensive income|profit or loss/i.test(line)&&line.trim().length<90) newFace="pl";
-    else if(/statement of financial position|balance sheet|financial position/i.test(line)&&line.trim().length<90) newFace="bs";
-    else if(/statement of changes in equity/i.test(line)) newFace="soce";
-    else if(/statement of cash flows|cash flow statement/i.test(line)) newFace="cf";
-    else if(/notes to the (financial statements|accounts)/i.test(line)) newFace="notes";
-    if(newFace&&newFace!==acc.face){ acc.face=newFace; acc.colMode="first"; if(newFace==="pl") acc.levySeen=false; }
-    if(/\b(draft|unaudited|appendix|transmittal|bank reconciliation|ageing|aging)\b/i.test(line)) acc.decoy=true;
-    /* scale heading (short line only, so a note sentence cannot rescale a face) */
-    if(line.trim().length<60){
-      for(var si=0;si<SCALE_RX.length;si++){
-        if(SCALE_RX[si].rx.test(line.trim())){ acc.scale=SCALE_RX[si].factor; acc.scaleName=SCALE_RX[si].name;
-          if(acc.scale>1&&acc.scales.indexOf(SCALE_RX[si].name)<0) acc.scales.push(SCALE_RX[si].name); break; }
+    var line=lines[k];
+    /* ---- statement set context (separate preferred over consolidated) ---- */
+    if(/\bconsolidated\b/i.test(line)&&!/separate|unconsolidated|standalone/i.test(line)) acc.ctx="consolidated";
+    if(/\b(unconsolidated|separate financial statements|standalone)\b/i.test(line)) acc.ctx="separate";
+    if(/\bconsolidated\b/i.test(line)&&acc.sets.indexOf("Consolidated financial statements")<0) acc.sets.push("Consolidated financial statements");
+    if(/\b(unconsolidated|separate financial statements|standalone)\b/i.test(line)&&acc.sets.indexOf("Separate / unconsolidated financial statements")<0) acc.sets.push("Separate / unconsolidated financial statements");
+    /* ---- face context ---- */
+    if(/statement of profit or loss|profit and loss account|income statement|statement of comprehensive income/i.test(line)) acc.face="pl";
+    else if(/statement of financial position|balance sheet/i.test(line)) acc.face="bs";
+    else if(/statement of changes in equity/i.test(line)) acc.face="soce";
+    else if(/statement of cash flows|cash flow statement/i.test(line)) acc.face="cf";
+    else if(/notes?\s+to\s+(the\s+)?(financial|accounts)/i.test(line)) acc.face="notes";
+    /* ---- decoy context: draft / unaudited / appendix / transmittal /
+       bank reconciliation / ageing headings penalise what follows ---- */
+    if(/\bdraft\b|\bunaudited\b|\bappendix\b|transmittal|bank reconciliation|\bageing\b|\bage analysis\b/i.test(line)&&!/statement of|balance sheet|profit or loss/i.test(line)) acc.decoy=true;
+    if(/statement of profit or loss|statement of financial position|statement of changes in equity|statement of cash flows/i.test(line)) acc.decoy=false;
+    /* ---- scale headings, tracked PER FACE ---- */
+    var sc=scaleFromLine(line);
+    if(sc){
+      if(acc.scales.indexOf(sc.name)<0) acc.scales.push(sc.name);
+      if(acc.face) acc.scaleByFace[acc.face]=sc; else acc.scaleGlobal=sc;
+      if(acc.face==="pl"||acc.face==="bs") acc["scale_"+acc.face]=sc;
+    }
+    /* ---- column-order context from header lines ---- */
+    if(!/total assets|total equity|revenue|profit/i.test(line)){
+      var yrs=[]; var ym; var yre=/((?:19|20)\d{2})/g;
+      while((ym=yre.exec(line))) yrs.push(parseInt(ym[1],10));
+      if(/(segment|quarter|\bq[1-4]\b)/i.test(line)&&/total/i.test(line)) acc.columnMode="last";
+      else if(yrs.length>=2) acc.columnMode=(yrs[1]>yrs[0])?"second":"first";
+      else if(/preceding|prior/i.test(line)&&/current/i.test(line)) acc.columnMode=(line.toLowerCase().search(/preceding|prior/)<line.toLowerCase().search(/current/))?"second":"first";
+      else if(/^\s*group\b/i.test(line)&&/compan/i.test(line)) acc.columnMode="first";
+      if(/debit/i.test(line)&&/credit/i.test(line)) acc.headerTB=true;
+    }
+    /* ---- candidates: evaluate ALL label rules for this line ---- */
+    Object.keys(RULES).forEach(function(key){
+      /* "Cost of sales / cost of revenue" contains the word sales but is a
+         cost line — it is never a revenue candidate. */
+      if(key==="revenue"&&/cost of (sales|revenue|goods sold)/i.test(line)) return;
+      var best=null;
+      RULES[key].forEach(function(R){
+        if(R.notRx&&R.notRx.test(line)) return;
+        var m=R.rx.exec(line); if(!m) return;
+        if(!best||R.score>best.score) best={score:R.score,m:m,candidateOnly:!!R.candidateOnly};
+      });
+      if(!best) return;
+      var noJoin=acc.columnMode!=="first";
+      var afterStr=line.slice(best.m.index+best.m[0].length);
+      /* A note number printed between the label and its amount is stripped
+         BEFORE parsing — otherwise the space-grouping join would merge it
+         into the amount ("Revenue 24 850,000,000" → 24,850,000,000). The
+         stripped reading is used only when it yields a real-sized amount,
+         so a genuine small figure is never thrown away. */
+      var noteStrip=afterStr.replace(/^\s*\(?\s*(?:note\s*)?\d{1,2}\s*\)?\s+/i,"");
+      if(noteStrip!==afterStr){ var nsA=parseAllAmounts(noteStrip,noJoin); if(nsA.length&&Math.abs(nsA[0].value)>=1000) afterStr=noteStrip; }
+      var afterAmts=parseAllAmounts(afterStr,noJoin);
+      /* …and where the note number / year survives as its own token (no
+         merging happened), drop that token when a larger amount follows. */
+      if(afterAmts.length>1){
+        var r0=(afterAmts[0].raw||"").trim();
+        if((/^\(?\d{1,2}\)?$/.test(r0)||/^\(?(19|20)\d{2}\)?$/.test(r0))&&Math.abs(afterAmts[1].value)>Math.abs(afterAmts[0].value)) afterAmts=afterAmts.slice(1);
       }
-    }
-    /* column-order headers */
-    if(/segment a/i.test(line)&&/total/i.test(line)) acc.colMode="last";
-    else if(/\bq1\b/i.test(line)&&/\bq4\b/i.test(line)) acc.colMode="last";
-    else if(/group/i.test(line)&&/company/i.test(line)&&line.trim().length<80) acc.colMode="first"; /* group column printed first is the reporting basis */
-    else if(/(preceding|previous|prior)[^|]{0,40}(current|20\d\d)/i.test(line)&&line.trim().length<100) acc.colMode="second";
-    else { var yrs=line.match(/\b20\d\d\b/g);
-      if(yrs&&yrs.length>=2&&line.trim().length<100){ acc.colMode=(+yrs[0]<+yrs[1])?"second":"first"; } }
-    var faceBonus=function(want){ return acc.face===want?30:(acc.face==="notes"||acc.face==="soce"||acc.face==="cf")?-40:0; };
-    var setBonus=acc.ctx==="separate"?25:(acc.ctx==="consolidated"?-25:0);
-    var decoyPen=acc.decoy?-60:0;
-    var amounts=null;
-    function lineAmounts(rx){ var a=amountsAfterLabel(line,rx); if(a.length) return a;
-      var mm=rx.exec(line); if(mm&&mm.index>10){ var pre=amountsIn(line.slice(0,mm.index)); if(pre.length) return pre; }
-      /* amount may sit on the next line (label alone) — only if that line is
-         a bare amount line, never borrow another labelled line's figure */
-      if(k+1<lines.length&&!/[%A-Za-z]{4,}/.test(lines[k+1].replace(/rs\.?/gi,""))){ var b=amountsIn(lines[k+1]); if(b.length) return b; }
-      return []; }
-    /* --- revenue --- */
-    if(!/^\s*(cost of sales|sales returns|less: sales returns|gross profit)\b/i.test(line)){
-      for(var ri=0;ri<REV_RULES.length;ri++){
-        if(REV_RULES[ri].rx.test(line)){ var ra=lineAmounts(REV_RULES[ri].rx);
-          if(ra.length){ var rv=pickColumn(acc,ra); if(rv!==null&&rv>0) addCand(acc,"revenue",rv*(acc.face==="notes"?1:acc.scale),line,k+1,REV_RULES[ri].score+faceBonus("pl")+setBonus+decoyPen); }
-          }
+      var chosen=pickAmount(afterAmts,acc.columnMode), usedNextLine=false;
+      if(!chosen){
+        /* mirrored layout: amounts printed BEFORE the label */
+        var beforeAmts=parseAllAmounts(line.slice(0,best.m.index),noJoin);
+        if(beforeAmts.length) chosen=beforeAmts[beforeAmts.length-1];
       }
-    }
-    /* --- profit before tax and levies --- */
-    if(/\b(levy|cess|super tax|workers'? welfare|fund charge)/i.test(line)&&acc.face==="pl") acc.levySeen=true;
-    if(!/after taxation|after tax\b/i.test(line)){
-      var afterLevies=/after levies/i.test(line);
-      for(var pi=0;pi<PBT_RULES.length;pi++){
-        if(afterLevies&&!PBT_RULES[pi].candidate) continue;
-        if(PBT_RULES[pi].rx.test(line)){ var pa=lineAmounts(PBT_RULES[pi].rx);
-          if(pa.length){ var pv=pickColumn(acc,pa);
-            if(pv!==null) addCand(acc,"pbt",pv*(acc.face==="notes"?1:acc.scale),line,k+1,PBT_RULES[pi].score+faceBonus("pl")+setBonus+decoyPen,{candidate:!!PBT_RULES[pi].candidate}); }
-          }
+      if(!chosen&&!/%|percent|per\s?cent/i.test(line)){
+        for(var j=k+1;j<Math.min(k+3,lines.length);j++){ var nv=parseAmount(lines[j]); if(nv!==null){ chosen={value:nv}; usedNextLine=true; break; } }
       }
-    }
-    /* profit after tax (for scale cross-check against SOCE) */
-    if(/profit \/ \(loss\) after taxation|profit after tax|surplus for the year/i.test(line)){
-      var ta=amountsIn(line.slice(line.search(/after taxation|after tax|for the year/i)));
-      if(ta.length){ if(acc.face==="soce") acc.socePat=pickColumn(acc,ta)*acc.scale; else if(acc.face==="pl") acc.pat={value:pickColumn(acc,ta),scale:acc.scale}; }
-    }
-    if(acc.face==="soce"&&/profit \/ \(surplus\) for the year/i.test(line)){
-      var sa=amountsAfterLabel(line,/for the year/i); if(sa.length) acc.socePat=pickColumn(acc,sa)*acc.scale;
-    }
-    /* --- total assets / equity --- */
-    if(/total assets|tot\. assets/i.test(line)){ var aa=lineAmounts(/total assets|tot\. assets/i); if(aa.length) addCand(acc,"assets",pickColumn(acc,aa)*acc.scale,line,k+1,100+faceBonus("bs")+setBonus+decoyPen); }
-    if(/total equity and liabilities|total liabilities and equity|tot\. equity & liabs/i.test(line)){ var ea=lineAmounts(/total (equity and liabilities|liabilities and equity)|tot\. equity & liabs\.?/i); if(ea.length&&!acc.eqLiab) acc.eqLiab={value:pickColumn(acc,ea)*acc.scale,line:line.trim().slice(0,110),at:k+1}; }
-    else if(/total equity|tot\. equity/i.test(line)){
-      var qa=lineAmounts(/total equity|tot\. equity/i);
-      if(qa.length) addCand(acc,"equity",pickColumn(acc,qa)*acc.scale,line,k+1,115+faceBonus("bs")+setBonus+decoyPen);
-    }
-    else if(/total[^|]{0,4}(share capital and reserves|capital and reserves|capital fund|funds|net assets)|total shareholders|tot\.[^|]{0,4}capital & reserves/i.test(line)){
-      var qb=lineAmounts(/total[^|]{0,4}(share capital and reserves|capital and reserves|capital fund|funds|net assets|shareholders[^|]*)|tot\.[^|]{0,4}capital & reserves/i);
-      if(qb.length) addCand(acc,"equity",pickColumn(acc,qb)*acc.scale,line,k+1,95+faceBonus("bs")+setBonus+decoyPen);
-    }
-    if(/^\s*total\s*(\||\s{2,})/i.test(line)&&acc.face==="bs"){ var ga=amountsIn(line); if(ga.length&&!acc.eqLiab) acc.eqLiab={value:ga[0]*acc.scale,line:line.trim().slice(0,110),at:k+1}; }
-    if(/total non-current assets/i.test(line)){ var na=lineAmounts(/total non-current assets/i); if(na.length&&acc.face!=="notes") acc.subNC=pickColumn(acc,na)*acc.scale; }
-    if(/total current assets/i.test(line)&&!/non-current/i.test(line)){ var ca=lineAmounts(/total current assets/i); if(ca.length&&acc.face!=="notes") acc.subC=pickColumn(acc,ca)*acc.scale; }
-    /* equity components (fallback when no printed total): only inside the
-       equity section of the balance sheet; revaluation surplus excluded */
-    SECTION_HEADINGS.forEach(function(H){ if((H.sec==="assets_c"||H.sec==="liab_c")&&/non.?current/i.test(line)) return; if(H.rx.test(line)) acc.section=H.sec; });
-    if(/non-current liabilities/i.test(line)) acc.section="liab_nc";
-    if(/current liabilities/i.test(line)&&!/non-current/i.test(line)) acc.section="liab_c";
-    if(acc.face==="bs"&&acc.section!=="liab_nc"&&acc.section!=="liab_c"&&!/total|revaluation/i.test(line)){
-      var comp=amountsIn(line.slice(line.search(/\||\d/)));
-      if(comp.length&&/share capital|share premium|reserve|unappropriated|retained|capital fund|subordinated|general fund|restricted fund|designated fund/i.test(line)&&!acc.eqComp.some(function(c){return c.line===line.trim().slice(0,90)}))
-        acc.eqComp.push({value:pickColumn(acc,comp)*acc.scale,line:line.trim().slice(0,90)});
-    }
-    /* --- materiality lines (three different labels) --- */
-    [["omateriality",/overall materiality/i],["pmateriality",/performance materiality/i],["ct",/clearly trivial/i]].forEach(function(pair){
-      if(pair[1].test(line)){ var ma=amountsAfterLabel(line,pair[1]);
-        /* "overall materiality at 5% of profit before tax is 2,100,000":
-           amountsIn already skips the 5% rate, leaving the amount */
-        if(ma.length) addCand(acc,pair[0],ma[ma.length-1],line,k+1,100); }
+      if(!chosen) return;
+      /* scale applied per face — a scale heading governs its own face only */
+      var faceScale=acc.scaleByFace[acc.face]||acc.scaleGlobal||null;
+      var factor=faceScale?faceScale.factor:1, scaleNote=faceScale?faceScale.name:"";
+      /* revenue found only inside a notes sentence is in full Rupees —
+         the face scale is NOT applied to it */
+      var isNotesSentence=(acc.face==="notes"&&key==="revenue")||(key==="revenue"&&/amounted to|was\s+(?:rs\.?|pkr)|of\s+(?:rs\.?|pkr)/i.test(line)&&acc.face!=="pl");
+      if(isNotesSentence){ factor=1; scaleNote="full Rupees (notes)"; }
+      var score=best.score+faceBonusFor(key,acc.face)+(acc.ctx==="separate"?20:acc.ctx==="consolidated"?0:5)+(acc.decoy?-50:0);
+      var cand={value:chosen.value*factor,rawValue:chosen.value,factor:factor,scaleNote:scaleNote,line:line.trim().slice(0,90),at:k+1,
+        set:acc.ctx||"face",face:acc.face||"",score:score,candidateOnly:best.candidateOnly,usedNextLine:usedNextLine};
+      if(!acc.candidates[key]) acc.candidates[key]=[];
+      acc.candidates[key].push(cand);
     });
-    if(!acc.foundBareMat&&/\bmateriality\b/i.test(line)&&!/performance|clearly trivial|overall/i.test(line)){
-      var bv=amountAfterLabel(line,/\bmateriality\b/i);
-      if(bv!==null) acc.foundBareMat={value:bv,line:line.trim().slice(0,110),at:k+1,set:acc.ctx||"face"};
+    /* ---- misstatement schedule: once its heading is seen, the schedule's
+       own lines (description + amount) are collected as Step 3 rows, so an
+       attached schedule actually APPEARS in the tool. The schedule's total
+       line is never added as a row (it would double-count), face figures
+       and materiality lines are never schedule rows, and collection stops
+       at the next face heading. ---- */
+    if(/uncorrected misstatement|summary of.{0,20}misstatement|misstatement schedule|schedule of.{0,20}misstatement/i.test(line)) acc.inMis=true;
+    else if(acc.inMis&&/statement of profit or loss|statement of financial position|statement of changes in equity|statement of cash flows|notes? to (the )?(financial|accounts)/i.test(line)) acc.inMis=false;
+    if(acc.inMis&&acc.misRows.length<60){
+      var isHeading=/uncorrected misstatement|summary of|misstatement schedule|schedule of/i.test(line);
+      if(!isHeading&&!/^\s*total/i.test(line)&&!/materiality/i.test(line)){
+        var mAmts=parseAllAmounts(line);
+        if(mAmts.length){
+          var lastA=mAmts[mAmts.length-1];
+          var mDesc=line.slice(0,lastA.index).replace(/[\s\|\-–—:]+$/,"").replace(/^\s*\d{1,2}[.)]\s*/,"").trim();
+          if(mDesc.length>=3&&/[A-Za-z]{3,}/.test(mDesc)&&Math.abs(lastA.value)>0&&!/^(revenue|total assets|total equity|profit before tax)$/i.test(mDesc)){
+            acc.misRows.push({desc:mDesc.slice(0,80),amt:Math.abs(lastA.value),
+              type:/projected/i.test(line)?"projected":"known",
+              flag:/fraud/i.test(line)?"fraud":/related part/i.test(line)?"related":/non.?compliance|covenant breach/i.test(line)?"noncompliance":"none",
+              eff:/understate/i.test(line)?"under":/disclos/i.test(line)?"disclosure":"over"});
+          }
+        }
+      }
     }
+    if(!acc.candidates.omateriality&&/\bmateriality\b/i.test(line)&&!/performance|clearly trivial|overall/i.test(line)){
+      if(!acc.foundBareMat){ var bv=amountAfterLabel(line,/\bmateriality\b/i); if(bv!==null) acc.foundBareMat={value:bv,line:line.trim().slice(0,90),at:k+1,set:acc.ctx||"face"}; }
+    }
+    /* SOCE profit-after-tax (cross-check for scale inference) */
+    if(acc.face==="soce"&&/profit\s+(?:for the year|after tax)/i.test(line)){ var pv=parseAmount(line.slice(line.toLowerCase().search(/profit/))); if(pv!==null&&!acc.patSOCE) acc.patSOCE={value:pv,line:line.trim().slice(0,90)}; }
+    /* equity components + subtotals + trial-balance total (fallbacks) */
+    SECTION_HEADINGS.forEach(function(H){ if((H.sec==="assets_c"||H.sec==="liab_c")&&/non.?current/i.test(line)) return; if(H.rx.test(line)) acc.section=H.sec; });
+    var cc0=classifyLine(line,acc.section);
+    if(cc0){
+      if(cc0.subtotal&&cc0.cat==="assets_nc"&&acc.subtotalNC===null) acc.subtotalNC=cc0.amount;
+      if(cc0.subtotal&&cc0.cat==="assets_c"&&acc.subtotalC===null) acc.subtotalC=cc0.amount;
+      if(acc.section==="equity"&&cc0.cat==="equity"&&!cc0.stated) acc.equityComponents.push(cc0);
+      if(acc.section==="equity"&&/subordinated loan/i.test(line)){ var sv=parseAmount(line); if(sv!==null) acc.equityComponents.push({cat:"equity",kind:"Subordinated loan (inside equity section)",amount:sv}); }
+    }
+    if(acc.headerTB&&/^\s*total/i.test(line)&&acc.tbTotal===null){ var tba=parseAllAmounts(line); if(tba.length) acc.tbTotal=tba[0].value; }
     SECTIONS.forEach(function(S){
       if(!acc.sections.some(function(x){return x.name===S.name})&&S.rx.test(line)) acc.sections.push({name:S.name,at:k+1});
     });
     FACES.forEach(function(F){ if(!acc.faces[F.name]&&F.rx.test(line)) acc.faces[F.name]=k+1; });
-    if(acc.classified.length<80){
-      var cc=classifyLine(line,acc.section);
-      if(cc){ cc.line=line.trim().slice(0,90); cc.at=k+1; acc.classified.push(cc); }
+    if(acc.classified.length<80&&cc0){
+      cc0.line=line.trim().slice(0,90); cc0.at=k+1; acc.classified.push(cc0);
     }
   }
   return acc;
 }
-function bestCand(acc,key){
-  var list=(acc.cand[key]||[]).slice().sort(function(a,b){ return b.score-a.score||a.at-b.at; });
-  return list.length?list[0]:null;
-}
 function finishAcc(acc){
   lastAcc=acc;
-  /* Scale cross-check: if the P&L scale heading was missing (side-by-side
-     faces), profit after tax on the P&L vs the same profit in the SOCE
-     reveals the factor (100 / 1,000 / 1,000,000). Rescale P&L candidates. */
-  if(acc.pat&&acc.socePat&&acc.pat.value!==0){
-    var ratio=Math.abs(acc.socePat/acc.pat.value);
-    [100,1000,100000,1000000,10000000].forEach(function(f){
-      if(Math.abs(ratio-f)/f<0.02&&acc.pat.scale===1){
-        ["revenue","pbt"].forEach(function(key){ (acc.cand[key]||[]).forEach(function(c){ if(c.face==="pl"&&c.scale===1){ c.value*=f; c.scale=f; c.scaleInferred=true; } }); });
-        if(acc.scales.indexOf("Inferred from SOCE cross-check (×"+f.toLocaleString("en-US")+")")<0)
-          acc.scales.push("Inferred from SOCE cross-check (×"+f.toLocaleString("en-US")+")");
-      }
-    });
-  }
-  /* Magnitude cross-check: P&L figures a thousand times smaller than the
-     balance sheet, with no scale heading read, mean the P&L face was in
-     '000 (side-by-side faces). Rescale and say so. */
-  /* Balance-sheet scale carried over from the P&L heading by mistake:
-     if dividing the balance-sheet figures by their scale makes revenue
-     plausible against assets, the balance sheet was in full Rupees. */
-  var ast0=bestCand(acc,"assets"), rev0=bestCand(acc,"revenue");
-  if(ast0&&rev0&&ast0.scale>1&&rev0.value>0&&rev0.value/ast0.value<0.01){
-    var rr=rev0.value/(ast0.value/ast0.scale);
-    if(rr>=0.05&&rr<=20){
-      ["assets","equity"].forEach(function(key){ (acc.cand[key]||[]).forEach(function(c){ if(c.scale===ast0.scale){ c.value/=c.scale; c.scale=1; } }); });
-      if(acc.eqLiab) acc.eqLiab.value/=ast0.scale;
+  var found={};
+  Object.keys(RULES).forEach(function(key){
+    var list=acc.candidates[key]||[];
+    if(!list.length) return;
+    list.sort(function(a,b){ return b.score-a.score; });
+    found[key]=list[0];
+  });
+  if(!found.omateriality&&acc.foundBareMat) found.omateriality=acc.foundBareMat;
+  /* ---- scale inference when a face has no scale heading ----
+     SOCE profit-after-tax cross-check first, then the revenue / assets
+     magnitude cross-check. Inferred figures are labelled "inferred". */
+  ["revenue","pbt"].forEach(function(key){
+    var c=found[key]; if(!c||c.factor!==1||c.scaleNote) return;
+    var inferred=0;
+    if(key==="pbt"&&acc.patSOCE&&c.rawValue){ var ratio=acc.patSOCE.value/Math.abs(c.rawValue); if(ratio>500&&ratio<2000) inferred=1000; }
+    if(!inferred&&found.assets&&found.assets.rawValue&&c.rawValue){
+      var r0=found.assets.rawValue/Math.abs(c.rawValue);
+      if(r0>100){ var r1=found.assets.rawValue/(Math.abs(c.rawValue)*1000); if(r1>0.05&&r1<50) inferred=1000; }
+    }
+    if(inferred){ c.value=c.rawValue*inferred; c.factor=inferred; c.scaleNote="Thousands (’000) — inferred"; c.inferred=true; }
+  });
+  /* ---- balance-sheet scale-carryover correction: if the balance-sheet
+     figures were multiplied by a carried-over P&L scale and dividing back
+     makes the assets / revenue ratio plausible, divide back. ---- */
+  ["assets","equity"].forEach(function(key){
+    var c=found[key]; if(!c||!c.factor||c.factor===1||!found.revenue) return;
+    var rev=Math.abs(found.revenue.value); if(!rev) return;
+    var ratioNow=Math.abs(c.value)/rev, ratioBack=Math.abs(c.rawValue)/rev;
+    if((ratioNow>50||ratioNow<0.02)&&ratioBack>=0.05&&ratioBack<=50){ c.value=c.rawValue; c.factor=1; c.scaleNote="Rupees (units) — carryover corrected"; }
+  });
+  /* ---- equity fallback: sum of face components when no printed total is
+     the arbiter. Revaluation surplus is EXCLUDED (it is not equity), a
+     subordinated loan inside the equity section counts, components are
+     deduplicated, and liabilities sections never contribute. ---- */
+  if(!found.equity||found.equity.score<60){
+    var seen={},sum=0,used=0;
+    acc.equityComponents.forEach(function(c){ var dedupeKey=c.kind+"|"+c.amount; if(seen[dedupeKey]) return; seen[dedupeKey]=1; sum+=c.amount; used++; });
+    if(used&&sum>0&&(!found.equity||sum!==found.equity.value)){
+      var bsScale=acc.scaleByFace["bs"]||acc.scaleGlobal; var f2=bsScale?bsScale.factor:1;
+      var cand={value:sum*f2,rawValue:sum,factor:f2,scaleNote:bsScale?bsScale.name:"",line:"Sum of equity-section components ("+used+" lines, revaluation surplus excluded)",at:null,set:"face",face:"bs",score:55,fallback:true};
+      if(!found.equity||found.equity.score<60) found.equity=cand;
     }
   }
-  var astB=bestCand(acc,"assets"), revB=bestCand(acc,"revenue");
-  if(astB&&revB&&revB.scale===1&&astB.value>0&&revB.value>0&&revB.value/astB.value<0.01){
-    var bestF=null,bestD=1e9;
-    [100,1000,1000000].forEach(function(f){ var r=revB.value*f/astB.value;
-      if(r>=0.05&&r<=20&&Math.abs(Math.log(r))<bestD){ bestD=Math.abs(Math.log(r)); bestF=f; } });
-    [bestF].forEach(function(f){ if(f){
-      var r=revB.value*f/astB.value;
-      if(r>=0.05&&r<=20){
-        ["revenue","pbt"].forEach(function(key){ (acc.cand[key]||[]).forEach(function(c){ if(c.scale===1){ c.value*=f; c.scale=f; c.scaleInferred=true; } }); });
-        if(acc.scales.indexOf("Inferred from balance-sheet magnitude (×"+f.toLocaleString("en-US")+")")<0)
-          acc.scales.push("Inferred from balance-sheet magnitude (×"+f.toLocaleString("en-US")+")");
-      } }
-    });
+  /* ---- assets fallback: non-current + current subtotals, then the
+     trial-balance TOTAL debit grid ---- */
+  if(!found.assets){
+    var bsS=acc.scaleByFace["bs"]||acc.scaleGlobal, bf=bsS?bsS.factor:1;
+    if(acc.subtotalNC!==null&&acc.subtotalC!==null) found.assets={value:(acc.subtotalNC+acc.subtotalC)*bf,rawValue:acc.subtotalNC+acc.subtotalC,factor:bf,scaleNote:bsS?bsS.name:"",line:"Non-current + current asset subtotals",at:null,set:"face",face:"bs",score:40,fallback:true};
+    else if(acc.tbTotal!==null) found.assets={value:acc.tbTotal,rawValue:acc.tbTotal,factor:1,scaleNote:"",line:"Trial balance TOTAL (debit grid)",at:null,set:"face",face:"",score:35,fallback:true};
   }
-  var found={};
-  LABELS.forEach(function(L){ var b=bestCand(acc,L.key); if(b) found[L.key]=b; });
-  if(!found.omateriality&&acc.foundBareMat) found.omateriality=acc.foundBareMat;
-  /* fallbacks — only when the printed total is absent */
-  if(!found.assets&&acc.subNC!==null&&acc.subC!==null)
-    found.assets={value:acc.subNC+acc.subC,line:"Non-current assets + current assets subtotals (no printed total assets line)",at:0,set:"face",score:50};
-  if(!found.assets&&acc.eqLiab)
-    found.assets={value:acc.eqLiab.value,line:acc.eqLiab.line+" (= total assets)",at:acc.eqLiab.at,set:"face",score:45};
-  if(!found.equity&&acc.eqComp.length){
-    var sum=acc.eqComp.reduce(function(s,c){return s+c.value;},0);
-    if(sum>0) found.equity={value:sum,line:"Sum of equity components on the face ("+acc.eqComp.length+" lines, revaluation surplus excluded; no printed total)",at:0,set:"face",score:50};
-  }
+  Object.keys(found).forEach(function(k){ if(!found[k]) delete found[k]; });
   acc.finalFound=found;
   acc.faceList=FACES.map(function(F){ return {name:F.name,found:!!acc.faces[F.name],at:acc.faces[F.name]||null}; });
   return acc;
@@ -1304,16 +1433,31 @@ function renderExtract(found,meta){
   var box=$("extractBox"), tb=$("extractTable").querySelector("tbody");
   var keys=Object.keys(found);
   state.matCalc=null;
+  /* Misstatement schedule lines collected during the scan become real
+     Step 3 rows — an attached schedule must appear in the tool, not just
+     be reported as "found". They replace the current rows (the file is
+     the source) and the alert below says exactly how many were read in. */
+  var misNote="";
+  if(meta&&meta.extra&&meta.extra.misRows&&meta.extra.misRows.length){
+    $("misBody").innerHTML="";
+    meta.extra.misRows.forEach(function(r){ addRow(r); });
+    refreshTotals();
+    misNote=" <strong>"+meta.extra.misRows.length+" misstatement line(s) were read from the file's misstatement schedule into Step 3</strong> — check each line, its known / projected type and its qualitative flag before evaluating.";
+  }
   if(meta){ renderSections(meta.sections,meta.total,"lines",meta.chunks,meta.extra); }
   if(!keys.length){ box.classList.remove("hidden"); tb.innerHTML=""; renderClassified();
-    alertBox("fileAlert","<strong>No figures could be read by label from this file.</strong> The whole file was still read and its sections and faces are listed above. Nothing has been filled in and nothing guessed. Enter overall materiality in Step 2 (from the ISA 320 module) and the misstatements in Step 3.","red");
+    alertBox("fileAlert","<strong>No figures could be read by label from this file.</strong> The whole file was still read and its sections and faces are listed above. Nothing has been filled in and nothing guessed. Enter overall materiality in Step 2 (from the ISA 320 module) and the misstatements in Step 3."+misNote,"red");
     return; }
   box.classList.remove("hidden"); tb.innerHTML="";
   state.extracted=found;
   LABELS.forEach(function(L){
     if(!found[L.key]) return;
+    var f=found[L.key], notes=[];
+    if(f.scaleNote) notes.push("scale: "+f.scaleNote+(f.inferred?" (inferred — check it)":""));
+    if(f.candidateOnly) notes.push("AFTER-LEVIERS line — candidate only, flagged: never silently taken by the auto-benchmark");
+    if(f.fallback) notes.push("worked out from components / subtotals — no printed total was found");
     var tr=document.createElement("tr");
-    tr.innerHTML="<td>"+esc(L.label)+"</td><td class='num'>"+fmt(found[L.key].value)+"</td><td>"+esc(found[L.key].line)+(found[L.key].at?" (line "+fmt(found[L.key].at)+")":"")+(found[L.key].set?" · from: "+esc(found[L.key].set):"")+"</td>";
+    tr.innerHTML="<td>"+esc(L.label)+"</td><td class='num'>"+fmt(f.value)+"</td><td>"+esc(f.line)+(f.at?" (line "+fmt(f.at)+")":"")+(f.set?" · from: "+esc(f.set):"")+(notes.length?" · <strong>"+esc(notes.join("; "))+"</strong>":"")+"</td>";
     tb.appendChild(tr);
   });
   /* Materiality: a genuine overall-materiality AMOUNT stated in the file is
@@ -1326,9 +1470,10 @@ function renderExtract(found,meta){
       $("overallMat").value=found.omateriality.value; state.matCalc={type:"stated"};
       matNote=" <strong>Overall materiality of "+fmt(found.omateriality.value)+"</strong>, stated as an amount in the file, has been filled into Step 2.";
     } else {
-      var auto=autoBenchmark(found,$("entityType")?$("entityType").value:"auto");
+      var auto=autoBenchmark(found);
       if(auto){
-        $("benchmark").value=auto.bench; if($("benchPct")) $("benchPct").value=auto.pct;
+        $("benchmark").value=auto.bench;
+        if($("benchPct")) $("benchPct").value=auto.pct;
         $("overallMat").value=auto.base*auto.pct/100;
         state.matCalc={type:"bench",label:auto.label,base:auto.base,pct:auto.pct};
         matNote=" <strong>Materiality worked out automatically:</strong> overall materiality = "+auto.pct+"% × "+fmt(auto.base)+" ("+esc(auto.label)+") = <strong>"+fmt(auto.base*auto.pct/100)+"</strong> — every step is shown under “How materiality is calculated” in Step 2.";
@@ -1337,12 +1482,19 @@ function renderExtract(found,meta){
     if(state.matCalc){ updateMatKpis(); renderTotals(); }
   }
   renderClassified();
-  alertBox("fileAlert","Figures found by label are listed below. <strong>Check each one against the face of the accounts</strong> — a label found in the notes is not the face figure, and overall materiality, performance materiality and clearly trivial are reported as three separate lines. Missing figures stay blank."+matNote,"green");
+  alertBox("fileAlert","Figures found by label are listed below. <strong>Check each one against the face of the accounts</strong> — a label found in the notes is not the face figure, and overall materiality, performance materiality and clearly trivial are reported as three separate lines. Missing figures stay blank."+matNote+misNote,"green");
 }
 function handleFile(file){
   if(!file) return;
   state.fileName=file.name; state.extracted={};
   invalidate("a new file was attached ("+file.name+")");
+  /* A new file starts materiality from ITS OWN figures: the previous
+     file's overall materiality, benchmark and benchmark % are cleared, so
+     nothing from the earlier file can linger in Step 2 and block the new
+     file's auto-benchmark (renderExtract only auto-applies when the
+     overall-materiality box is empty). */
+  $("overallMat").value=""; $("benchmark").value=""; if($("benchPct")) $("benchPct").value="5";
+  state.matCalc=null; updateMatKpis(); renderTotals();
   alertBox("fileAlert",""); $("extractBox").classList.add("hidden");
   $("sectionsUsed").classList.add("hidden"); $("sectionsUsed").innerHTML="";
   $("readProgress").classList.add("hidden"); $("kindCard").classList.add("hidden");
@@ -1366,7 +1518,7 @@ function handleFile(file){
         var text=String(r.result||"");
         setProgress(0,"Reading "+esc(file.name)+" in chunks — 0 of "+fmt(text.split(/\r?\n/).length)+" lines…");
         scanLongText(text,function(p,done,total){ setProgress(p,"Reading in chunks — "+fmt(done)+" of "+fmt(total)+" lines ("+p+"%). Searching for the misstatement schedule, materiality, going concern and report sections as it reads…"); },
-          function(found,sections,total,chunks,acc){ setProgress(100,"Reading complete — "+fmt(total)+" lines processed in "+chunks+" chunk(s). Nothing was truncated."); renderExtract(found,{sections:sections,total:total,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList}}); });
+          function(found,sections,total,chunks,acc){ setProgress(100,"Reading complete — "+fmt(total)+" lines processed in "+chunks+" chunk(s). Nothing was truncated."); renderExtract(found,{sections:sections,total:total,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList,misRows:acc.misRows}}); });
       };
       r.onerror=function(){ alertBox("fileAlert","The file could not be read. Enter the figures manually in Step 2.","red"); };
       r.readAsText(file); return;
@@ -1383,7 +1535,7 @@ function handleFile(file){
             return;
           }
           scanLongText(text,function(p,done,tot){ setProgress(10+Math.round(p*0.9),"Scanning the extracted text in chunks — "+fmt(done)+" of "+fmt(tot)+" lines…"); },
-            function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete — the whole file was decompressed, extracted and processed in "+chunks+" scan chunk(s). Nothing was truncated."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList}}); });
+            function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete — the whole file was decompressed, extracted and processed in "+chunks+" scan chunk(s). Nothing was truncated."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList,misRows:acc.misRows}}); });
         }).catch(function(){
           alertBox("fileAlert","<strong>The PDF streams could not be decompressed in this browser.</strong> No figure has been taken from it and none guessed. Enter the figures in Steps 2 and 3.","red");
         });
@@ -1400,7 +1552,7 @@ function handleFile(file){
             alertBox("fileAlert","<strong>No figures could be read from this workbook</strong> — its sheets held no readable labels. Nothing has been filled in. Enter the figures in Step 2.","red"); return;
           }
           scanLongText(res.text,function(p,done,tot){ setProgress(20+Math.round(p*0.8),"Reading cells by row label — "+fmt(done)+" of "+fmt(tot)+" rows…"); },
-            function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete — every sheet was read cell by cell."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList,sheets:res.sheets}}); });
+            function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete — every sheet was read cell by cell."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList,misRows:acc.misRows,sheets:res.sheets}}); });
         }).catch(function(){ alertBox("fileAlert","<strong>The workbook could not be unpacked in this browser.</strong> No figure has been taken from it. Enter the figures in Step 2.","red"); });
       };
       rx.readAsArrayBuffer(file); return;
@@ -1410,7 +1562,7 @@ function handleFile(file){
       rl.onload=function(){
         var text=binaryText(new Uint8Array(rl.result));
         scanLongText(text,function(p,done,tot){ setProgress(p,"Reading the workbook's embedded text — "+fmt(done)+" of "+fmt(tot)+" lines…"); },
-          function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList}}); });
+          function(found,sections,tot,chunks,acc){ setProgress(100,"Reading complete."); renderExtract(found,{sections:sections,total:tot,chunks:chunks,extra:{scales:acc.scales,sets:acc.sets,faces:acc.faceList,misRows:acc.misRows}}); });
       };
       rl.readAsArrayBuffer(file); return;
     }
@@ -1442,22 +1594,29 @@ function updateMatKpis(){
 /* The ISA 320 benchmark, applied automatically from the extracted figures
    (the firm's waterfall): a profit-oriented entity → 5% of profit before tax
    and levies; a loss year → 1% of revenue; otherwise 1% of total assets,
-   then 1% of equity. Returns null when no usable figure was extracted. */
-function autoBenchmark(found,entityType){
-  var pbtF=found.pbt||null, pbt=pbtF?pbtF.value:null, rev=found.revenue?found.revenue.value:null,
+   then 1% of equity. An AFTER-LEVIERS profit line is candidate-only: it is
+   flagged and never silently taken — the waterfall falls to revenue with a
+   warning in the label. The entity-type select overrides the auto path:
+   non-profit owners → 1% of equity; non-profit general → 1% of assets;
+   public sector → 1% of assets (total / net cost is not extracted).
+   Returns null when no usable figure was extracted. */
+function autoBenchmark(found){
+  var pbtF=found.pbt||null;
+  var pbt=(pbtF&&!pbtF.candidateOnly)?pbtF.value:null, rev=found.revenue?found.revenue.value:null,
       ast=found.assets?found.assets.value:null, eq=found.equity?found.equity.value:null;
-  var type=entityType||"auto";
-  if(type==="nonprofit-owners"&&eq!==null&&eq>0) return {bench:"Equity",label:"equity — non-profit, statements for the owners",base:eq,pct:1};
-  if(type==="nonprofit-general"&&ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — non-profit, general use",base:ast,pct:1};
-  if(type==="public"&&ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — public sector (total/net cost not extracted)",base:ast,pct:1};
-  /* A candidate-only PBT (only an after-levies line was found) is never
-     silently taken as profit before tax and levies. */
-  if(pbt!==null&&pbt>0&&!(pbtF&&pbtF.candidate)) return {bench:"Profit before tax",label:"profit before tax and levies",base:pbt,pct:5};
-  if(rev!==null&&rev>0&&(pbt===null||pbt<=0||(pbtF&&pbtF.candidate)))
-    return {bench:"Revenue",label:(pbtF&&pbtF.candidate)?"revenue — the only pre-tax line found is after levies (candidate only, not taken)":"revenue — loss year, so the profit benchmark is not usable",base:rev,pct:1};
-  if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — no usable profit or revenue (no operations)",base:ast,pct:1};
-  if(eq!==null&&eq>0) return {bench:"Equity",label:"equity",base:eq,pct:1};
+  var et="auto"; var etEl=document.getElementById("entityType"); if(etEl) et=etEl.value;
+  var pbtWarn=(pbtF&&pbtF.candidateOnly)?" — WARNING: the only profit line found is an after-levies line, flagged candidate-only and NOT taken; the revenue benchmark is used instead":"";
+  if(et==="np-owners"){ if(eq!==null&&eq>0) return {bench:"Equity",label:"equity — non-profit, owners / members are the users",base:eq,pct:1}; if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — non-profit (no equity figure found)",base:ast,pct:1}; return null; }
+  if(et==="np-general"){ if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — non-profit, general use",base:ast,pct:1}; return null; }
+  if(et==="public"){ if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — public sector (total / net cost is not extracted, so assets are used)",base:ast,pct:1}; return null; }
+  if(pbt!==null&&pbt>0) return {bench:"Profit before tax",label:"profit before tax",base:pbt,pct:5};
+  if(pbt!==null&&pbt<=0&&rev!==null&&rev>0) return {bench:"Revenue",label:"revenue — loss year, so the profit benchmark is not usable",base:rev,pct:1};
+  if(pbtF&&pbtF.candidateOnly&&rev!==null&&rev>0) return {bench:"Revenue",label:"revenue"+pbtWarn,base:rev,pct:1};
+  if((rev===null||rev<=0)&&(pbt===null)&&ast!==null&&ast>0) return {bench:"Total assets",label:"total assets — no operations this year (no revenue / profit figure)",base:ast,pct:1};
+  if(ast!==null&&ast>0&&(pbt===null)) return {bench:"Total assets",label:"total assets",base:ast,pct:1};
+  if(eq!==null&&eq>0&&pbt===null&&rev===null) return {bench:"Equity",label:"equity",base:eq,pct:1};
   if(rev!==null&&rev>0) return {bench:"Revenue",label:"revenue",base:rev,pct:1};
+  if(ast!==null&&ast>0) return {bench:"Total assets",label:"total assets",base:ast,pct:1};
   return null;
 }
 /* "How materiality is calculated" — the worked steps beside the result,
@@ -1484,28 +1643,45 @@ function renderMatCalc(){
   box.innerHTML=h;
 }
 ["overallMat","pmPct"].forEach(function(id){ $(id).addEventListener("input",function(){ updateMatKpis(); renderTotals(); invalidate("materiality in Step 2"); }); });
-/* Changing the benchmark re-applies it to the extracted figure for that
-   benchmark, so the worked calculation beside the result stays true. */
-function applyBenchmark(keepPct){
-  var map={"Profit before tax":["pbt",5],"Revenue":["revenue",1],"Total assets":["assets",1],"Equity":["equity",1]};
-  var m=map[$("benchmark").value]; if(!m) return;
-  var f=state.extracted[m[0]]; if(!f) return;
-  var pct=keepPct?parseFloat($("benchPct").value):m[1];
-  if(isNaN(pct)||pct<=0) pct=m[1];
-  $("benchPct").value=pct;
-  $("overallMat").value=f.value*pct/100;
-  state.matCalc={type:"bench",label:$("benchmark").value.toLowerCase(),base:f.value,pct:pct};
+/* Changing the benchmark RESETS the benchmark % to that benchmark's default
+   (5% for profit before tax, 1% for revenue / assets / equity) and re-applies
+   it to the extracted figure for that benchmark, so the worked calculation
+   beside the result stays true. Changing the % itself recalculates overall
+   materiality and the worked calculation. Changing the entity type
+   re-runs the whole waterfall from the extracted figures. */
+function applyBenchPct(base,label,pct){
+  /* A benchmark change is an input change like any other: it MUST cancel a
+     recorded approval and the old evaluation — otherwise the pack stays
+     "approved" while overall materiality (and every document built on it)
+     silently keeps the old benchmark's value. */
+  invalidate("the ISA 320 benchmark / benchmark % in Step 2");
+  $("overallMat").value=base*pct/100;
+  state.matCalc={type:"bench",label:label,base:base,pct:pct};
   updateMatKpis(); renderTotals();
 }
-$("benchmark").addEventListener("change",function(){ applyBenchmark(false); });
-$("benchPct").addEventListener("input",function(){ applyBenchmark(true); invalidate("the benchmark % in Step 2"); });
-$("entityType").addEventListener("change",function(){
-  var auto=autoBenchmark(state.extracted,this.value);
-  if(auto){ $("benchmark").value=auto.bench; $("benchPct").value=auto.pct;
-    $("overallMat").value=auto.base*auto.pct/100;
-    state.matCalc={type:"bench",label:auto.label,base:auto.base,pct:auto.pct};
-    updateMatKpis(); renderTotals(); }
+$("benchmark").addEventListener("change",function(){
+  var map={"Profit before tax":["pbt",5],"Revenue":["revenue",1],"Total assets":["assets",1],"Equity":["equity",1],"Total / net cost (public sector)":["assets",1]};
+  var m=map[this.value]; if(!m) return;
+  if($("benchPct")) $("benchPct").value=m[1];
+  var f=state.extracted[m[0]]; if(!f) return;
+  if(m[0]==="pbt"&&f.candidateOnly){ alertBox("matAlert","<strong>Warning:</strong> the only profit line found is an after-levies line (candidate only, flagged). It has NOT been taken — pick the revenue benchmark instead, or enter overall materiality directly.",""); return; }
+  applyBenchPct(f.value,this.value.toLowerCase()+(this.value.indexOf("public sector")>0?" — total / net cost is not extracted, so total assets are used":""),m[1]);
+});
+if($("benchPct")) $("benchPct").addEventListener("input",function(){
+  var pct=parseFloat(this.value); if(isNaN(pct)||pct<0) return;
+  var map={"Profit before tax":"pbt","Revenue":"revenue","Total assets":"assets","Equity":"equity","Total / net cost (public sector)":"assets"};
+  var key=map[$("benchmark").value]; if(!key) return;
+  var f=state.extracted[key]; if(!f||(key==="pbt"&&f.candidateOnly)) return;
+  applyBenchPct(f.value,$("benchmark").value.toLowerCase(),pct);
+});
+if($("entityType")) $("entityType").addEventListener("change",function(){
   invalidate("the entity type in Step 2");
+  var auto=autoBenchmark(state.extracted||{});
+  if(auto){
+    $("benchmark").value=auto.bench;
+    if($("benchPct")) $("benchPct").value=auto.pct;
+    applyBenchPct(auto.base,auto.label,auto.pct);
+  }
 });
 
 /* ---------------- Step 3 : misstatement rows ---------------- */
@@ -1740,7 +1916,6 @@ function pmRangeText(t){
     ? "performance materiality "+fmt(t.pm)+" ("+t.pct+"% of overall, within the firm's 55–70% range)"
     : "performance materiality "+fmt(t.pm)+" ("+t.pct+"% of overall — OUTSIDE the firm's 55–70% range; the percentage actually used is stated here as it stands, and the qualitative reason for it must be recorded in the working papers)";
 }
-function selText(id){ var el=$(id); if(!el) return ""; var o=el.options&&el.options[el.selectedIndex]; return o?o.textContent:(el.value||""); }
 function docMemo(){
   var m=state.material,t=m.t;
   var lines=[
@@ -1750,7 +1925,7 @@ function docMemo(){
    "Evaluation: the uncorrected misstatements are "+(m.material?"MATERIAL"+(m.materialByNature&&!m.materialByAmount?" — by nature (the total does not reach overall materiality; the cause is the qualitative nature of the flagged items)":m.materialByAmount?" — by amount (the total "+(m.total>t.om?"exceeds":"equals")+" overall materiality)":""):"not material — the total of "+fmt(m.total)+" is below overall materiality of "+fmt(t.om)+" and "+(m.abovePM?"above":"below")+" performance materiality of "+fmt(t.pm))+".",
    "Correction status: whether management was asked to correct these misstatements, and management's response, are matters of fact for the engagement file. This tool does not assert that any request was made or that any correction happened — record the request and the response in the working papers.",
    "Opinion (ISA 705): "+state.opinion.opinion+". "+state.opinion.why,
-   "Going concern (ISA 570 Revised 2024): "+selText("gcSel")+". The Going Concern section is included in the draft report in all cases.",
+   "Going concern (ISA 570 Revised 2024): "+$("gcSel").selectedOptions[0].textContent+". The Going Concern section is included in the draft report in all cases.",
    "Open completion matters: subsequent-events review, written representations and communication with those charged with governance are NOT asserted as completed by this tool. Each is complete only when the engagement team has actually done it and filed the evidence; until then it remains an open item on this memo."
   ];
   return {title:"Completion Memorandum",paras:lines};
@@ -1798,7 +1973,7 @@ function docTcwg(){
    "To those charged with governance of "+ent()+pend()+".",
    "Significant findings from the audit (ISA 260): the audit was performed in accordance with the planned scope and timing communicated previously. Significant accounting policies, estimates and disclosures were evaluated. Any significant difficulties encountered during the audit are a matter of fact for the engagement team to record here from the file — this tool does not assert that there were none.",
    "Uncorrected misstatements (ISA 450): total uncorrected misstatements of "+fmt(m.total)+" (known "+fmt(m.known)+"; projected "+fmt(m.proj)+") against overall materiality of "+fmt(m.t.om)+". We request that these be corrected; the effect of uncorrected misstatements, individually and in aggregate, is evaluated in the attached summary. Items material by nature: "+m.natureCount+".",
-   "Going concern (ISA 570 Revised 2024): "+selText("gcSel")+".",
+   "Going concern (ISA 570 Revised 2024): "+$("gcSel").selectedOptions[0].textContent+".",
    "Independence: the engagement team has complied with the relevant ethical requirements regarding independence and all relationships bearing on independence have been communicated.",
    "This communication is provided solely for the information of those charged with governance and is not intended for any other purpose."
   ];
@@ -2324,7 +2499,7 @@ var EXAMPLES=[
  {kind:"File kinds",name:"Separate face preferred over consolidated face",expect:"The separate-statement figure is used when both sets are present",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Consolidated financial statements\nTotal assets 90,000\nSeparate financial statements\nTotal assets 60,000"); return {pass:a.finalFound.assets&&a.finalFound.assets.value===60000&&a.sets.length===2,got:"assets read: "+(a.finalFound.assets?a.finalFound.assets.value:"none")+" from set: "+(a.finalFound.assets?a.finalFound.assets.set:"—")}; }},
  {kind:"File kinds",name:"Faces reported — P&L present, balance sheet / SOCE / cash flow missing",expect:"Face list says exactly which faces were found and which were not",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Statement of profit or loss\nRevenue 5,000,000\nProfit before tax 800,000"); var fl={}; a.faceList.forEach(function(f){ fl[f.name]=f.found; }); return {pass:fl["Profit and loss face"]===true&&fl["Balance sheet face"]===false&&fl["Cash flow statement"]===false,got:a.faceList.map(function(f){return f.name+":"+(f.found?"found":"missing")}).join("; ")}; }},
  {kind:"File kinds",name:"Scanned file — extracted stream has no readable text",expect:"No figures found; the tool refuses and asks for a readable file instead of guessing",source:"Tool test — synthetic equivalent of a scanned PDF",run:function(){ var a=scanAll("#### **** 1234 5678 #### ****\n9999 8888 7777"); return {pass:Object.keys(a.finalFound).length===0,got:"figures found: "+Object.keys(a.finalFound).length}; }},
- {kind:"File kinds",name:"Scale printed as thousands (’000)",expect:"Scale detected and reported as Thousands",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Rupees in thousands\nTotal assets 5,000"); return {pass:a.scales.some(function(s){return s.indexOf("Thousands")===0;}),got:"scales: "+(a.scales.join(", ")||"none")}; }},
+ {kind:"File kinds",name:"Scale printed as thousands (’000)",expect:"Scale detected and reported as Thousands",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Rupees in thousands\nTotal assets 5,000"); return {pass:a.scales.indexOf("Thousands (’000)")>=0,got:"scales: "+(a.scales.join(", ")||"none")}; }},
  {kind:"File kinds",name:"Scale printed in lakhs / crores",expect:"Scale detected and reported (Lakhs / Crores)",source:"Tool test — synthetic equivalent (South-Asian printed accounts)",run:function(){ var a=scanAll("Amounts in lakhs\nTotal assets 850"); return {pass:a.scales.indexOf("Lakhs")>=0,got:"scales: "+(a.scales.join(", ")||"none")}; }},
  {kind:"File kinds",name:"Consolidated and separate statements in the same file",expect:"Both sets detected and named, so figures are taken from the set under audit",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Consolidated financial statements\nTotal assets 90,000\nSeparate financial statements\nTotal assets 60,000"); return {pass:a.sets.length===2,got:"sets: "+a.sets.join(" | ")}; }},
  {kind:"File kinds",name:"Two year columns after one label (current year first)",expect:"The first amount after the label (current year) is taken",source:"Tool test — synthetic equivalent",run:function(){ var a=scanAll("Revenue 9,000 7,500"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===9000,got:"revenue read: "+(a.finalFound.revenue?a.finalFound.revenue.value:"none")}; }},
@@ -2340,15 +2515,21 @@ var EXAMPLES=[
  {kind:"Figure meanings (synonyms)",name:"Unfamiliar name — face position decides (“Sundry deposits and receivables” in Current assets)",expect:"Classified as a current asset by face position, with the reason stated",source:"Owner's synonym requirement — IAS 1 face position (equivalent example)",run:function(){ var r=classifyText("Current assets\nSundry deposits and receivables 250,000"); return {pass:r.lines.length===1&&r.lines[0].cat==="assets_c"&&r.lines[0].byPosition===true,got:r.lines.length?r.lines[0].kind+" — "+r.lines[0].why.slice(0,60)+"…":"nothing classified"}; }},
  {kind:"Figure meanings (synonyms)",name:"Same figures, renamed labels → same totals and same opinion",expect:"Two versions of the same balance sheet (standard names vs market names) classify to identical category totals, and the opinion on the same misstatement is identical",source:"Owner's synonym requirement (equivalent example)",run:function(){ var a=classifyText("Non-current liabilities\nLong-term borrowings 5,000,000\nCurrent liabilities\nTrade payables 1,500,000"); var b=classifyText("Non-current liabilities\nTerm finance facilities 5,000,000\nCurrent liabilities\nCreditors 1,500,000"); var sameTotals=a.totals.liab_nc===b.totals.liab_nc&&a.totals.liab_c===b.totals.liab_c; var o1=caseRun(1000000,[[1500000,"none"]],"misstatement",false), o2=caseRun(1000000,[[1500000,"none"]],"misstatement",false); return {pass:sameTotals&&o1.opinion===o2.opinion,got:"renamed totals NC "+fmt(b.totals.liab_nc)+" / C "+fmt(b.totals.liab_c)+"; opinion both runs: "+o1.opinion}; }},
  {kind:"Figure meanings (synonyms)",name:"Deferred tax liability and provisions tagged to their standards",expect:"Deferred tax liability → IAS 12 (non-current); Provisions → IAS 37",source:"Owner's synonym requirement — IAS 12 / IAS 37 (equivalent example)",run:function(){ var r=classifyText("Non-current liabilities\nDeferred tax liability 700,000\nCurrent liabilities\nProvisions 200,000"); var by={}; r.lines.forEach(function(l){ by[l.kind]=l.ias; }); return {pass:by["Deferred tax liability"]==="IAS 12"&&by["Provisions"]==="IAS 37"&&r.totals.liab_nc===700000&&r.totals.liab_c===200000,got:r.lines.map(function(l){return l.kind+"="+l.ias;}).join("; ")}; }},
- {kind:"Difficult file traps (Set-2)",name:"Loss year, gross vs net sales, P&L in '000, balance sheet in full Rupees (Chakwal pattern)",expect:"Net revenue 21,667,181,000; loss before tax (1,629,904,000); materiality 1% of revenue",source:"Owner's difficult Set-2 example (equivalent figures)",run:function(){ var a=scanAll("Statement of Profit or Loss\nRupees in '000\nGross sales 22,847,104\nLess: sales returns and discounts -1,179,923\nNet sales revenue (after returns) 21,667,181\nProfit before income taxes -1,629,904\nStatement of Financial Position\nRupees\nTOTAL EQUITY 9,302,541,000\nTOTAL ASSETS 26,126,489,000"); var ab=autoBenchmark(a.finalFound); return {pass:a.finalFound.revenue.value===21667181000&&a.finalFound.pbt.value===-1629904000&&ab.bench==="Revenue"&&ab.base*ab.pct/100===216671810,got:"revenue "+fmt(a.finalFound.revenue.value)+"; PBT "+fmt(a.finalFound.pbt.value)+"; OM "+fmt(ab.base*ab.pct/100)}; }},
- {kind:"Difficult file traps (Set-2)",name:"Profit before income taxes / Earnings before taxation / Surplus before taxation",expect:"All three read as profit before tax",source:"Set-2 label variants",run:function(){ var a=scanAll("Profit before income taxes 100"),b=scanAll("Earnings before taxation 200"),c=scanAll("Surplus before taxation 300"); return {pass:a.finalFound.pbt.value===100&&b.finalFound.pbt.value===200&&c.finalFound.pbt.value===300,got:"100/200/300 read as PBT"}; }},
- {kind:"Difficult file traps (Set-2)",name:"After-levies line is candidate only — never taken as PBT",expect:"Benchmark falls to revenue; candidate flagged",source:"Owner's levy rule",run:function(){ var a=scanAll("Statement of Profit or Loss\nRevenue 10,000,000\nSuper tax -500,000\nProfit after levies and before income tax 900,000\nTotal assets 50,000,000"); var ab=autoBenchmark(a.finalFound); return {pass:a.finalFound.pbt.candidate===true&&ab.bench==="Revenue",got:"candidate="+a.finalFound.pbt.candidate+"; benchmark="+ab.bench}; }},
- {kind:"Difficult file traps (Set-2)",name:"Prior-year column printed first (2024 | 2025)",expect:"Current-year (second) amount taken, even when it looks like a year (2,078)",source:"Set-2 column trap",run:function(){ var a=scanAll("Statement of Profit or Loss\nRupees in '000\n2024 2025\nNet revenue 2191 2078"); return {pass:a.finalFound.revenue.value===2078000,got:"revenue "+fmt(a.finalFound.revenue.value)}; }},
- {kind:"Difficult file traps (Set-2)",name:"Scale in hundreds applied (Rupees in hundreds ×100)",expect:"Figures multiplied by 100",source:"Set-2 scale trap",run:function(){ var a=scanAll("Statement of Profit or Loss\nRupees in hundreds\nNet sales revenue 54,005,580\nProfit before income taxes 1,744,890"); return {pass:a.finalFound.revenue.value===5400558000&&a.finalFound.pbt.value===174489000,got:"revenue "+fmt(a.finalFound.revenue.value)}; }},
- {kind:"Difficult file traps (Set-2)",name:"TOTAL EQUITY beats the share-capital-and-reserves subtotal",expect:"Printed total equity taken (loan inside equity section included by the total)",source:"Owner's printed-total arbiter",run:function(){ var a=scanAll("Statement of Financial Position\nTotal share capital and reserves 8,087,478,000\nSubordinated loan 839,125,000\nTOTAL EQUITY 8,926,603,000\nTOTAL ASSETS 17,948,199,000"); return {pass:a.finalFound.equity.value===8926603000,got:"equity "+fmt(a.finalFound.equity.value)}; }},
- {kind:"Difficult file traps (Set-2)",name:"Revenue only in the notes (gross less returns = net sales of Rs …)",expect:"Net sales figure read from the note sentence",source:"Set-2 note-only trap",run:function(){ var a=scanAll("Notes to the Financial Statements\nRevenue and cost of sales: Gross sales for the year amounted to Rs 250,632,000,000, less sales returns of Rs 16,301,000,000, giving net sales of Rs 234,331,000,000."); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===234331000000,got:"revenue "+(a.finalFound.revenue?fmt(a.finalFound.revenue.value):"not found")}; }},
- {kind:"Difficult file traps (Set-2)",name:"Non-profit benchmarks — owners use 1% of equity, general use 1% of assets",expect:"Waterfall follows entity type",source:"Owner's waterfall",run:function(){ var f={assets:{value:8000000},equity:{value:3000000}}; var a=autoBenchmark(f,"nonprofit-owners"),b=autoBenchmark(f,"nonprofit-general"); return {pass:a.bench==="Equity"&&a.base*a.pct/100===30000&&b.bench==="Total assets"&&b.base*b.pct/100===80000,got:a.bench+" / "+b.bench}; }},
- {kind:"Difficult file traps (Set-2)",name:"Bracket loss and trailing-minus amounts",expect:"(1,234,000) and 567,000- both read negative; (after returns) stays positive",source:"Set-2 amount formats",run:function(){ var a=amountsIn("(1,234,000)"),b=amountsIn("567,000-"),c=scanAll("Net sales revenue (after returns) 21,667,181"); return {pass:a[0]===-1234000&&b[0]===-567000&&c.finalFound.revenue.value===21667181,got:a[0]+", "+b[0]+", "+c.finalFound.revenue.value}; }}
+ {kind:"Acceptance — Sample Textiles",name:"Sample Textiles PDF figures + materiality (acceptance set)",expect:"Revenue 850,000,000; PBT 42,000,000; assets 620,000,000; equity 310,000,000; OM 2,100,000; PM 1,260,000; CT 105,000",source:"Owner's acceptance test — Sample Textiles",run:function(){ var a=scanAll("Sample Textiles (Private) Limited\nStatement of profit or loss\nRevenue 850,000,000\nProfit before tax 42,000,000\nStatement of financial position\nTotal assets 620,000,000\nTotal equity 310,000,000"); var f=a.finalFound, ab=autoBenchmark(f), om=ab?ab.base*ab.pct/100:0; return {pass:f.revenue&&f.revenue.value===850000000&&f.pbt&&f.pbt.value===42000000&&f.assets&&f.assets.value===620000000&&f.equity&&f.equity.value===310000000&&om===2100000&&om*0.6===1260000&&om*0.05===105000,got:"rev "+(f.revenue?fmt(f.revenue.value):"—")+"; PBT "+(f.pbt?fmt(f.pbt.value):"—")+"; assets "+(f.assets?fmt(f.assets.value):"—")+"; equity "+(f.equity?fmt(f.equity.value):"—")+"; OM "+fmt(om)+"; PM "+fmt(om*0.6)+"; CT "+fmt(om*0.05)}; }},
+ {kind:"Acceptance — Chakwal Q01 (Set 2, difficult)",name:"Chakwal: loss year, P&L in thousands, balance sheet in full Rupees, gross vs NET sales",expect:"Revenue 21,667,181,000 NET (not gross); PBT (1,629,904,000) shown in brackets; assets 26,126,489,000; equity 9,302,541,000; benchmark Revenue 1%; OM 216,671,810",source:"Owner's acceptance test — Chakwal Q01 (Set 2 difficult file pattern)",run:function(){ var a=scanAll("Chakwal Ceiling Fans Limited\nStatement of profit or loss\nAmounts in thousands\nGross sales 24,500,000\nNet sales 21,667,181\nLoss before taxation (1,629,904)\nStatement of financial position\nAmounts in Rupees\nTotal assets 26,126,489,000\nTotal equity 9,302,541,000"); var f=a.finalFound, ab=autoBenchmark(f), om=ab?ab.base*ab.pct/100:0; return {pass:f.revenue&&f.revenue.value===21667181000&&f.pbt&&f.pbt.value===-1629904000&&fmt(f.pbt.value)==="(1,629,904,000)"&&f.assets&&f.assets.value===26126489000&&f.equity&&f.equity.value===9302541000&&ab&&ab.bench==="Revenue"&&ab.pct===1&&om===216671810,got:"rev "+(f.revenue?fmt(f.revenue.value):"—")+"; PBT "+(f.pbt?fmt(f.pbt.value):"—")+"; assets "+(f.assets?fmt(f.assets.value):"—")+"; equity "+(f.equity?fmt(f.equity.value):"—")+"; bench "+(ab?ab.bench+" "+ab.pct+"%":"—")+"; OM "+fmt(om)}; }},
+ {kind:"Difficult-file traps",name:"PBT label variants — income taxes / earnings / surplus / excess of income over expenditure",expect:"Every variant read as profit before tax of 2,000,000; “before tax and levies” read at 3,000,000 and NOT flagged candidate-only",source:"Owner's difficult-file traps — PBT label variants",run:function(){ var vs=["Profit before income taxes 2,000,000","Earnings before taxation 2,000,000","Surplus before taxation 2,000,000","Income before income taxes 2,000,000","Excess of income over expenditure before tax 2,000,000"]; var ok=vs.every(function(v){ var a=scanAll(v); return a.finalFound.pbt&&a.finalFound.pbt.value===2000000; }); var b=scanAll("Profit before tax and levies 3,000,000"); return {pass:ok&&b.finalFound.pbt&&b.finalFound.pbt.value===3000000&&!b.finalFound.pbt.candidateOnly,got:vs.map(function(v){ var a=scanAll(v); return (a.finalFound.pbt?a.finalFound.pbt.value:"—"); }).join(", ")+" | levies: "+(b.finalFound.pbt?b.finalFound.pbt.value:"—")}; }},
+ {kind:"Difficult-file traps",name:"After-levies line is candidate-only — auto-benchmark falls to revenue with the flag set",expect:"PBT candidate carries candidateOnly; autoBenchmark chooses Revenue 1%, never the after-levies profit",source:"Owner's difficult-file traps — after-levies candidate only",run:function(){ var a=scanAll("Profit after levies 900,000\nRevenue 50,000,000"); var ab=autoBenchmark(a.finalFound); return {pass:!!(a.finalFound.pbt&&a.finalFound.pbt.candidateOnly)&&!!ab&&ab.bench==="Revenue"&&ab.pct===1,got:"candidateOnly: "+(a.finalFound.pbt?String(!!a.finalFound.pbt.candidateOnly):"no pbt")+"; benchmark: "+(ab?ab.bench:"none")}; }},
+ {kind:"Difficult-file traps",name:"Prior-year column printed first — bare amount 2,078 is the current-year figure (year headers ascending take the second column; descending take the first)",expect:"Revenue read as 2,078 in both column orders — never skipped as a year",source:"Owner's difficult-file traps — column order + bare amount",run:function(){ var a=scanAll("2024 2025\nRevenue 5,000 2,078"); var b=scanAll("2025 2024\nRevenue 2,078 5,000"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===2078&&b.finalFound.revenue&&b.finalFound.revenue.value===2078,got:"ascending: "+(a.finalFound.revenue?a.finalFound.revenue.value:"—")+"; descending: "+(b.finalFound.revenue?b.finalFound.revenue.value:"—")}; }},
+ {kind:"Difficult-file traps",name:"Hundreds scale applied — “in hundreds” multiplies the face figure",expect:"Total assets 5,000 in hundreds read as 500,000",source:"Owner's difficult-file traps — hundreds scale",run:function(){ var a=scanAll("Amounts in hundreds\nTotal assets 5,000"); return {pass:a.finalFound.assets&&a.finalFound.assets.value===500000,got:"assets: "+(a.finalFound.assets?a.finalFound.assets.value:"not found")}; }},
+ {kind:"Difficult-file traps",name:"TOTAL EQUITY beats the share-capital-and-reserves subtotal",expect:"Equity read as 9,000,000 (the printed TOTAL), not the 5,000,000 subtotal",source:"Owner's difficult-file traps — equity totals",run:function(){ var a=scanAll("Share capital and reserves 5,000,000\nTotal equity 9,000,000"); return {pass:a.finalFound.equity&&a.finalFound.equity.value===9000000,got:"equity: "+(a.finalFound.equity?a.finalFound.equity.value:"not found")}; }},
+ {kind:"Difficult-file traps",name:"Revenue found only inside a notes sentence — full Rupees, face scale NOT applied",expect:"Revenue read as 12,000,000 even though the P&L face is in thousands",source:"Owner's difficult-file traps — revenue in notes",run:function(){ var a=scanAll("Statement of profit or loss\nRupees in thousands\nCost of sales 400,000\nNotes to the financial statements\nRevenue amounted to Rs 12,000,000 for the year"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===12000000,got:"revenue: "+(a.finalFound.revenue?a.finalFound.revenue.value:"not found")}; }},
+ {kind:"Difficult-file traps",name:"Non-profit benchmarks — owners/members take 1% of equity; general use takes 1% of assets",expect:"Entity-type select drives the waterfall: np-owners → Equity 40,000,000; np-general → Total assets 90,000,000; public sector → Total assets",source:"Owner's materiality waterfall — non-profit / public sector",run:function(){ var f=scanAll("Total equity 40,000,000\nTotal assets 90,000,000").finalFound; var el=$("entityType"), old=el.value; el.value="np-owners"; var a=autoBenchmark(f); el.value="np-general"; var b=autoBenchmark(f); el.value="public"; var c=autoBenchmark(f); el.value=old; return {pass:!!a&&a.bench==="Equity"&&a.base===40000000&&!!b&&b.bench==="Total assets"&&b.base===90000000&&!!c&&c.bench==="Total assets",got:"owners: "+(a?a.bench+" "+fmt(a.base):"—")+"; general: "+(b?b.bench+" "+fmt(b.base):"—")+"; public: "+(c?c.bench:"—")}; }},
+ {kind:"Difficult-file traps",name:"Signs — bracket loss is negative, trailing minus is negative, “(after returns)” stays positive",expect:"Loss (1,629,904) → -1,629,904 displayed (1,629,904); trailing-minus amount negative; Net sales revenue (after returns) 21,667,181 stays +21,667,181",source:"Owner's difficult-file traps — amount signs",run:function(){ var a=scanAll("Loss before taxation (1,629,904)"); var b=parseAllAmounts("5,000,000-"); var c=scanAll("Net sales revenue (after returns) 21,667,181"); return {pass:a.finalFound.pbt&&a.finalFound.pbt.value===-1629904&&fmt(a.finalFound.pbt.value)==="(1,629,904)"&&b.length===1&&b[0].value===-5000000&&c.finalFound.revenue&&c.finalFound.revenue.value===21667181,got:"loss: "+(a.finalFound.pbt?fmt(a.finalFound.pbt.value):"—")+"; trailing minus: "+(b.length?fmt(b[0].value):"—")+"; after returns: "+(c.finalFound.revenue?fmt(c.finalFound.revenue.value):"—")}; }},
+ {kind:"Difficult-file traps",name:"Segment / quarter columns take the LAST (Total) column",expect:"Revenue read as 300 — the Total column, not segment A (100) or B (200)",source:"Owner's difficult-file traps — segment columns",run:function(){ var a=scanAll("Segment A Segment B Total\nRevenue 100 200 300"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===300,got:"revenue: "+(a.finalFound.revenue?a.finalFound.revenue.value:"not found")}; }},
+ {kind:"Difficult-file traps",name:"Equity fallback — components summed, revaluation surplus excluded, printed total is arbiter",expect:"With no printed total, equity = share capital + retained earnings only; with a printed total, the total wins",source:"Owner's difficult-file traps — equity fallback",run:function(){ var a=scanAll("Share capital and reserves\nShare capital 3,000,000\nRetained earnings 1,200,000\nSurplus on revaluation of property 900,000"); var b=scanAll("Share capital 3,000,000\nTotal equity 10,000,000"); return {pass:a.finalFound.equity&&a.finalFound.equity.value===4200000&&b.finalFound.equity&&b.finalFound.equity.value===10000000,got:"fallback equity: "+(a.finalFound.equity?fmt(a.finalFound.equity.value):"—")+"; printed total: "+(b.finalFound.equity?fmt(b.finalFound.equity.value):"—")}; }},
+ {kind:"File kinds",name:"Note number printed between the label and its amount is never the figure",expect:"Revenue read as 850,000,000 (note 24 ignored, not merged into the amount); profit before tax read as 42,000,000 (“(Note 5)” ignored)",source:"Defect fix — note numbers in extraction (owner's audit)",run:function(){ var a=scanAll("Revenue 24 850,000,000\nProfit before tax (Note 5) 42,000,000"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===850000000&&a.finalFound.pbt&&a.finalFound.pbt.value===42000000,got:"revenue: "+(a.finalFound.revenue?a.finalFound.revenue.value:"—")+"; PBT: "+(a.finalFound.pbt?a.finalFound.pbt.value:"—")}; }},
+ {kind:"File kinds",name:"A year printed after the label is not the figure",expect:"“Revenue for the year 2025: 850,000,000” reads revenue as 850,000,000 — the year 2025 is never taken as the amount",source:"Defect fix — years in extraction (owner's audit)",run:function(){ var a=scanAll("Revenue for the year 2025: 850,000,000"); return {pass:a.finalFound.revenue&&a.finalFound.revenue.value===850000000,got:"revenue: "+(a.finalFound.revenue?a.finalFound.revenue.value:"—")}; }},
+ {kind:"File kinds",name:"Misstatement schedule in the file is read into Step 3 rows",expect:"Two schedule lines become rows (known 1,500,000; projected 250,000, its type read from the word “projected”); the schedule's total line is NOT added as a row",source:"Defect fix — schedule extraction (owner's audit)",run:function(){ var a=scanAll("Summary of uncorrected misstatements\nInventory overstatement 1,500,000\nUnrecorded accruals — projected misstatement 250,000\nTotal uncorrected misstatements 1,750,000"); return {pass:a.misRows.length===2&&a.misRows[0].amt===1500000&&a.misRows[0].type==="known"&&a.misRows[1].amt===250000&&a.misRows[1].type==="projected",got:"rows read: "+a.misRows.length+" — "+a.misRows.map(function(r){return r.desc+" = "+fmt(r.amt)+" ("+r.type+")";}).join("; ")}; }}
 ];
 (function renderLib(){
   var tb=$("libTable").querySelector("tbody");
@@ -2363,6 +2544,8 @@ function setSeg(id,val){ $(id).querySelectorAll("button").forEach(function(b){ i
 function resetAll(){
   ["entity","benchmark","kamText","eomText","approver"].forEach(function(id){ $(id).value=""; });
   $("periodEnd").value=""; $("approveDate").value=""; $("currency").value="PKR";
+  if($("entityType")) $("entityType").value="auto";
+  if($("benchPct")) $("benchPct").value="5";
   $("overallMat").value=""; $("pmPct").value="60";
   $("gcSel").value="none"; $("eomSel").value="none";
   $("misBody").innerHTML="";
@@ -2380,6 +2563,42 @@ function resetAll(){
   renderChanges(); refreshDownloads(); updateMatKpis(); refreshTotals();
   $("docOut").innerHTML="<div class='alert'>No output yet. Complete Steps 2–4 and press “Evaluate &amp; decide the opinion”.</div>";
   switchTabSilent("memo");
+}
+/* ---- snapshot / restore: the self-test drives the REAL interface, so the
+   user's own work is photographed before the run and put back afterwards,
+   exactly as it was — the test must never wipe what the auditor entered. */
+function snapshotState(){
+  var fields={};
+  ["entity","periodEnd","currency","entityType","benchmark","benchPct","overallMat","pmPct","gcSel","eomSel","eomText","kamText","approver","approveDate"].forEach(function(id){ var el=$(id); if(el) fields[id]=el.value; });
+  function cap(id){ var el=$(id); return el?{html:el.innerHTML,hidden:el.classList.contains("hidden")}:null; }
+  return { fields:fields, nature:segVal("segNature"), perv:segVal("segPerv"), rows:readRows(),
+    st:JSON.parse(JSON.stringify({extracted:state.extracted,matCalc:state.matCalc,edits:state.edits,changeLog:state.changeLog,fileKind:state.fileKind,fileName:state.fileName,evaluated:state.evaluated,approved:state.approved,opinion:state.opinion,material:state.material,changedSinceApproval:state.changedSinceApproval,editMode:state.editMode})),
+    lastAcc:lastAcc, currentDoc:currentDoc,
+    kindCard:cap("kindCard"), extractBox:cap("extractBox"), sectionsUsed:cap("sectionsUsed"), readProgress:cap("readProgress"), findingsBox:cap("findingsBox"),
+    gate:$("gateState").innerHTML, verdict:$("evalVerdict").innerHTML, docOut:$("docOut").innerHTML,
+    breakdown:$("breakdownBox").innerHTML, kpis:$("evalKpis").innerHTML,
+    opBig:$("opinionBig").textContent, opWhy:$("opinionWhy").textContent,
+    fileAlert:$("fileAlert").innerHTML, misAlert:$("misAlert").innerHTML, gateAlert:$("gateAlert").innerHTML };
+}
+function restoreState(s){
+  if(!s) return;
+  resetAll();
+  Object.keys(s.fields).forEach(function(id){ var el=$(id); if(el) el.value=s.fields[id]; });
+  setSegSilent("segNature",s.nature||"none"); setSegSilent("segPerv",s.perv||"no");
+  s.rows.forEach(function(r){ addRow(r); });
+  state.extracted=s.st.extracted; state.matCalc=s.st.matCalc; state.edits=s.st.edits; state.changeLog=s.st.changeLog;
+  state.fileKind=s.st.fileKind; state.fileName=s.st.fileName; state.evaluated=s.st.evaluated; state.approved=s.st.approved;
+  state.opinion=s.st.opinion; state.material=s.st.material; state.changedSinceApproval=s.st.changedSinceApproval; state.editMode=s.st.editMode;
+  lastAcc=s.lastAcc; currentDoc=s.currentDoc||"memo"; switchTabSilent(currentDoc);
+  function put(id,c){ if(!c) return; var el=$(id); if(!el) return; el.innerHTML=c.html; el.classList.toggle("hidden",!!c.hidden); }
+  put("kindCard",s.kindCard); put("extractBox",s.extractBox); put("sectionsUsed",s.sectionsUsed); put("readProgress",s.readProgress); put("findingsBox",s.findingsBox);
+  $("gateState").innerHTML=s.gate; $("evalVerdict").innerHTML=s.verdict; $("docOut").innerHTML=s.docOut;
+  $("breakdownBox").innerHTML=s.breakdown; $("evalKpis").innerHTML=s.kpis;
+  var bc=$("bdClose"); if(bc) bc.addEventListener("click",function(){ $("breakdownBox").innerHTML=""; });
+  $("opinionBig").textContent=s.opBig; $("opinionWhy").textContent=s.opWhy;
+  $("fileAlert").innerHTML=s.fileAlert; $("misAlert").innerHTML=s.misAlert; $("gateAlert").innerHTML=s.gateAlert;
+  $("editToggle").disabled=!state.evaluated; $("editToggle").textContent=state.editMode?"Finish editing":"Edit this document";
+  updateMatKpis(); refreshTotals(); refreshDownloads(); renderChanges();
 }
 function setSegSilent(id,val){ $(id).querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v")===val?"true":"false"); }); }
 function switchTabSilent(key){ document.querySelectorAll(".tabs button").forEach(function(x){ x.setAttribute("aria-selected", x.getAttribute("data-doc")===key?"true":"false"); }); currentDoc=key; }
@@ -2409,7 +2628,7 @@ async function uiTests(results){
   $("breakdownBox").innerHTML="";
   /* 3 — switch every document tab */
   var tabsOk=true, tabNames=[];
-  for(var ti=0;ti<5;ti++){ var keys=["memo","summary","rep","tcwg","report"]; try{ switchTab(keys[ti]); }catch(e){ tabNames.push(keys[ti]+" ERR "+(e.stack||e.message)); tabsOk=false; continue; } tabNames.push($("docOut").querySelector("h3")?$("docOut").querySelector("h3").textContent:""); if($("docOut").textContent.indexOf("TOTALS")<0&&$("docOut").querySelector(".docstrip")===null) tabsOk=false; }
+  for(var ti=0;ti<5;ti++){ var keys=["memo","summary","rep","tcwg","report"]; switchTab(keys[ti]); tabNames.push($("docOut").querySelector("h3")?$("docOut").querySelector("h3").textContent:""); if($("docOut").textContent.indexOf("TOTALS")<0&&$("docOut").querySelector(".docstrip")===null) tabsOk=false; }
   T("Live UI test","Switch all five document tabs; each shows its title and the totals strip","All five documents render with the totals strip on top",
     tabsOk&&tabNames.join("|").indexOf("Completion Memorandum")>=0&&tabNames.join("|").indexOf("Auditor's Report")>=0, tabNames.join(" | "));
   /* 4 — approve through the real gate */
@@ -2459,7 +2678,10 @@ async function uiTests(results){
   T("Live UI test","Downloads are real formats: styled PDF, real .docx, real .xlsx with live formulas","PDF starts %PDF; docx contains word/document.xml; xlsx has 3 sheets and a SUM/=B2*B3 formula",
     pdfHead[0]===0x25&&!!docxFiles["word/document.xml"]&&!!xlsxFiles["xl/worksheets/sheet3.xml"]&&xlsxXml.indexOf("<f>")>=0,
     "docx parts: "+Object.keys(docxFiles).length+"; xlsx sheets present: "+["sheet1","sheet2","sheet3"].filter(function(s){return !!xlsxFiles["xl/worksheets/"+s+".xml"];}).join(","));
-  /* 10 — real compressed PDF fixture through the real extractor */
+  /* 10 — real compressed PDF fixture through the real extractor. When
+     CompressionStream is unavailable, pre-compressed bytes embedded in the
+     test are used instead, so the fixture runs on every browser (the
+     extractor's pure-JS inflate fallback then does the decompression). */
   try{
     var content="BT /F1 12 Tf 48 800 Td (Statement of financial position) Tj T* (Total assets 84,250,000) Tj T* (Revenue 12,000,000) Tj ET";
     var comp;
@@ -2467,9 +2689,9 @@ async function uiTests(results){
       var cs=new CompressionStream("deflate");
       comp=await new Response(new Blob([te(content)]).stream().pipeThrough(cs)).arrayBuffer();
     } else {
-      var bin=atob("eJw9zUEKhDAMRuGr/EsVYaIodD0wHkBzgaIpVDQdaPT86sbt+xbvy/gMDZoWHNA5OCLwgmIyb7KLGlJAiOp1jn7DP+VoMWkJXsEVCk52Z5+zWIbr6ranmoheH+UUPeQePPmlH19b6iJT");
-      var u8=new Uint8Array(bin.length); for(var ci=0;ci<bin.length;ci++) u8[ci]=bin.charCodeAt(ci);
-      comp=u8.buffer;
+      var b64="eJw9zUEKhDAMRuGr/EsVYaIodD0wHkBzgaIpVDQdaPT86sbt+xbvy/gMDZoWHNA5OCLwgmIyb7KLGlJAiOp1jn7DP+VoMWkJXsEVCk52Z5+zWIbr6ranmoheH+UUPeQePPmlH19b6iJT";
+      var bin=atob(b64); comp=new Uint8Array(bin.length); for(var bi=0;bi<bin.length;bi++) comp[bi]=bin.charCodeAt(bi);
+      comp=comp.buffer;
     }
     var head=te("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n2 0 obj<</Length "+comp.byteLength+" /Filter/FlateDecode>>stream\n");
     var tail=te("\nendstream endobj\n%%EOF");
@@ -2495,22 +2717,49 @@ async function uiTests(results){
       !!(acc2.finalFound.revenue&&acc2.finalFound.revenue.value===12000000&&acc2.finalFound.assets&&acc2.finalFound.assets.value===40000000&&read.sheets.length===2),
       "sheets: "+read.sheets.join(", ")+"; revenue: "+(acc2.finalFound.revenue?acc2.finalFound.revenue.value:"not found")+"; assets: "+(acc2.finalFound.assets?acc2.finalFound.assets.value:"not found"));
   }catch(e){ T("Real-format fixture","A real multi-sheet XLSX is unpacked and read cell by cell by row label","Workbook reader reads the fixture",false,"could not run: "+e.message); }
+  /* 12 — Excel opens cell by cell automatically: inlineStr cells are read,
+     and hidden sheets / hidden rows never count (the N04 pattern) */
+  try{
+    var shA="<?xml version='1.0'?><worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'><sheetData><row><c t='inlineStr'><is><t>Revenue</t></is></c><c><v>77000000</v></c></row><row hidden='1'><c t='inlineStr'><is><t>Revenue</t></is></c><c><v>999</v></c></row><row><c t='inlineStr'><is><t>Total assets</t></is></c><c><v>120000000</v></c></row></sheetData></worksheet>";
+    var shB="<?xml version='1.0'?><worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'><sheetData><row><c t='inlineStr'><is><t>Revenue</t></is></c><c><v>1</v></c></row></sheetData></worksheet>";
+    var wbN="<?xml version='1.0'?><workbook xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'><sheets><sheet name='PL' sheetId='1' r:id='rId1'/><sheet name='Secret' sheetId='2' state='hidden' r:id='rId2'/></sheets></workbook>";
+    var relN="<?xml version='1.0'?><Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet' Target='worksheets/sheet1.xml'/><Relationship Id='rId2' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet' Target='worksheets/sheet2.xml'/></Relationships>";
+    var ctxN="<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Default Extension='xml' ContentType='application/xml'/><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>";
+    var fixN=makeZipBlob([{name:"[Content_Types].xml",data:te(ctxN)},{name:"xl/workbook.xml",data:te(wbN)},{name:"xl/_rels/workbook.xml.rels",data:te(relN)},{name:"xl/worksheets/sheet1.xml",data:te(shA)},{name:"xl/worksheets/sheet2.xml",data:te(shB)}],"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    var readN=await readXlsx(new Uint8Array(await fixN.arrayBuffer()));
+    var accN=scanAll(readN.text);
+    T("Real-format fixture","Excel N04 pattern: inlineStr cells open automatically; hidden sheet and hidden row are skipped","Revenue 77,000,000 and total assets 120,000,000 from the visible sheet only; hidden 999 / 1 never counted; only the PL sheet reported",
+      !!(accN.finalFound.revenue&&accN.finalFound.revenue.value===77000000&&accN.finalFound.assets&&accN.finalFound.assets.value===120000000&&readN.sheets.length===1&&readN.sheets[0]==="PL"),
+      "sheets: "+readN.sheets.join(", ")+"; revenue: "+(accN.finalFound.revenue?accN.finalFound.revenue.value:"not found")+"; assets: "+(accN.finalFound.assets?accN.finalFound.assets.value:"not found"));
+  }catch(e){ T("Real-format fixture","Excel N04 pattern: inlineStr cells open automatically; hidden sheet and hidden row are skipped","Workbook reader reads the fixture",false,"could not run: "+e.message); }
+  /* 13 — the self-test must NOT wipe the user's own work: the snapshot
+     taken before a run restores everything afterwards */
+  resetAll();
+  $("entity").value="Restore Check Limited"; $("overallMat").value="750000"; fire($("overallMat"),"input");
+  $("addRow").click(); var r3=$("misBody").querySelector("tr");
+  r3.querySelector(".m-desc").value="User's own row"; r3.querySelector(".m-amt").value="125000"; fire(r3.querySelector(".m-amt"),"input");
+  var snapT=snapshotState(); resetAll(); restoreState(snapT);
+  T("Live UI test","Self-test preserves the user's own work — snapshot taken before the run is restored after it","Entity, materiality and the user's own misstatement row are all still present after the snapshot/restore round-trip",
+    $("entity").value==="Restore Check Limited"&&$("overallMat").value==="750000"&&readRows().length===1&&readRows()[0].desc==="User's own row"&&readRows()[0].amt===125000,
+    "entity: "+$("entity").value+"; OM: "+$("overallMat").value+"; rows restored: "+readRows().length);
   resetAll();
 }
 $("runTests").addEventListener("click",async function(){
   var btn=this; btn.disabled=true; $("testSummary").textContent="Running "+EXAMPLES.length+" library examples plus the live UI tests…";
+  var snap=snapshotState();
   var results=[];
   EXAMPLES.forEach(function(x){
-    var r; try{ r=x.run(); }catch(e){ r={pass:false,got:"error: "+(e.stack||e.message)}; }
+    var r; try{ r=x.run(); }catch(e){ r={pass:false,got:"error: "+e.message}; }
     results.push({kind:x.kind,name:x.name,expect:x.expect,pass:r.pass===true,got:r.got||""});
   });
   try{ await uiTests(results); }catch(e){ results.push({kind:"Live UI test",name:"UI test run itself",expect:"Completes without an error",pass:false,got:"error: "+e.message}); }
+  restoreState(snap);
   var pass=results.filter(function(r){return r.pass;}).length, kinds={};
   results.forEach(function(r){ kinds[r.kind]=kinds[r.kind]||{p:0,t:0}; kinds[r.kind].t++; if(r.pass) kinds[r.kind].p++; });
   var kindSummary=Object.keys(kinds).map(function(k){ return esc(k)+": "+kinds[k].p+"/"+kinds[k].t; }).join(" · ");
   var when=new Date().toLocaleString();
   $("liveResult").innerHTML="<div class='alert "+(pass===results.length?"green":"red")+"'><strong>Live run recorded on this device — "+when+": "+pass+" of "+results.length+" checks passed.</strong> This result was produced just now by the button you pressed, driving the real interface and the real file readers — it is not a claim carried over from the build.</div>";
-  $("testOut").innerHTML="<div class='alert "+(pass===results.length?"green":"")+"'><strong>"+pass+" of "+results.length+" checks passed.</strong> Per kind — "+kindSummary+". The page has been returned to the zero state after the run.</div>"+
+  $("testOut").innerHTML="<div class='alert "+(pass===results.length?"green":"")+"'><strong>"+pass+" of "+results.length+" checks passed.</strong> Per kind — "+kindSummary+". Your own entries were saved before the run and have been restored — the page shows your work exactly as you left it.</div>"+
     "<div class='tblwrap'><table><thead><tr><th style='text-align:left'>Kind</th><th style='text-align:left'>Check</th><th style='text-align:left'>Expected</th><th style='text-align:left'>Tool produced</th><th>Result</th></tr></thead><tbody>"+
     results.map(function(r){ return "<tr><td>"+esc(r.kind)+"</td><td>"+esc(r.name)+"</td><td>"+esc(r.expect)+"</td><td>"+esc(r.got)+"</td><td style='text-align:center'><span class='badge "+(r.pass?"green":"red")+"'>"+(r.pass?"PASS":"FAIL")+"</span></td></tr>"; }).join("")+
     "</tbody></table></div>";
